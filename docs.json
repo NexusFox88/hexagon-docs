@@ -26,14 +26,15 @@
             ]
           },
           {
-            "group": "Continue getting started",
+            "group": "Getting started",
             "pages": [
-              "en/start/overview",
-              "en/start/use-cases",
               "en/start/install",
-              "en/start/first-session",
+              "en/start/ui-quickstart",
               "en/start/what-happened",
-              "en/start/project-task"
+              "en/start/first-session",
+              "en/start/project-task",
+              "en/start/overview",
+              "en/start/use-cases"
             ]
           },
           {
@@ -172,14 +173,15 @@
             ]
           },
           {
-            "group": "开始使用",
+            "group": "新手入门",
             "pages": [
-              "zh-CN/start/overview",
-              "zh-CN/start/use-cases",
               "zh-CN/start/install",
-              "zh-CN/start/first-session",
+              "zh-CN/start/ui-quickstart",
               "zh-CN/start/what-happened",
-              "zh-CN/start/project-task"
+              "zh-CN/start/first-session",
+              "zh-CN/start/project-task",
+              "zh-CN/start/overview",
+              "zh-CN/start/use-cases"
             ]
           },
           {

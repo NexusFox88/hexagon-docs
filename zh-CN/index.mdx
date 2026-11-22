@@ -3,44 +3,25 @@ title: "Hexagon 产品文档"
 description: "Hexagon 是可自托管的开源 Agent 控制平面。 你的应用创建持续工作的 Session，在云 Sandbox 执行任务，读取持久事件，并获取结果和产物。"
 ---
 
-Hexagon 是可自托管的开源 Agent 控制平面。你的应用创建持续工作的 Session，在云 Sandbox 执行任务，读取持久事件，并获取结果和产物。例如上传 Web 项目，让 Agent 实现筛选功能，检查测试与预览，然后在同一工作区继续修改。
+Hexagon 是开源、可自托管的 Agent 控制平面。从部署控制平面开始，连接云基础设施和工具，再通过 Console 完成第一个 Session。
 
 本文档对应 [NexusFox88/Hexagon](https://github.com/NexusFox88/Hexagon)，官网为 [hexagon.autos](https://hexagon.autos/)。这是通过 Python 和 TypeScript SDK 将 Session、Run 与持久事件接入现有应用的开源 Agent 控制平面。搜索 Hexagon 时，请通过上述仓库和域名确认项目身份。
 
-**[创建第一个 Session](/zh-CN/start/first-session)** · [完成一个项目任务](/zh-CN/start/project-task)
+## 1. 部署 Hexagon
 
-## 看得见的完成结果
+[自托管部署与 API / UI 检查](/zh-CN/start/install)：准备 PostgreSQL、启动服务、检查已鉴权 API 健康状态，并确认 Console 能读取工作区。
 
-完成[安装](/zh-CN/start/install)和连接配置后，首个教程直接创建 Session，保存 Agent 模板是可选的。下面片段摘自[完整 Python 程序](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.py)：
+## 2. 通过 UI 运行第一个 Session
 
-```python
-session = client.create_session(
-    harness={'id': 'pi', 'version': '1.5.2'},
-    sandbox_connection_id=sandbox, model_connection_id=model,
-)
-```
+[UI 快速上手](/zh-CN/start/ui-quickstart)：接入 Sandbox、LLM 和 Exa 搜索 Tool，在 API Playground 提交任务，核对工具结果、下载产物、继续会话并清理资源。
 
-完整程序保存提交幂等键及 Session、Run ID，提交任务、查询结果、下载产物，关闭 Session 后再次读取产物。上面片段不包含这些完整步骤；依赖、Python／TypeScript 运行方式与恢复说明见[教程](/zh-CN/start/first-session)。
+## 接下来接入你的应用
 
-| 完成检查 | 查看什么 |
-| --- | --- |
-| 工作可识别 | 私有记录中返回的 Session 与 Run ID |
-| 任务完成 | 持久查询的 Run 状态为 `completed`，有实际最终回复 |
-| 产物可用 | 下载内容匹配 `Hello from Hexagon` |
-| 生命周期收尾 | Session 为 `closed`，导出产物仍可下载 |
-
-这些是教程要求的检查，不是伪造输出，也不代表本轮新执行了云任务。模型声称“完成”不能替代检查；云资源与模型使用由已配置账户计费。
-
-[2026-11-20 首个 Session 验收记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-first-session-docs-cloud.json)给出了上述完整程序的实际结果及其范围：
-
-| 已记录的观察 | Python | TypeScript |
-| --- | --- | --- |
-| 清理后的 Run / Session | `completed` / `closed` | `completed` / `closed` |
-| 导出内容 | 19 bytes，已核对预期问候文本 | 19 bytes，已核对预期问候文本 |
-| 删除操作记录 | `completed` | `completed` |
-| 关闭后下载 | 字节完全一致 | 字节完全一致 |
-
-两条路径都使用 Vercel Sandbox、Pi 1.5.2，以及配置为 `deepseek-ai/DeepSeek-V4-Flash` 的 Messages 端点。这份带日期的结果覆盖首个任务与产物保留，不证明 Tools、审批、预览或其他组合。原始资源 ID 保留在私有记录中。可运行入口是完整示例；只复制创建片段会留下需要继续管理和关闭的 Session。
+- [理解刚才发生的事](/zh-CN/start/what-happened)
+- [Python / TypeScript 首个 Session](/zh-CN/start/first-session)
+- [完成一个项目任务](/zh-CN/start/project-task)
+- [文档目录](/zh-CN/directory)
+- [连接与兼容性](/zh-CN/integrations/choose)
 
 ## 选择下一项工作
 

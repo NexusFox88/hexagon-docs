@@ -1,0 +1,112 @@
+---
+title: "UI 快速上手：第一个 Session"
+---
+
+先完成[自托管部署与 API/UI 检查](/zh-CN/start/install)。本篇通过 Console 接入基础设施和只读搜索 Tool，再提交真实云任务；不要求 Agent 模板，也不要求编写 SDK 程序。以下保留英文按钮名，便于对应界面。中文界面中 Infrastructure 为“基础设施”、Tool connections 为“工具连接”、Send request 为“发送请求”；API Playground 名称保持不变。
+
+## 准备三个账户
+
+准备云 Sandbox API Key、模型 API Key 及其准确端点/协议/模型 ID，以及 Exa API Key。本篇具体路径为 **E2B + Pi 1.5.2 + Anthropic-compatible 模型端点 + Exa search**。云计算、模型推理和搜索可能消耗额度；更换模型或 Provider 需要另外核对兼容性。
+
+使用专用测试工作区和凭据。Sandbox 管理凭据保留在控制平面。这里采用直接执行路径，明确允许把模型和 Tool 凭据交付到 Sandbox 意味着 Agent 代码能够读取它们。如果你的策略禁止这种交付，不要选择该模式，先查阅[凭据管理](/zh-CN/operate/credentials)中的可用方案。
+
+## 1. 接入 Sandbox
+
+1. 打开 **Infrastructure → Sandbox → + Add Sandbox**。
+2. 选择 **E2B**，通过 **Get provider credentials** 打开其 API Key 设置。
+3. 在 **Access credentials** 填入 Key，将连接命名为 `Tutorial Sandbox`。
+4. 在 **Advanced configuration** 中选择 E2B 的 **Sandbox template**。默认是 `base`；使用自定义模板时需确认它属于你的账户。这里的模板与 Agent Harness 不同。
+5. 点击 **Verify and connect**，回到列表确认 **Ready**。仅保存但未启用或验证失败的连接不算准备完成。
+
+这个步骤验证账户访问，不证明资源配额或 Harness 执行一定成功。已有验证通过且启用的连接可以直接复用，不要覆盖其凭据。供应商要求见 [E2B 接入](/zh-CN/integrations/sandboxes/e2b)。
+
+## 2. 接入 LLM
+
+打开 **Infrastructure → LLM → + Add model endpoint**，选择 **Anthropic-compatible endpoint**。协议应匹配供应商实际实现，不能仅凭 API Key 猜测。
+
+| 字段 | 填写内容 |
+| --- | --- |
+| 协议 | 本路径选择 Anthropic-compatible |
+| Model API URL | 供应商为该协议提供的 API 基础地址，不是网页聊天地址 |
+| Model name | 账户实际可用的精确 API 模型 ID |
+| Access credentials | 限定用途的模型 API Key |
+| Connection name | `Tutorial Model` |
+
+点击 **Verify and connect**，确认列表状态为 **Ready**。失败时检查端点、协议、模型 ID、权限和额度，不要随机更换协议。其他选择见[模型接入](/zh-CN/integrations/models)。
+
+## 3. 接入搜索 Tool
+
+1. 打开 **Tool connections → + Add Tool**，选择 **Exa**。
+2. 本 demo 保持 **Execution location → Sandbox · direct execution**。
+3. 在 **Tool credential delivery** 中选择 **Allow Tool credentials inside Sandbox**；仅在接受 guest 可读取 Key 时选择。认证 Tool 不会自动退回到所谓原生隔离。
+4. 通过 **Open provider credential settings** 获取 Exa Key，填入 **Access credentials**。
+5. 展开 **Allowed operations**，保留 **Search**；**Contents** 为可选只读操作。本篇不需要写入操作。
+6. 命名为 `Tutorial Search`，点击 **Verify and connect**。验证会执行一次搜索，可能消耗 Exa 额度。
+7. 确认连接为 **Ready**，且执行位置显示 Sandbox 直接执行。权限未全部验证的提示不代表每项操作都已经通过测试。
+
+创建连接不会自动把 Tool 绑定到所有 Session，下一步必须明确勾选。不要将 API Key 放在任务提示词或环境变量中。
+
+## 4. 通过 UI 创建首个 Session
+
+打开 **API Playground**，或在 **Sessions** 点击 **Create a session via API**。
+
+- 在 **Sandbox connections** 选择 `Tutorial Sandbox`。
+- 在 **Model endpoints** 选择 `Tutorial Model`。
+- **Harness** 选择 **pi · 1.5.2**。
+- 本 E2B 路径在接受前述凭据边界后，选择 **Model credential delivery → Allow model key inside Sandbox**。默认原生隔离模式可能拒绝不支持的组合，不存在静默回退。
+- 展开 **Agent Tools · optional**，勾选 `Tutorial Search`。Tool 在产品中可选，但本 demo 必选。
+- 首次运行先不填 Agent identity、额外 Instructions 和环境变量。
+
+在 **Agent task** 粘贴以下任务；中英文教程使用相同输入，便于核对结果：
+
+```text
+Use the provided search tool to find the official Model Context Protocol documentation. Actually call the tool; do not answer from memory. Write mcp-summary.md with the source URL and three short bullet points, and export it in the Run artifact directory supplied to you. Also save a copy in the workspace for a follow-up edit. Reply with the source URL and file name.
+```
+
+点击一次 **Send request**。Playground 会执行预检、创建 Session、提交任务，再进入会话详情。右侧 SDK 和 REST 面板只是可选代码示例，不需要下载或运行。
+
+## 5. 检查执行结果
+
+保留 Session URL/ID。观察 Queued、Provisioning、Running，直到出现终态；供应商资源创建和模型延迟会影响耗时。
+
+1. 确认 Run 为 **Completed**，不是仅看到一段回答。
+2. 展开执行详情，核对真实搜索 Tool 调用及返回结果。回答中声称“已搜索”不算调用证据。
+3. 确认回答包含官方来源和 `mcp-summary.md` 文件名。
+4. 从会话中下载导出产物，打开后核对来源 URL 和三条实质性要点。模型措辞与搜索排名可以变化。
+
+失败时留在同一个 Session 查看错误和执行事件。通过 **Resource diagnostics** 区分云资源创建、Harness 初始化、模型调用与 Tool 失败。保留 ID，不通过反复新建 Session 掩盖未知结果。
+
+## 6. 在同一个 Session 继续
+
+点击 **Continue this session**，进入已选择此 Session 的 Playground。不要重新选择 Sandbox 或新建 Session。提交：
+
+```text
+Read the existing mcp-summary.md from this workspace. Keep its source URL and three bullet points, append a short "Next step" section, and export the revised file in this Run's artifact directory. Do not repeat the search.
+```
+
+确认同一 Session 下出现第二个 Run，并下载修订后的产物。第一个导出文件属于第一个 Run；修改工作区不会倒改先前导出的产物。
+
+## 7. 关闭 Session 并确认清理
+
+在最新回答下点击 **End conversation and release resources**，再点击 **Confirm and continue**；通过 **Resource diagnostics** 检查清理结果。如果仍有活动 Run，先等待完成或取消。核对 Session 已关闭、云资源删除操作已完成。供应商结果未知时需要对账，不能当作删除成功。
+
+关闭浏览器、取消 Run、停止控制平面都不等于关闭云 Session。共享连接可保留供之后使用；删除连接不是本 demo 的资源清理方法。
+
+## 常见问题
+
+| 现象 | 处理方法 |
+| --- | --- |
+| 选择器里没有连接 | 验证、启用并刷新；模型与 Harness 兼容性也会筛选选项 |
+| 预检拒绝凭据模式 | 核对 Provider 与明确的交付选择，不假设原生隔离可用 |
+| UI 无法访问服务 | 执行 `npm run local -- status`，重试前先核对原提交是否成功 |
+| 没有 Tool 调用 | 核对创建时的 Tool 勾选和真实调用事件/结果 |
+| 没有可下载文件 | 检查产物导出和 Run 错误；回答里的路径不是下载链接 |
+| 关闭长期待处理 | 检查原资源操作和供应商状态，不丢弃 ID |
+
+下一步：[理解 Session 和 Run](/zh-CN/start/what-happened)，再通过 [Python 或 TypeScript 创建 Session](/zh-CN/start/first-session)。
+
+## 验证范围
+
+2026-11-22，通过 UI 完成了两轮真实云 Run，使用已有的 E2B 2 GiB 自定义模板连接、Pi 1.5.2、`https://api.minimaxi.com/anthropic` 上的 `MiniMax-M3` 和 Sandbox 内执行的 Exa 连接。这是已测试示例，不保证每个账户可用该模型，也不代表 E2B 默认模板与测试模板容量相同；使用你自己账户可用的模板和模型。
+
+首轮完成真实搜索，导出 1,112 字节文件；第二轮保留原内容并增加 Next step，导出 1,580 字节文件，未重复搜索。Session 通过 Console 关闭，删除操作完成，两个导出文件关闭后仍可读取。新连接编辑器字段已经核对，但运行复用了已有验证通过的连接，没有重新录入凭据。浏览器下载事件在自动化中超时，文件字节通过已鉴权的产物 API 核验；这不认证全新账户接入或所有浏览器下载路径。

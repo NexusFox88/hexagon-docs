@@ -3,44 +3,25 @@ title: "Hexagon documentation"
 description: "Hexagon is a self-hostable, open-source Agent control plane."
 ---
 
-Hexagon is a self-hostable, open-source Agent control plane. Your application creates a continuing Session, runs tasks in cloud Sandboxes, observes durable events, and retrieves results and artifacts. For example, upload a Web project, ask an Agent to implement filtering, inspect its tests and preview, then continue in the same workspace.
+Hexagon is an open-source, self-hostable Agent control plane. Start the control plane, connect cloud infrastructure and tools, then run your first Session from Console.
 
 This documentation covers [NexusFox88/Hexagon](https://github.com/NexusFox88/Hexagon), the open-source agent control plane at [hexagon.autos](https://hexagon.autos/). Its Python and TypeScript SDKs integrate Sessions, Runs, and durable execution events into existing applications. Use these repository and domain links to identify this project when searching for Hexagon.
 
-**[Create your first Session](/en/start/first-session)** · [Complete a project task](/en/start/project-task)
+## 1. Deploy Hexagon
 
-## See what completion looks like
+[Self-host and verify API / UI](/en/start/install): prepare PostgreSQL, start the service, check authenticated API health, and confirm Console can read your workspace.
 
-After [installation](/en/start/install) and connection setup, the first tutorial creates a direct Session; saving an Agent template is optional. This excerpt is taken from the [complete Python program](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.py):
+## 2. Run your first Session through the UI
 
-```python
-session = client.create_session(
-    harness={'id': 'pi', 'version': '1.5.2'},
-    sandbox_connection_id=sandbox, model_connection_id=model,
-)
-```
+[UI quickstart](/en/start/ui-quickstart): connect a Sandbox, an LLM and an Exa search Tool; send a request in API Playground, inspect the Tool result, download an artifact, continue the Session and clean up.
 
-The complete program persists a submission key and Session/Run IDs, submits a task, polls its result, downloads artifacts, closes the Session and reads an artifact after closure. The excerpt alone does not include those steps. Use the [tutorial](/en/start/first-session) for dependencies, Python/TypeScript execution and recovery instructions.
+## Build your application next
 
-| Completion check | What you inspect |
-| --- | --- |
-| Identifiable work | Returned Session and Run IDs in a private journal |
-| Finished task | Durable Run state is `completed`, with an actual assistant response |
-| Useful artifact | Downloaded content matches `Hello from Hexagon` |
-| Lifecycle completed | Session is `closed`; the exported artifact remains downloadable |
-
-These are the tutorial's expected checks, not fabricated output or a claim of a fresh cloud run. A model saying “done” does not replace them. Cloud/model usage is billed through your configured accounts.
-
-The [2026-11-20 first-Session record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-first-session-docs-cloud.json) provides an actual scoped result for the linked programs:
-
-| Recorded observation | Python | TypeScript |
-| --- | --- | --- |
-| Run / Session after cleanup | `completed` / `closed` | `completed` / `closed` |
-| Exported content | 19 bytes, expected greeting verified | 19 bytes, expected greeting verified |
-| Deletion record | `completed` | `completed` |
-| Download after closure | Identical bytes | Identical bytes |
-
-Both used Vercel Sandbox, Pi 1.5.2 and the configured Messages endpoint with `deepseek-ai/DeepSeek-V4-Flash`. This dated result covers the first task and retained artifact; it does not establish Tools, approvals, preview or other combinations. Original resource IDs stay in private journals. The complete example is the runnable entry point; copying only the creation excerpt leaves an open Session to manage.
+- [Understand what happened](/en/start/what-happened)
+- [Python / TypeScript first Session](/en/start/first-session)
+- [Complete a project task](/en/start/project-task)
+- [Documentation directory](/en/directory)
+- [Connections and compatibility](/en/integrations/choose)
 
 ## Choose your next task
 

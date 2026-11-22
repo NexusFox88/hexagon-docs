@@ -1,23 +1,25 @@
 ---
-title: "Install and start a local control plane"
+title: "Self-host Hexagon and verify API / UI"
 description: "Start Hexagon from a source checkout. You will be able to open Console, configure cloud Sandbox/model connections, and let local SDKs discover the workspace."
 ---
 
-Start Hexagon from a source checkout. You will be able to open Console, configure cloud Sandbox/model connections, and let local SDKs discover the workspace.
+Start with a working control plane and Console. In the next tutorial you will connect a cloud Sandbox, a model and a Tool, then send a real request through the UI. You do not need an SDK for these two stages.
 
-## Prerequisites
+## Prepare your machine
 
-- Node.js 22.19.0 or later.
-- Running PostgreSQL and a role able to create tables in a dedicated database.
-- Python 3.10 or later for the Python SDK.
-- cloudflared for temporary development credential ingress; OpenSSH for Instabox.
-- A cloud Sandbox account and model endpoint for subsequent real tasks.
+Use Node.js 22.19 or later and a running PostgreSQL server. Create a dedicated database with a role that can apply migrations. For example, with PostgreSQL already installed and your current database role permitted to create databases:
 
-Use the repository's local build/install paths. Do not assume similarly named npm/PyPI packages are publicly published. Installation does not install PostgreSQL or create provider accounts.
+```sh
+createdb hexagon
+```
 
-## Start
+If your database is on another machine or uses password authentication, obtain its connection string from its administrator. Do not use another application's database. Python 3.10+ is needed only for the later Python SDK tutorial; OpenSSH is needed only for providers such as Instabox. Cloudflared and inbound credential tunnels are not required by the current direct-credential architecture.
 
-Clone the main repository and enter it. If you already have this checkout, start at `npm ci` from its root:
+Local and hosted describe the control plane. Real Agent tasks still execute in cloud Sandboxes; this installation does not create provider accounts or install a local Sandbox substitute.
+
+## Install and start
+
+Run the following in a terminal. Replace the database URL with your dedicated database connection string before starting:
 
 ```sh
 git clone https://github.com/NexusFox88/Hexagon.git
@@ -29,85 +31,55 @@ npm run local -- start
 npm run local -- status
 ```
 
-Replace the connection string with your already-created dedicated database. Never reuse an unrelated application's database. Without `DATABASE_URL`, the development default is `postgres://hexagon@127.0.0.1:55432/hexagon`; that does not mean such a database exists.
+If you already have a checkout, start at `npm ci` in its root. `doctor` reports environment and database availability; inspect individual fields, not just its exit code. `start` applies migrations and reports the Console URL. The default is `http://127.0.0.1:8787/console/`; use the reported address if you changed the port.
 
-Doctor checks prerequisites. The launcher applies migrations and manages the local service. On failure, inspect database connectivity and reported missing dependencies before retrying. Preserve data and its matching encryption key; deleting them does not resolve unknown cloud resources.
+Private workspace data defaults to `.local/control-plane`. `HEXAGON_DATA_DIR` selects another directory. Keep its encryption key with the corresponding database, and never commit the directory. Without an explicit database URL, the launcher's development default is `postgres://hexagon@127.0.0.1:55432/hexagon`; that does not create a database for you.
 
-Open [local Console](http://127.0.0.1:8787/console/). Private data defaults to .local/control-plane, configurable through HEXAGON_DATA_DIR. A retained database must retain its matching encryption key.
+## Confirm the API is healthy
 
-## Configure execution
-
-1. Create a provider connection under Infrastructure → Sandbox, validate, and enable.
-2. Configure endpoint, model ID, protocol, and credentials under LLM, validate, and enable.
-3. Select a compatible Harness/connections in API Playground to generate Python or TypeScript code.
-
-An Agent template is optional. Cloud Sandboxes must reach the credential ingress. Opening Console does not prove cloud connectivity. Settings → Network & ingress controls saved deployment settings; restart after changing them. Use a stable external HTTPS ingress or an explicitly selected development tunnel as described in [networking](/en/operate/networking). Management-only disabled ingress does not enable protected cloud execution.
-
-## Install SDKs
-
-Use a separate Python virtual environment:
+From the same checkout and workspace configuration, run:
 
 ```sh
-python3 -c 'import sys; assert sys.version_info >= (3, 10), "Python 3.10 or newer is required"; print(sys.version)'
-python3 -m venv .local/docs-example-venv
-.local/docs-example-venv/bin/python -m pip install -e sdk/python
+npm run local -- status
 ```
 
-The version check must pass before creating the environment. If `python3` points to an older interpreter, use an installed supported executable (for example, `python3.13`) for both the check and `-m venv`. Installing a newer Python does not change an existing virtual environment: inspect `.local/docs-example-venv/bin/python --version`; preserve an existing environment before recreating it with the selected interpreter. `doctor` reporting Python available does not establish its version.
+This command reads the local owner credential privately and calls the authenticated `/v1/health` endpoint. You do not need to copy a token into a terminal command or screenshot.
 
-The tutorials use this explicit Python path, so opening another terminal does not require activating the environment again. If you installed into a different virtual environment, replace the interpreter path consistently.
+| Field | What to check |
+| --- | --- |
+| `api` | `ready` |
+| `database` | `ready` |
+| `credentials.state` | `ready` |
+| `execution.state` | `running` |
+| `active_runs` / `execution.busy` | May be true if an existing task is active; do not stop another task to make them false |
+| `state: stopped` | Start the service |
+| `state: unreachable` | Inspect the workspace's private `service.log`, process state and identity; do not delete its keys or data |
 
+The health check proves the control plane is responding, not that cloud credentials, model quotas or a particular execution combination work.
 
-Build TypeScript from the repository:
+## Confirm the UI can use the API
 
-```sh
-npm --prefix sdk/typescript run build
-```
+1. Open the Console URL returned by `start`.
+2. Confirm **Local workspace connected** is shown. If a credential is requested, use the owner credential file and field reported by the launcher privately; do not expose the value in documentation.
+3. Open **Sessions**, then **Infrastructure → Sandbox**, and click **Refresh**. An empty list is normal on a fresh installation. An error banner or stale-data warning is not a successful check.
+4. Open **API Playground**. The connection selectors should load; they can be empty before onboarding.
 
-Repository programs can import sdk/typescript/dist/index.js. Independent applications can use the [local package distribution process](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/local-installation.md#local-package-distribution).
+A rendered sidebar alone is not sufficient: the page must successfully fetch workspace data. If the UI and terminal disagree, check that they use the same URL, port and data directory.
 
-Python Hexagon.local() and TypeScript await Hexagon.local() discover the current workspace without manually copying an owner token. For multiple workspaces, pass data_directory in Python or dataDirectory in TypeScript. Hosted connections use an explicit URL/Token instead of local discovery identity.
+## Resolve common startup problems
 
-## Read readiness one layer at a time
+| Symptom | Next action |
+| --- | --- |
+| Database check fails | Start PostgreSQL and verify URL, role, password and database existence |
+| Migration fails | Inspect `service.log`; verify the role has schema/table privileges |
+| Port is occupied | Identify the existing service before changing the port or stopping anything |
+| Console loads but requests fail | Check `status`, server URL and local authentication; refresh after recovery |
+| A connection is rejected later | Fix it in the connection editor; healthy API/UI does not validate provider credentials |
 
-| Check | Passing evidence | If it is not ready |
-| --- | --- | --- |
-| `doctor` Node/database fields | Supported Node version and a successful database connection probe | Correct the runtime or dedicated database connection before starting |
-| `doctor` optional dependency fields | Python for the Python SDK, OpenSSH for Instabox, cloudflared for development ingress as needed | Install the dependency required by your chosen path; exit code zero alone does not prove every field is ready |
-| `status` | Authenticated health response with API/database ready and usable execution/credential status | Inspect the private service log and the failing subsystem; `unreachable` differs from `stopped` |
-| Console | Workspace opens and expected saved connection metadata is visible | Check the actual launcher-reported URL, selected workspace and local identity |
-| SDK import | Both local packages can be loaded in the intended interpreter/runtime | Correct the environment or rebuild the TypeScript package |
-| First cloud task | The next tutorial observes a completed Run, valid artifact and confirmed cleanup | Investigate the original IDs; local installation alone did not test this layer |
+For a server deployment with a stable address, authentication configuration, TLS, backups and upgrades, continue with [self-hosting operations](/en/operate/self-host). Do not expose the local owner credential or development Console as an unauthenticated public service.
 
-`doctor` currently sets a failing exit code for unsupported Node or an unreachable database. Missing Python, OpenSSH or cloudflared appears in its JSON fields and may still accompany exit code zero. It also checks command availability rather than proving all supported versions or Provider behavior. Its database probe does not prove migration privileges; startup must still apply migrations successfully.
+## Finish this stage
 
-The commands on this page use a POSIX-style shell and local paths. This page does not certify a clean Windows installation or every operating-system/package-manager combination. The [local installation contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/local-installation.md) describes the launcher and distribution boundary; use an environment you can verify rather than inferring OS support from the SDK alone.
+You are ready when the authenticated API check succeeds and Console loads current workspace data. Continue with [UI quickstart](/en/start/ui-quickstart).
 
-After the SDK installation/build steps, these checks import packages without creating Sessions, contacting a model or allocating cloud resources:
-
-```sh
-.local/docs-example-venv/bin/python -c 'from hexagon import Hexagon; print("Python SDK import OK")'
-node --input-type=module -e 'import { Hexagon } from "./sdk/typescript/dist/index.js"; console.log(typeof Hexagon === "function" ? "TypeScript SDK import OK" : "Unexpected SDK export")'
-```
-
-The Python package's minimum interpreter version and the control plane's Node requirement are separate. For the repository tutorials, use the control plane's Node requirement even if an SDK package declares a lower minimum.
-
-## Completion and shutdown
-
-Installation is complete when status reports availability, Console opens, and database/workspace identity are usable. Real execution additionally requires validated connections, cloud allocation, and a successful task. Do not record installation as full cloud acceptance.
-
-Before planned shutdown, finish/cancel active Runs, close unused cloud Sessions, and confirm cleanup:
-
-```sh
-npm run local -- stop
-```
-
-Stopping the control plane does not delete cloud Sandboxes. Its expiry enforcement cannot run on schedule while stopped.
-
-Next: [first Session](/en/start/first-session). See [local operations](/en/operate/local-workspace) and the [launcher contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/local-installation.md) for deployment, proxies, backup, and recovery. 
-
-## Recorded installation scope
-
-The [November 20 isolated source-install check](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-isolated-install.json) started from a copied current worktree with no `node_modules`, a new data directory and a new dedicated database. `npm ci`, doctor/start/status, Python virtual-environment installation, TypeScript build, both SDKs' local discovery, restart and stop passed. The saved definition, owner identity and encryption key survived restart. The service stopped and the temporary database was removed.
-
-This used an existing macOS host with Node 24.8.0, Python, PostgreSQL, OpenSSH, cloudflared and package caches already available; it is not a clean-OS installation claim. Credential ingress was intentionally unconfigured for management-only startup. Continue to the first-Session tutorial for a real cloud task; its independent dual-SDK cloud evidence has its own recorded configuration. A driver-only first attempt used an unsupported tunnel environment value, failed, and was preserved separately before the corrected attempt.
+To stop later, finish or cancel your Runs and close cloud Sessions first, then run `npm run local -- stop`. The launcher can refuse while Runs are active. Stopping the control plane does not delete cloud resources.

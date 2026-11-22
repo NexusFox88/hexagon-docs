@@ -1,0 +1,112 @@
+---
+title: "UI quickstart: your first Session"
+---
+
+Complete [deployment and API/UI checks](/en/start/install) first. This tutorial uses Console to connect infrastructure and a read-only search Tool, then sends a real cloud request. No Agent template or SDK program is required.
+
+## Prepare three accounts
+
+Have a cloud Sandbox API key, a model API key plus its exact endpoint/protocol/model ID, and an Exa API key. The concrete path below uses **E2B + Pi 1.5.2 + an Anthropic-compatible model endpoint + Exa search**. Cloud compute, model inference and search can consume credits. A different model or provider needs its own compatibility check.
+
+Use a dedicated test workspace and credentials. Sandbox management credentials stay in the control plane. For this direct-execution path, explicitly allowing model/Tool credentials inside the Sandbox means Agent code can read them. If your policy forbids that, do not select that mode; consult [credential handling](/en/operate/credentials) for supported alternatives.
+
+## 1. Connect a Sandbox
+
+1. Open **Infrastructure → Sandbox → + Add Sandbox**.
+2. Choose **E2B**. Use **Get provider credentials** to open its API-key settings.
+3. Paste the key in **Access credentials** and name the connection `Tutorial Sandbox`.
+4. In **Advanced configuration**, select your E2B **Sandbox template**. `base` is the default; an existing custom template must belong to your account. Template selection is separate from the Agent Harness.
+5. Click **Verify and connect**. Return to the list and confirm **Ready**. A saved but disabled or failed connection is not ready for this tutorial.
+
+This verifies account access, not allocation quota or Harness execution. If you already have an enabled, verified connection, reuse it without replacing its credential. See [E2B details](/en/integrations/sandboxes/e2b) for provider-specific requirements.
+
+## 2. Connect the LLM
+
+Open **Infrastructure → LLM → + Add model endpoint**, then choose **Anthropic-compatible endpoint**. Choose the protocol your provider actually implements; an API key alone does not determine the protocol.
+
+| Field | Value to supply |
+| --- | --- |
+| Protocol | Anthropic-compatible for this path |
+| Model API URL | The provider's documented base URL for that protocol, not a web chat URL |
+| Model name | The exact API model ID available to your account |
+| Access credentials | A scoped model API key |
+| Connection name | `Tutorial Model` |
+
+Click **Verify and connect** and confirm **Ready** in the list. If validation fails, check the endpoint, protocol, model ID, account permission and quota. Do not switch protocols at random. See [model connections](/en/integrations/models) for alternatives.
+
+## 3. Connect the search Tool
+
+1. Open **Tool connections → + Add Tool**, then choose **Exa**.
+2. Keep **Execution location → Sandbox · direct execution** for this demo.
+3. Choose **Allow Tool credentials inside Sandbox** in **Tool credential delivery** only if you accept that the guest can read the key. Provider-native isolation is not an automatic fallback for authenticated Tools.
+4. Use **Open provider credential settings** to get the Exa key, then fill **Access credentials**.
+5. Expand **Allowed operations**. Keep **Search** selected; **Contents** is optional and also read-only. No write operation is required.
+6. Name it `Tutorial Search`, then click **Verify and connect**. Verification performs a search and can consume Exa credits.
+7. Confirm the connection is **Ready** and shows Sandbox direct execution. An unverified permission warning is not proof every operation has been tested.
+
+Creating a Tool connection does not attach it to every Session. You will explicitly select it next. Do not paste API keys into the task prompt or environment variables.
+
+## 4. Create the first Session in the UI
+
+Open **API Playground** (or **Sessions → Create a session via API**).
+
+- Select `Tutorial Sandbox` under **Sandbox connections**.
+- Select `Tutorial Model` under **Model endpoints**.
+- Select **pi · 1.5.2** as **Harness**.
+- For this E2B path, choose **Model credential delivery → Allow model key inside Sandbox** only after accepting the credential boundary above. The provider-native default can reject unsupported combinations; there is no silent fallback.
+- Expand **Agent Tools · optional** and select `Tutorial Search`. Although optional in the product, it is required for this demo.
+- Leave Agent identity, extra instructions and environment variables empty for this first run.
+
+Paste this task in **Agent task**:
+
+```text
+Use the provided search tool to find the official Model Context Protocol documentation. Actually call the tool; do not answer from memory. Write mcp-summary.md with the source URL and three short bullet points, and export it in the Run artifact directory supplied to you. Also save a copy in the workspace for a follow-up edit. Reply with the source URL and file name.
+```
+
+Click **Send request** once. The Playground performs preflight, creates the Session and submits the task, then navigates to its conversation. The SDK and REST panels are optional examples; you do not need to download or run them.
+
+## 5. Check the result
+
+Keep the Session URL/ID. Observe Queued, Provisioning and Running progress until a terminal status appears; timings depend on provider provisioning and model latency.
+
+1. Confirm the Run is **Completed**, not merely that an answer appeared.
+2. Expand execution details and check an actual search Tool call and its result. An answer saying “I searched” is insufficient.
+3. Confirm the answer identifies the official source and `mcp-summary.md`.
+4. Download the exported artifact from the conversation. Open it and confirm a source URL and three substantive bullet points. Model wording and search ranking can vary.
+
+If the Run fails, inspect the error and execution events in the same Session. Use **Resource diagnostics** to distinguish cloud allocation, Harness initialization, model and Tool failures. Keep IDs; do not create repeated Sessions to hide an unknown outcome.
+
+## 6. Continue in the same Session
+
+Click **Continue this session** to return to the Playground with this Session selected. Do not choose a new Sandbox or create a new Session. Submit:
+
+```text
+Read the existing mcp-summary.md from this workspace. Keep its source URL and three bullet points, append a short "Next step" section, and export the revised file in this Run's artifact directory. Do not repeat the search.
+```
+
+Confirm a second Run appears under the same Session and download its revised artifact. The first exported artifact is a separate Run result; editing the workspace does not retroactively rewrite it.
+
+## 7. Close the Session and confirm cleanup
+
+Click **End conversation and release resources** below the latest answer, then **Confirm and continue**. Use **Resource diagnostics** to inspect cleanup. If a Run is still active, wait or cancel it first. Check that the Session is closed and its cloud deletion operation has completed. An unknown provider outcome requires reconciliation; it is not proof of deletion.
+
+Closing a browser tab, cancelling a Run or stopping the control plane does not close the cloud Session. Keep shared connections for later tutorials; removing a connection is not the cleanup mechanism for this demo.
+
+## Troubleshooting
+
+| Symptom | Action |
+| --- | --- |
+| Selector has no connection | Verify and enable it, then refresh; model/Harness compatibility also filters choices |
+| Preflight rejects credential mode | Review the selected provider and explicit delivery consent; do not assume isolation is supported |
+| UI cannot reach the service | Check `npm run local -- status`; reconcile the original submission before retrying |
+| No Tool call | Confirm the Tool checkbox was selected at creation and inspect the actual event/result |
+| No downloadable file | Inspect artifact export and Run errors; a path in the final answer is not a download link |
+| Closing stays pending | Inspect the original resource operation and provider state; do not discard IDs |
+
+Next: [understand Session and Run](/en/start/what-happened), then [create a Session from Python or TypeScript](/en/start/first-session).
+
+## Verification scope
+
+On 2026-11-22, the UI flow completed two real Runs using an existing E2B 2 GiB custom-template connection, Pi 1.5.2, `MiniMax-M3` at `https://api.minimaxi.com/anthropic`, and a Sandbox-local Exa connection. This is a tested example, not a promise that every account has access to that model or that the default E2B template has the same capacity. Supply your own available template and model.
+
+The first Run completed a search and exported a 1,112-byte file; the second preserved it and added a Next step section, exporting 1,580 bytes without another search. The Session was closed through Console and its deletion operation completed; both exported files remained readable. New-connection editor fields were inspected, but the run reused existing verified connections rather than re-entering credentials. The browser download event timed out in automation; artifact bytes were verified through the authenticated artifact API. This does not certify a fresh-account onboarding or every browser download path.
