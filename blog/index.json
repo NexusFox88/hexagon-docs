@@ -107,6 +107,19 @@
       ],
       "language": "en",
       "draft": false
+    },
+    {
+      "slug": "missing-lookup-result-retry",
+      "title": "A missing lookup result does not make a retry safe",
+      "date": "2026-11-29",
+      "summary": "A runnable Python experiment shows why an empty lookup after a timed-out write does not prove the write failed. Test replica lag before adding retries.",
+      "author": "Mikhail",
+      "tags": [
+        "Engineering",
+        "Recovery"
+      ],
+      "language": "en",
+      "draft": false
     }
   ]
 }
