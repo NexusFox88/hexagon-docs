@@ -18,6 +18,8 @@ Skip the extra control plane when your existing stack already provides these res
 
 Headless means the execution capability is available through an API. Your application decides how people use it.
 
+For the implementation details, see [embedding agents in an existing backend](https://hexagon.autos/blog/embed-agents-in-existing-backend/): where to keep credentials, how to retain submission identity, and which authorization checks stay in your application.
+
 In a developer tool, the entry point might be “Review this change.” In a research workspace, it could be “Prepare a brief.” In an operations product, it might be “Investigate this incident.” Background jobs and server-side events can start work too.
 
 None of these experiences needs to look the same. One might use chat; another might show a progress timeline, an artifact download, or an approval request inside an existing screen.

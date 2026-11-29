@@ -18,8 +18,8 @@ Persisting one of these does not automatically preserve the others.
 | --- | --- | --- |
 | Main abstraction | Workflow execution and Activities | Sessions, Runs, and connected execution resources |
 | Recovery mechanism | Workflow replay using recorded history | Persisted Run records, worker leases, event cursors, and resource reconciliation |
-| Agent logic | Implement or integrate the agent through Temporal's execution model | Run a supported harness through a Runtime and adapter |
-| Infrastructure integration | Application code and integrations define resource operations | Sandbox connectors expose supported lifecycle operations |
+| Agent logic | Integrate an agent with Temporal's execution model, including its developing Agent Harness | Run a supported harness through a Runtime and adapter |
+| Infrastructure integration | Application integrations and published sandbox orchestration samples define resource operations | Sandbox connectors expose supported lifecycle operations |
 | Application integration | Invoke workflows and interact with their state | Submit, observe, continue, and cancel agent work through an API |
 
 These are differences in what each project supplies. Temporal can underpin an agent platform; Hexagon's domain-specific objects could also be implemented on top of another orchestration engine.
@@ -31,6 +31,8 @@ Temporal records workflow progress in an Event History. A worker can replay that
 In the bug-fix example, you could model patch generation, approval, deployment, and notification as workflow steps. If the workflow worker stops while awaiting approval, the workflow's recorded progress remains recoverable.
 
 Temporal also explicitly supports agents, tool calling, human approval, and internal agent platforms. Its [Durable AI documentation](https://docs.temporal.io/ai) includes agent framework integrations and runnable examples. An agent loop can itself use Temporal; it does not have to sit outside the workflow.
+
+Temporal also publishes a [developing Agent Harness](https://temporal.io/blog/temporal-agent-harness-durable-agent-infrastructure) and [sandbox orchestration reference samples](https://temporal.io/blog/temporal-sandbox-orchestration-harness-the-missing-layer-for-running-agents). These are concrete options to evaluate, not capabilities a team necessarily has to build from scratch. The useful decision is which execution model and integration work fit your application. Check each project's current maturity and supported combinations before choosing.
 
 The integration boundary matters. Wrapping an entire external agent process in one Activity does not automatically checkpoint every instruction inside that process. Finer recovery depends on how the agent, its operations, and its state are integrated.
 
