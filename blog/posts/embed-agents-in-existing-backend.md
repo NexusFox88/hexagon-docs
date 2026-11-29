@@ -1,3 +1,21 @@
+## Choose the layer your product is missing
+
+You already have a backend, user accounts and a UI. Now a user needs to submit a coding task, leave the page, and return to its result. The integration has to retain the task identity, authorize later reads, deliver progress and account for the workspace after execution ends.
+
+Different tools cover different parts of that job:
+
+| Your immediate need | Start by evaluating | Work that remains in your application |
+| --- | --- | --- |
+| Run a coding assistant for a developer at a terminal | A coding-agent CLI or a local task runner | Product-facing task APIs, user authorization and result delivery |
+| Create an isolated machine and execute commands | A cloud Sandbox API | Agent process management, task records and progress recovery |
+| Expose agent execution through your existing backend | An agent control plane such as Hexagon | Business authorization, your UI and the definition of a useful result |
+
+These categories overlap. The [OpenHands SDK](https://docs.openhands.dev/sdk) exposes Python and REST APIs and a remote Agent Server. [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence) provides graph checkpoints and stores; its Agent Server manages persistence infrastructure. Evaluate those capabilities against your task lifecycle instead of assuming that a framework cannot provide a server or durable state.
+
+Hexagon is relevant to the third case. Its API organizes execution around Sessions, Runs and durable events, while a Runtime in the Sandbox manages the Harness process. Your application still decides who may submit a task or read its result. If a Sandbox API and your existing job system already cover those responsibilities, another control plane may add work without solving a missing requirement.
+
+Before choosing, check a [verified Sandbox, Harness and model combination](https://docs.hexagon.autos/en/integrations/verified-combinations) and complete one task through your own backend. Hexagon is a developer preview; an adapter template or a provider name in the catalog is not evidence that every combination has passed that journey.
+
 ## Keep the integration in your backend
 
 To embed Hexagon in an existing application, keep the SDK and control-plane token on your server. Authenticate the user, check which business task they may access, persist the execution relationship, and expose your own authorized endpoints to the frontend. Your existing interface can show agent progress without receiving a control-plane administration credential.
