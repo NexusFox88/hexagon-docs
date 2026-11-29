@@ -17,7 +17,7 @@
       "slug": "introducing-hexagon",
       "title": "Introducing Hexagon: an agent fleet inside your product",
       "date": "2026-11-20",
-      "summary": "Your interface. Your workflow. Connect many Sandboxes, Harnesses, and Tools through a headless API, and embed an agent fleet into the product you already have.",
+      "summary": "What Hexagon manages, when a control plane helps, and how Sessions, Runs, sandboxes and harnesses fit an existing product backend.",
       "author": "Hexagon",
       "tags": [
         "Product",

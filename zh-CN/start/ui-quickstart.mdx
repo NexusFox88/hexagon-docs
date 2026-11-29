@@ -1,8 +1,13 @@
 ---
 title: "UI 快速上手：第一个 Session"
+description: "通过 Hexagon Console 接入 E2B、模型和 Exa 搜索，运行首个 Session，检查结果、继续任务并清理云资源。"
 ---
 
 先完成[自托管部署与 API/UI 检查](/zh-CN/start/install)。本篇通过 Console 接入基础设施和只读搜索 Tool，再提交真实云任务；不要求 Agent 模板，也不要求编写 SDK 程序。以下保留英文按钮名，便于对应界面。中文界面中 Infrastructure 为“基础设施”、Tool connections 为“工具连接”、Send request 为“发送请求”；API Playground 名称保持不变。
+
+<Warning>
+开始前先核对安装版本。以下步骤要求 Sandbox 内直接执行模型和 Tool，并在 Console 中明确选择凭据交付方式。[公开产品快照 0998e49](https://github.com/NexusFox88/Hexagon/blob/0998e49765d803fe4cd9b22f2b4c529190b975cc/docs/secret-management.md) 仍描述旧凭据代理契约。如果安装版本要求该代理或没有这些控件，本教程就不适用。不要为了绕过版本差异把密钥放进普通环境变量；请使用该版本对应的说明，或等待配套版本发布。
+</Warning>
 
 ## 准备三个账户
 

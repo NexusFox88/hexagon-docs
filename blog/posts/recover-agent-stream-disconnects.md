@@ -34,20 +34,8 @@ For one verified sandbox/harness/model path, test the normal task first. Then de
 
 These are integration checks to perform, not new benchmark results claimed by this article. Start from the existing [backend integration](https://docs.hexagon.autos/en/build/backend-integration) and [verified combinations](https://docs.hexagon.autos/en/integrations/verified-combinations) documentation. Hexagon remains a developer preview; inspect the current implementation and limitations before relying on a specific recovery guarantee.
 
-## Frequently asked questions
+## Reproduce the delivery failure
 
-### Does an event stream disconnect cancel an agent Run?
+Open the [browser replay example](https://hexagon.autos/try/event-replay/), disconnect its viewer, and let the simulated producer continue. Reconnect and inspect the events after the consumer's last committed cursor. The useful assertion is that the same task's missing observations arrive without being applied twice. It is not an assertion that the producer ran again.
 
-A client disconnect does not cancel a Run in Hexagon. Retain the original Run ID and reconnect to observe that Run before deciding whether another submission is necessary. A missing response alone does not establish task failure.
-
-### What should I retain when a submission response is lost?
-
-Retain the Session, exact input, origin and original submission key. Retry the identical submission under the existing idempotency contract. Generating a new key can create duplicate work; reusing a key for different input is also incorrect.
-
-### Where should I persist the event cursor?
-
-Persist it at the boundary where your application considers the event consumed. Committing a backend cursor before the browser receives an event can leave the browser missing an update unless you provide delivery or replay at that boundary. Make replayed processing safe for your application.
-
-### Does submission idempotency make external tool writes safe to retry?
-
-No. An external service may perform a write even when the response is lost. Preserve the operation identity and evidence, and reconcile the outcome before repeating the write.
+This example makes no model calls and creates no cloud resources. To test actual transport, use the [local event-delivery tutorial](https://hexagon.autos/blog/test-agent-progress-ui-without-model/). Neither demonstration verifies a particular sandbox provider or the safety of retrying an external write; those need their own integration evidence.

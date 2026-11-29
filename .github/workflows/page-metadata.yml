@@ -1,0 +1,15 @@
+name: Documentation metadata
+on:
+  push:
+    paths: ['en/**', 'zh-CN/**', 'tooling/check-page-metadata.py', '.github/workflows/page-metadata.yml']
+  pull_request:
+    paths: ['en/**', 'zh-CN/**', 'tooling/check-page-metadata.py', '.github/workflows/page-metadata.yml']
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require page titles and descriptions
+        run: python3 tooling/check-page-metadata.py

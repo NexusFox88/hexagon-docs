@@ -1,10 +1,18 @@
-Your product already has places where an agent could do useful work: reviewing a code change, researching a question, or investigating a support ticket across several systems.
+Hexagon is an Apache-2.0, self-managed agent control plane for applications that need to start, observe and continue work in cloud sandboxes. Your backend uses Python, TypeScript or REST to manage Sessions and Runs; a Runtime inside each sandbox supervises the selected agent harness. Your application keeps its own interface, user accounts and business workflow.
 
-The button is the easy part. Behind it, an agent needs a workspace, an execution loop, access to the right tools, and a way to return progress and results. Users may leave the page and come back. A task may need another turn. Your application needs to know which work belongs to whom.
+This is [NexusFox88/Hexagon](https://github.com/NexusFox88/Hexagon), the project at [hexagon.autos](https://hexagon.autos/). It is currently in Developer Preview. The integration catalog describes available paths; the [verification ledger](https://docs.hexagon.autos/en/integrations/verified-combinations) identifies which combinations have actual execution evidence.
 
-**Hexagon is an open-source, self-hostable control plane for a headless agent fleet.** It gives your backend a consistent way to manage agent execution through Python, TypeScript, or REST, so you can embed agents directly into your own product.
+## When an execution control plane helps
 
-Your interface. Your workflow. A fleet working behind it.
+A single model call may be enough to classify a ticket or summarize a document. A sandbox API may be enough when your backend already manages the agent process, task records and recovery. Hexagon is worth evaluating when those execution responsibilities are becoming a recurring part of your application.
+
+| Starting point | What you connect | What your application still needs to manage |
+| --- | --- | --- |
+| Model API | A model endpoint | Task ownership, any tools or workspace, execution records and recovery |
+| Sandbox API | An isolated workspace and processes | Harness installation, task identity, observation and resource lifecycle orchestration |
+| Hexagon | A control plane with compatible sandbox, harness and model connections | Business authorization, workflow decisions, result presentation and operation-specific reconciliation |
+
+Skip the extra control plane when your existing stack already provides these responsibilities and there is no integration problem to solve. Also check whether operating a self-managed preview fits your team's maintenance and reliability requirements.
 
 ## Headless: your product is the interface
 
@@ -62,7 +70,7 @@ A release review may need repository and issue data. Research may require search
 
 Access also needs boundaries. Permission to inspect a ticket should not silently become permission to modify every ticket. Tool connections, scopes, and authorization flows are part of execution management. When an operation needs a person to decide, your product can present the authorization or approval step.
 
-Raw provider and upstream credentials stay in the control plane. Tasks receive restricted access for execution. Your backend remains responsible for deciding which business user can access each task and its results.
+Sandbox management credentials belong to the control-plane connector. Model and Tool access depends on the credential mode supported by your installed revision; review the [security boundary](https://docs.hexagon.autos/en/concepts/security-boundaries) before granting task code access. Do not assume that an encrypted credential is inaccessible to an executing task. Your backend remains responsible for deciding which business user can access each task and its results.
 
 ## Follow one request through the fleet
 
@@ -131,12 +139,10 @@ If a Run submission response is lost, preserve the same Session, input, origin, 
 
 **Embedding starts with the product you already have:** its pages, accounts, backend, and business actions. Add one agent-powered feature first, then expand into continued conversations, scoped tools, approvals, and richer result delivery.
 
-## Build the experience. Bring the fleet.
+## Try observation before connecting a cloud account
 
-Your product owns the experience. Sandboxes provide the workspaces. Harnesses advance the tasks. Tools connect agents to your business. Hexagon makes execution manageable across them.
+The [browser event replay example](https://hexagon.autos/try/event-replay/) lets you disconnect a viewer and recover its progress without a provider account. It is a simulation of event delivery, not a live Hexagon Run or a cloud compatibility test.
 
-That is a headless agent fleet: many independent execution units working behind the product you are building.
+For actual execution, follow [installation](https://docs.hexagon.autos/en/start/install), then the [first Session guide](https://docs.hexagon.autos/en/start/first-session) for your installed revision. Cloud resources and model calls use the accounts you connect. Start with one Session and confirm its result and cleanup before adding parallel work.
 
-Hexagon is currently in Developer Preview. Review the [capabilities and verified combinations](https://docs.hexagon.autos/en/integrations/verified-combinations) for your workload; cloud resources and model calls use the accounts you connect.
-
-Start with [your first Session](https://docs.hexagon.autos/en/start/first-session), or explore the source on [GitHub](https://github.com/NexusFox88/Hexagon). Pick a useful action in your product, and put an agent behind it.
+If a documented step fails, [report the failure](https://github.com/NexusFox88/Hexagon/issues/new) with the product revision, guide URL, failing step or redacted command, expected result and actual result. Include the sandbox/harness/model protocol combination; remove tokens, connection strings and private task content from logs.

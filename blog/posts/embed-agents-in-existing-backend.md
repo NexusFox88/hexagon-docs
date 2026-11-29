@@ -27,6 +27,12 @@ Build the UI around persisted execution state and observations. If the browser d
 
 Use the [event streaming guide](https://docs.hexagon.autos/en/build/stream-events) and its examples to understand the delivery boundary. A terminal observation and an exported artifact are different facts: fetch the authorized artifact through the documented artifact flow instead of assuming every file in the sandbox is already downloadable.
 
+## Decide what “done” means in your product
+
+A successful submit response means there is a Run to track. It does not mean the requested patch, report or investigation is ready. Query that same Run and distinguish completion from failure or cancellation; a closed stream alone proves none of those states. On completion, retrieve the result and authorized artifacts before marking the business task ready for its user.
+
+For example, a release-review record can move from `requested` to `running` once its Run identity is saved, then to `ready` after your backend has retrieved the completed result. If artifact retrieval fails, retain the Run and artifact identities and show a delivery problem. Submitting another review would create new execution without recovering the missing download. These are application states, not Hexagon API status names.
+
 ## Begin with one verified journey
 
 Start with one user, one Session, one Run, and one supported sandbox/harness/model combination. Complete the [first Session](https://docs.hexagon.autos/en/start/first-session), then the [project task](https://docs.hexagon.autos/en/start/project-task). Check the failure path as carefully as the successful result: response loss, event disconnect, unauthorized reads, and cleanup should all have an explicit application behavior.

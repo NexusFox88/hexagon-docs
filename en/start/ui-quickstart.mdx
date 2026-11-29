@@ -1,8 +1,13 @@
 ---
 title: "UI quickstart: your first Session"
+description: "Run your first Hexagon Session from Console: connect E2B, a model and Exa search, inspect results, continue the task and clean up cloud resources."
 ---
 
 Complete [deployment and API/UI checks](/en/start/install) first. This tutorial uses Console to connect infrastructure and a read-only search Tool, then sends a real cloud request. No Agent template or SDK program is required.
+
+<Warning>
+Check your installed build before using this path. The steps below require direct model and Tool execution inside the Sandbox, including an explicit credential-delivery choice in Console. The [published product snapshot 0998e49](https://github.com/NexusFox88/Hexagon/blob/0998e49765d803fe4cd9b22f2b4c529190b975cc/docs/secret-management.md) describes the earlier credential-proxy contract. If your build requires that proxy or lacks these controls, this tutorial does not match it. Do not place keys in ordinary environment variables to bypass the mismatch; use the instructions for that revision or wait for the matching release.
+</Warning>
 
 ## Prepare three accounts
 

@@ -92,6 +92,14 @@ Temporal would coordinate the business process. Hexagon would manage the agent e
 
 This is a proposed composition, not a shipped Temporal integration. A real implementation must preserve submission identity across Activity retries, observe the existing Run, and explicitly map cancellation and failure states. Creating a fresh Session or submission key on every retry would defeat that design.
 
+## Give the agent step one durable identity
+
+Before an Activity submits an agent task, the application needs a durable record linking the business request to the authorized Session and exact submission intent. On an Activity retry, load that record and recover the same Run. Do not create a new Session merely because a worker restarted. A lost Session-creation response needs reconciliation before another allocation attempt.
+
+For example, if patch generation finished while the workflow worker was unavailable, the next observation should retrieve that Run's result and artifact references. It should not launch a second agent to generate another patch. Separately decide whether a workflow cancellation cancels the Run, waits for it, or leaves it running for later inspection; propagate only actions your application explicitly authorizes.
+
+This is a design contract for an integration you would build. It is not a ready-to-run Temporal adapter or a claim of tested cross-system recovery.
+
 ## Recovery does not mean universal undo
 
 A restored workspace cannot unsend an email or reverse a deployment in another system. Those operations need explicit compensating actions, if reversal is possible at all.
