@@ -20,7 +20,21 @@ The application renders observations and authorized results. Exported artifacts 
 
 ## Local does not mean local execution
 
-A local Hexagon control plane runs on your machine, but the documented real execution journey uses cloud sandboxes. A hosted control plane changes where management services run; it does not move harness execution into the API server. Cloud execution also needs the appropriate reachability for protected credential access.
+A local Hexagon control plane runs on your machine, but the documented real execution journey uses cloud sandboxes. A hosted control plane changes where management services run; it does not move harness execution into the API server. In the direct-delivery development architecture, the control plane initiates Runtime requests; the Sandbox calls model and ordinary Tool endpoints directly. No reverse credential tunnel is required. Sandbox management credentials stay in the control plane. Model keys stay outside the guest only with an implemented provider-native policy; `sandbox` mode explicitly exposes them to task code. This development path is not yet present in product Git main at `38b5372`; do not apply its setup assumptions to an older clone. Match these statements to your installed revision and the [security contract](https://docs.hexagon.autos/en/concepts/security-boundaries).
+
+## You already have a sandbox. What is still missing?
+
+Suppose your backend can start an isolated machine and launch a coding CLI. Before adding another service, check whether it already stores a task identity, pins the CLI version, exports results, resumes observation and confirms cleanup after a lost response. A working shell command alone answers none of those lifecycle questions.
+
+| Existing system | Evaluate next | Work that stays with your application |
+| --- | --- | --- |
+| Sandbox API plus a small job worker | Keep it if its lifecycle and recovery meet your needs | Business ownership, task records and cleanup |
+| An agent SDK with a remote server | Inspect its persistence and deployment contracts | User authorization, product integration and resource policy |
+| Several coding CLIs with different workspace lifecycles | Evaluate Hexagon against one exact combination | Business workflow, UI and integration-specific acceptance |
+
+These categories overlap. [OpenHands provides Python and REST APIs and an Agent Server](https://docs.openhands.dev/sdk); [LangGraph provides checkpoints and stores](https://docs.langchain.com/oss/python/langgraph/persistence). Compare the responsibilities already covered by your chosen deployment rather than assuming every alternative is just a CLI.
+
+If one sandbox and your current worker already do the job, an extra control plane can add more maintenance than value. For a concrete evaluation, run the [first Session program](https://docs.hexagon.autos/en/start/first-session), retain its Session/Run IDs, and verify the exported artifact and cleanup. The [replay demo](https://hexagon.autos/try/event-replay/) tests observation behavior only; it does not execute that cloud journey.
 
 ## Choose by the problem you actually have
 

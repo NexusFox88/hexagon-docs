@@ -1,4 +1,4 @@
-Hexagon is an Apache-2.0, self-managed agent control plane for applications that need to start, observe and continue work in cloud sandboxes. Your backend uses Python, TypeScript or REST to manage Sessions and Runs; a Runtime inside each sandbox supervises the selected agent harness. Your application keeps its own interface, user accounts and business workflow.
+Hexagon runs coding-agent tasks behind an existing application backend. It is an Apache-2.0, self-managed control plane for starting, observing and continuing work in cloud sandboxes. Your backend uses Python, TypeScript or REST to manage Sessions and Runs; a Runtime inside each sandbox supervises the selected agent harness. Your application keeps its own interface, user accounts and business workflow.
 
 This is [NexusFox88/Hexagon](https://github.com/NexusFox88/Hexagon), the project at [hexagon.autos](https://hexagon.autos/). It is currently in Developer Preview. The integration catalog describes available paths; the [verification ledger](https://docs.hexagon.autos/en/integrations/verified-combinations) identifies which combinations have actual execution evidence.
 

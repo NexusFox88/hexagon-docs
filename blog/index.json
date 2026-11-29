@@ -18,7 +18,7 @@
       "title": "Introducing Hexagon: an agent fleet inside your product",
       "date": "2026-11-20",
       "summary": "What Hexagon manages, when a control plane helps, and how Sessions, Runs, sandboxes and harnesses fit an existing product backend.",
-      "author": "Hexagon",
+      "author": "Mikhail",
       "tags": [
         "Product",
         "Agent infrastructure"
@@ -35,7 +35,7 @@
       "title": "Agent control plane, harness, and sandbox: what each layer owns",
       "summary": "Separate application authorization, durable execution management, agent reasoning, and cloud process isolation before choosing your infrastructure.",
       "date": "2026-11-20",
-      "author": "Hexagon",
+      "author": "Mikhail",
       "tags": [
         "Engineering",
         "Agent infrastructure"
@@ -48,7 +48,7 @@
       "title": "How to embed an agent in your existing application backend",
       "summary": "A practical integration map for ownership checks, durable submission intent, event delivery, and authorized artifacts.",
       "date": "2026-11-20",
-      "author": "Hexagon",
+      "author": "Mikhail",
       "tags": [
         "Engineering",
         "Agent infrastructure"
@@ -61,7 +61,7 @@
       "title": "Recover an agent task after an event stream disconnects",
       "summary": "Separate lost observation from lost submission responses and unknown external side effects to avoid duplicate work.",
       "date": "2026-11-20",
-      "author": "Hexagon",
+      "author": "Mikhail",
       "tags": [
         "Engineering",
         "Agent infrastructure"

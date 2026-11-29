@@ -56,3 +56,9 @@ For example, a release-review record can move from `requested` to `running` once
 Start with one user, one Session, one Run, and one supported sandbox/harness/model combination. Complete the [first Session](https://docs.hexagon.autos/en/start/first-session), then the [project task](https://docs.hexagon.autos/en/start/project-task). Check the failure path as carefully as the successful result: response loss, event disconnect, unauthorized reads, and cleanup should all have an explicit application behavior.
 
 Hexagon currently remains a self-managed developer preview. The code examples in its documentation illustrate real API shapes, but your authentication, persistence, deployment, and business authorization require integration work. [Inspect the project on GitHub](https://github.com/NexusFox88/Hexagon) and star it if you want to follow that work as it evolves.
+
+## Test the boundary before adding more agents
+
+Use the [Python or TypeScript first-Session program](https://docs.hexagon.autos/en/start/first-session) with the exact credential mode and combination in its dated evidence. Save the Session and Run IDs, disconnect observation, reconnect to the original Run, and verify the exported file after closing the Session. Check the credential contract of that exact revision before changing providers. The direct-delivery development tree and the older public main branch have different setup requirements.
+
+The example is an operator-side SDK journey. In a multi-user product, add and test your own ownership check before every task lookup, event subscription and artifact read. A working owner credential is not a business-user authorization model.

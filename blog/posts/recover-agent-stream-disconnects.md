@@ -4,6 +4,12 @@ When a browser or network connection disappears, first identify what was lost. I
 
 The [recovery guide](https://docs.hexagon.autos/en/build/recovery) separates observation loss, submission response loss, process interruption, and unknown external operation outcomes. Each needs a different recovery record.
 
+## Start with the user returning to a task
+
+A user starts a repository review, closes the tab, and opens it again from another device. Your backend must authorize that user, find the saved business-task to Session/Run mapping, and read the same Run. Starting another agent because the browser has no local state creates a second task. Keep the mapping in your backend, not only in browser storage.
+
+If your existing worker and database already preserve task state and replayable progress, you may not need Hexagon. If the larger business workflow must survive worker failures, evaluate a workflow engine such as [Temporal](https://docs.temporal.io/) as well. Workflow recovery, event delivery and workspace process recovery are separate contracts; this article does not benchmark those systems or claim Hexagon replaces a workflow engine.
+
 ## Classify the failure before retrying
 
 | Symptom | Retain | Next step |
