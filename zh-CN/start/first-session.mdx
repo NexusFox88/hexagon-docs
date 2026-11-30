@@ -1,30 +1,51 @@
 ---
 title: "通过 Python 或 TypeScript 创建 Session"
-description: "本教程使用内置 Pi 1.5.2，让 Agent 在云 Sandbox 中生成一个文本文件。 你将获得 Session 和 Run 标识、最终回答、可下载产物，并验证关闭 Session 后产物仍可读取。"
+description: "为已有连接生成 Python 或 TypeScript 程序，执行任务、获取结果并释放云资源。"
 sidebarTitle: "用 SDK 创建首个 Session"
 ---
 
-首次体验请先完成 [UI 快速上手](/zh-CN/start/ui-quickstart)。本篇是后续 SDK 接入教程。在产品仓库根目录执行 `python3 -m venv .local/docs-example-venv` 和 `.local/docs-example-venv/bin/python -m pip install -e sdk/python` 安装 Python SDK；TypeScript 使用 `npm --prefix sdk/typescript run build` 构建。
+沿用 [UI 快速上手](/zh-CN/start/ui-quickstart)中配置的 Sandbox、模型和 Tool 连接。使用 SDK 不要求先提交 UI 任务，也不需要更换服务商。
 
-本教程使用内置 Pi 1.5.2，让 Agent 在云 Sandbox 中生成一个文本文件。你将获得 Session 和 Run 标识、最终回答、可下载产物，并验证关闭 Session 后产物仍可读取。
+## 1. 为已有连接生成程序
 
-## 当前推荐的 SDK 评估
+1. 打开 **API Playground**，按[连接教程](/zh-CN/start/ui-quickstart)选择 Sandbox、模型、Pi Harness 和 Tool 连接。
+2. 保留这些连接要求的凭据交付设置。E2B 示例需要明确允许模型和 Tool 凭据进入 Sandbox。
+3. 在 **Agent task** 中填写该教程的调研任务，选择 Python 或 TypeScript，下载生成的程序；此时无需点击 **Send request**。
+4. 将程序保存到[启动 Hexagon](/zh-CN/start/install)所用的产品源码目录，执行界面中显示的安装与运行命令。Python 需要 3.10 或更高版本；TypeScript 使用部署教程中已准备好的 Node.js。
 
-使用[安装页](/zh-CN/start/install)固定的同一产品与 SDK 源码版本，按[连接步骤](/zh-CN/start/ui-quickstart)配置 **E2B / Pi 1.5.2 / MiniMax-M3 / OpenAI Chat Completions / Exa**。不要求先提交 UI 任务。明确选择模型与 Tool 的 guest 交付，填写调用 Exa 并导出文件的任务，再从 API Playground 下载 Python 或 TypeScript 程序。按生成程序的安装和运行说明执行，保留日志；中断后使用其 `--resume` 恢复观察原 Run，不重新创建 Session。
+生成的程序包含所选连接 ID 和凭据交付策略。本地实例会自动读取工作区凭据；远程实例按界面说明配置应用 Token，并将 Token 保留在后端。
 
-运行生成的程序后，确认 Run 已完成，打开导出文件，并在 Console 检查资源清理。模型和 Sandbox 内 Tool 从 Sandbox 直接访问各自的上游服务。
+## 2. 查看运行结果
 
-## Vercel 独立示例
+程序输出 Session 和 Run 的链接，随后输出最终回答或错误。在 Console 打开该链接，确认任务已完成，下载 `mcp-summary.md`，检查其中包含任务要求的来源 URL 和三个要点。
 
-下方独立程序使用 Vercel 和 `provider_native` 模型凭据交付。E2B 配置请使用上方生成程序，它包含你选定的凭据模式。示例与 SDK 使用同一份源码检出。
+将程序与它的私有 journal 文件一起保留。journal 保存原始任务、Session、Run 和恢复信息。独立 Session 使用不同的 `HEXAGON_JOURNAL` 路径；Python 与 TypeScript 默认共用 `hexagon-session.json`。
 
-## 准备工作
+## 3. 恢复、继续或关闭
+
+在 Playground 显示的运行命令后追加以下某个选项，只执行当前需要的操作：
+
+| 选项 | 使用时机 |
+| --- | --- |
+| `--resume --stream` | 中断后重新连接，继续观察原 Run |
+| `--new-turn` | 修改程序中的任务提示后，在同一 Session 提交后续任务 |
+| `--close` | 不再使用此工作区，释放云资源 |
+
+生成的程序在任务成功后会保留 Session。完成体验后执行 `--close`，并在 Console 确认资源清理。任务失败时先查看错误；更换 journal 重新运行会创建另一项任务。
+
+接下来阅读[应用接入](/zh-CN/start/embed)。下方独立示例仅供已有 Vercel 配置、希望运行最小程序的读者选择。
+
+## 可选：Vercel 独立示例
+
+这个独立示例使用 Vercel、`provider_native` 模型凭据交付和 Messages 兼容模型，导出 `hello.txt` 后自动关闭 Session。E2B 用户继续使用上方生成程序即可，完成本教程不需要 Vercel 账户。
+
+### 准备工作
 
 完成[安装](/zh-CN/start/install)，在 Console 验证并启用 Vercel Sandbox 连接和 Messages 兼容模型连接。模型需要支持内置 Pi 1.5.2。
 
 独立示例使用 Vercel、内置 Pi 1.5.2 和 Messages 兼容模型，会创建云资源并消耗模型用量。无需预先保存 Agent 模板或配置额外 Tool。
 
-## 运行完整程序
+### 运行完整程序
 
 在仓库根目录设置已经验证的连接 ID。这两个值是标识，不是供应商密钥：
 
@@ -38,6 +59,8 @@ export HEXAGON_EXAMPLE_MODEL_ID='YOUR_MODEL_CONNECTION_ID'
 Python：[完整源文件](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/first-session.py)。安装本地 SDK 后运行：
 
 ```sh
+python3 -m venv .local/docs-example-venv
+.local/docs-example-venv/bin/python -m pip install -e sdk/python
 .local/docs-example-venv/bin/python examples/documentation/first-session.py
 ```
 
@@ -50,7 +73,7 @@ npm --prefix sdk/typescript run build
 
 程序直接创建 Session，固定 Pi 版本和所选连接。提交的任务要求 Harness 将 `hello.txt` 放入它收到的 Run 产物目录。程序轮询 Run，核对导出文件内容，再关闭 Session 并重复下载产物以检查保留行为。
 
-## 完成后应该看到什么
+### 完成后应该看到什么
 
 程序输出 Session 和 Run ID、最终回答，以及 `Completed; artifacts and journal:`。Python 记录位于 `.local/docs-first-python/`，TypeScript 位于 `.local/docs-first-typescript/`。
 
@@ -58,9 +81,9 @@ npm --prefix sdk/typescript run build
 
 日志最终阶段 `closed_and_retention_checked` 表示该程序观察到 Run 完成、产物内容符合预期、关闭接口返回 `closed`，且关闭后仍能下载产物。
 
-成功的 Run 返回 `output.role`、`output.text` 和产物元数据。打开下载的 `hello.txt`，应看到 `Hello from Hexagon` 和换行。下载使用 Artifact ID，而不是回答中提到的工作区路径。
+成功的 Run 返回 `output.role`、`output.text` 和产物元数据。打开下载的 `artifact-<index>.bin` 文件，应看到 `Hello from Hexagon` 和换行。下载使用 Artifact ID，而不是回答中提到的工作区路径。
 
-## 如果程序中途退出
+### 如果程序中途退出
 
 十分钟是示例的观察期限，不是服务器的取消命令。超时、终端关闭或网络断开后，Run 可能仍在运行。打开 Console，按私有记录中的标识检查原任务。
 
@@ -80,8 +103,4 @@ npm --prefix sdk/typescript run build
 
 本示例采用单进程使用方式；不要让多个进程修改同一个 journal。确认旧 Session 清理完成后，归档整个结果目录，再进行独立的新实验。
 
-下一步：[将任务接入应用](/zh-CN/start/embed)。需要背景解释时，阅读 [Session、Run 与结果](/zh-CN/start/what-happened)。
-
-继续完成更完整的任务：[完成一个真实项目任务](/zh-CN/start/project-task)。
-
-将此生命周期接入应用时，继续阅读[后端集成](/zh-CN/build/backend-integration)。契约依据：[SDK 指南](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md)、[Session 初始化](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/session-initialization.md)与[验收旅程](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/acceptance.md)。
+下一步：[将任务接入应用](/zh-CN/start/embed)。

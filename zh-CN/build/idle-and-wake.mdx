@@ -32,48 +32,34 @@ const session = await client.createSession({
 
 等待工具授权或审批的 Run 仍是活动 Run，不能当成两轮之间的空闲。应用应向用户提供处理入口，而不是靠暂停解决等待。
 
-## 通过 SDK 显式暂停与恢复
+## 手动暂停或恢复
 
-使用已初始化的 owner 客户端、已保存的 Session ID，以及支持目标生命周期操作的 Sandbox。以下函数是彼此独立的运维动作，定义函数不会请求接口；不要把它们放入暂停/恢复循环。TypeScript 示例使用 SDK 初始化时导入的 `Hexagon`。
+正常提交后续任务时，Session 会自动唤醒。需要直接控制生命周期时，使用以下 owner 权限操作；先初始化客户端，并确认 Session 尚未关闭且没有活动 Run。
+
+请求暂停前，先选择范围：
+
+| 范围 | 作用 | 适用情况 |
+| --- | --- | --- |
+| `session` | 逻辑暂停 Session，计算资源可能仍被分配 | 需要暂停 Session，但不要求原生计算暂停 |
+| `sandbox` | 请求原生计算暂停 | 供应商支持此能力，且需要暂停计算资源 |
+
+例如，选择一种 SDK 请求原生计算暂停：
 
 ```python
-def request_session_pause(client, session_id, scope):
-    if scope not in ('session', 'sandbox'):
-        raise ValueError('Choose session or sandbox scope explicitly')
-    transition = client.pause(session_id, scope=scope)
-    observed = client.session(session_id)
-    return {'transition': transition, 'observed_session': observed}
-
-def request_session_resume(client, session_id):
-    transition = client.resume(session_id)
-    observed = client.session(session_id)
-    return {'transition': transition, 'observed_session': observed}
+transition = client.pause(session_id, scope='sandbox')
+observed = client.session(session_id)
 ```
 
 ```typescript
-async function requestSessionPause(
-  client: Hexagon, sessionId: string, scope: 'session' | 'sandbox',
-) {
-  if (scope !== 'session' && scope !== 'sandbox') {
-    throw new Error('Choose session or sandbox scope explicitly');
-  }
-  const transition = await client.pause(sessionId, scope);
-  const observed = await client.session(sessionId);
-  return { transition, observed_session: observed };
-}
-
-async function requestSessionResume(client: Hexagon, sessionId: string) {
-  const transition = await client.resume(sessionId);
-  const observed = await client.session(sessionId);
-  return { transition, observed_session: observed };
-}
+const transition = await client.pause(sessionId, 'sandbox');
+const observed = await client.session(sessionId);
 ```
 
-逻辑暂停选择 `session`；只有支持且确实需要原生计算暂停时才选择 `sandbox`。示例要求明确传 scope，避免把逻辑暂停默认为停止计费。能力、归属和活动 Run 检查仍以服务端为准。暂停不能解决等待授权或审批的 Run，应先通过对应流程完成工作，或明确取消。
+稍后需要主动恢复时，Python 调用 `client.resume(session_id)`，TypeScript 调用 `await client.resume(sessionId)`，然后再次查询 Session。已经关闭的 Session 无法恢复。
 
-每个函数返回转换响应和之后一次 Session GET 的结果。它们是独立观察，中间可能发生其他操作。重复请求可能只返回 state/scope，不能把缺少 `compute_paused` 或 `provider_managed_standby` 解读为最新 Provider 检查。函数不等待 Runtime 就绪，也不证明进程或内存保留；继续执行下文的任务与持久化检查。
+若暂停返回 `sandbox_pause_unsupported`，检查供应商的生命周期能力。遇到 `session_transition_pending` 或 `session_pause_scope_conflict`，先读取当前状态和范围，再决定下一步。网络报错后检查原 Session 和资源操作，因为转换可能已经发生。
 
-HTTP 和网络错误向调用方传播。`session_transition_pending`、`session_pause_scope_conflict`、`sandbox_pause_unsupported` 需要调查状态、scope 或能力，不应快速重试或发起相反转换。若变更成功而后续 GET 失败，函数仍会抛错，但转换可能已发生；进一步操作前读取原 Session 和资源操作。已关闭 Session 无法恢复。正常下一轮工作可以直接向同一 paused Session 提交来触发唤醒，不要求先显式 resume。完整响应和错误见 [Session 生命周期契约](/zh-CN/reference/sessions)。
+转换响应和随后查询的 Session 是两次独立观察。重复请求可能只返回状态和范围；缺少计算资源字段不代表完成了新的供应商检查。继续观察下一轮 Run 的初始化，确认执行环境就绪。完整响应及错误见 [Session 生命周期参考](/zh-CN/reference/sessions)。
 
 ## 保留边界
 
@@ -85,7 +71,7 @@ HTTP 和网络错误向调用方传播。`session_transition_pending`、`session
 | 暂停并允许冷启动回退 | Fly Machines | 文件系统是可靠边界，不保证内存始终保留 |
 | Provider 管理 standby | Blaxel、Sprites | 不能从平台等待时间推断实际计费状态 |
 
-Agent37 的 `/tmp` 会清空。任意临时文件、socket、后台服务和内存对象都不是跨 Provider 的统一持久化承诺。模型和 Tool 的原始密钥不会作为普通 guest 配置加入快照；普通用户 env 仍遵守其可读性边界。
+Agent37 的 `/tmp` 会清空。任意临时文件、socket、后台服务和内存对象都不是跨 Provider 的统一持久化承诺。若凭据策略允许密钥进入 Sandbox，Agent 代码就能读取和复制它们；恢复工作区时应按相同的凭据暴露范围处理。参阅[凭据管理](/zh-CN/operate/credentials)。
 
 ## 读取实际策略与当前状态
 
@@ -93,7 +79,6 @@ Agent37 的 `/tmp` 会清空。任意临时文件、socket、后台服务和内�
 
 Session 可能只是逻辑暂停，并不证明云计算停止计费。应核对 `pause_scope` 与 Provider 策略。`resuming` 同样不证明 Runtime 已就绪；保留提交的 Run ID，继续观察初始化和执行，不要因为唤醒较慢就提交第二个任务。
 
-休眠唤醒验收应记录第一轮 Run、文件 hash、对话事实、实际 Session 状态及 pause scope、第二轮 Run，以及分别完成的文件与对话检查。不要用固定等待代替实际状态观察。策略涉及资源重建时，同时保留新旧云资源 ID，最后确认清理。
 
 ## 下一轮与验证
 
@@ -103,7 +88,6 @@ Session 可能只是逻辑暂停，并不证明云计算停止计费。应核对
 
 计划内休眠与终态关闭不同。close 删除云资源并结束 Session；睡眠仍可能有存储费用，到期和账户限制仍生效。完成任务后显式关闭并确认清理。
 
-依据：[Serverless 策略与验证范围](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md)。工作中断时，按[故障恢复](/zh-CN/build/recovery)处理。
 
 ## 观察实际空闲转换，而非浏览器是否闲置
 
@@ -111,14 +95,8 @@ Session 可能只是逻辑暂停，并不证明云计算停止计费。应核对
 
 例如，有效空闲间隔为 60 秒时，要在记录的活动边界加上该间隔后才满足条件，之后还有五秒扫描与远端操作延迟。Session 继续显示 open 时，应检查策略、活动 Run 和生命周期诊断，不要反复主动发起暂停或唤醒。
 
-## 分别记录保留结果
+## 检查应用需要的恢复行为
 
-| 性质 | 需要的证据 | 不能据此推断什么 |
-| --- | --- | --- |
-| 文件内容 | 唤醒前后独立读取工作区字节与 hash | 仅有模型读回不证明字节完整性。 |
-| 对话 | 支持时核对原生对话标识，并验证可核对的前轮信息 | 文件保留不单独证明对话连续性。 |
-| 进程或内存 | 明确的前后进程与内存状态探针 | 策略名称或原生对话 ID 不证明任意进程存活。 |
-| 计算资源身份 | 原资源与当前资源 ID，以及恢复或 checkpoint 操作 | Session ID 不变不代表同一 VM。 |
-| 清理 | 计算资源及所属 checkpoint/image 的确认处置 | 追问成功或 paused 状态不证明删除。 |
+例如，第一轮保存项目文件，并告诉 Agent 一项项目偏好。Session 休眠后，提交新的任务，要求读取文件并使用该偏好，分别检查生成文件和回答。若应用依赖后台服务，唤醒后还应检查该服务；恢复文件并不会自动重启所有进程。
 
-依据：[空闲条件](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts)、[worker 恢复](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts)。下一步：[Serverless 生命周期](/zh-CN/concepts/serverless-lifecycle)、[Sandbox 能力](/zh-CN/integrations/sandboxes)、[容量与成本](/zh-CN/operate/capacity-and-cost)。
+完成后关闭 Session，确认计算资源及其所属 checkpoint 或 image 已清理。持续费用见[容量与成本](/zh-CN/operate/capacity-and-cost)，操作中断见[故障恢复](/zh-CN/build/recovery)。

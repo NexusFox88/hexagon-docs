@@ -128,9 +128,16 @@ A timeout is not proof that the Run was rejected. With a saved Run ID, query it;
 
 ## Runnable durable-submission example
 
-[backend-intents.py](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/backend-intents.py) uses application-owned SQLite for context ownership, business requests, exact input/origin, idempotency keys and Run IDs. Database operations and Hexagon SDK calls are separate, making restart and lost-response boundaries observable. Install the Python SDK first and use an existing, authorized Session that can accept work; do not reuse the first tutorial's already closed Session.
+[backend-intents.py](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/backend-intents.py) uses application-owned SQLite for context ownership, business requests, exact input/origin, idempotency keys and Run IDs. Database operations and Hexagon SDK calls are separate, making restart and lost-response boundaries observable. Install the Python SDK first and use an open Session you are authorized to access. If you closed the tutorial Session, create another before running this example.
 
-Each command runs in a separate process. Store the database and input file in a private directory and replace YOUR_SESSION_ID with the backend-confirmed Session:
+Run from the product checkout. Prepare the Python environment below if you have not already done so, and replace YOUR_SESSION_ID with your open Session ID:
+
+```sh
+python3 -m venv .local/docs-example-venv
+.local/docs-example-venv/bin/python -m pip install -e sdk/python
+```
+
+Store the database and input in a private directory:
 
 ```sh
 mkdir -p .local/docs-backend

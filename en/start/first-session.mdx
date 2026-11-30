@@ -1,30 +1,51 @@
 ---
 title: "Create a Session with Python or TypeScript"
-description: "Run built-in Pi 1.5.2 in a cloud sandbox, create a small text artifact, and verify that the artifact remains readable after closing the Session."
+description: "Generate a Python or TypeScript program for your existing connections, run a task, and release its cloud resources."
 sidebarTitle: "First Session with an SDK"
 ---
 
-Prefer a UI-only first experience? Start with [UI quickstart](/en/start/ui-quickstart). This page is the SDK follow-up. Install Python with `python3 -m venv .local/docs-example-venv` and `.local/docs-example-venv/bin/python -m pip install -e sdk/python`, or build TypeScript with `npm --prefix sdk/typescript run build`, from the product repository root.
+Use the Sandbox, model and Tool connections you configured in the [UI quickstart](/en/start/ui-quickstart). You do not need to submit a UI task first or change providers to use an SDK.
 
-Run built-in Pi 1.5.2 in a cloud sandbox, create a small text artifact, and verify that the artifact remains readable after closing the Session.
+## 1. Generate a program for your connections
 
-## Recommended current SDK evaluation
+1. Open **API Playground** and select your Sandbox, model, Pi Harness and Tool connections as described in the [connection walkthrough](/en/start/ui-quickstart#4-create-the-first-session-in-the-ui).
+2. Keep the credential delivery settings required by those connections. For the E2B walkthrough, explicitly allow model and Tool credentials inside the Sandbox.
+3. Enter the research task from that walkthrough in **Agent task**. Select Python or TypeScript and download the generated program instead of clicking **Send request**.
+4. Save the program in the product checkout used to [start Hexagon](/en/start/install). Run the installation and launch commands displayed beside the program. Python requires Python 3.10 or later; the TypeScript path uses the Node.js installation from the deployment guide.
 
-Use the same pinned source and SDK revision as [installation](/en/start/install). Configure **E2B / Pi 1.5.2 / MiniMax-M3 / OpenAI Chat Completions / Exa** using the [connection steps](/en/start/ui-quickstart). You do not need to submit a UI task first. Select explicit model and Tool guest delivery, enter a task that calls Exa and exports a file, then download Python or TypeScript from API Playground. Follow the generated program's installation and run instructions; retain its journal and use its `--resume` option to observe the original Run after interruption. Do not reconstruct a new Session to recover a lost response.
+The generated program includes your selected connection IDs and credential policy. On a local instance it discovers the workspace credential. For a remote instance, follow its application-token instructions and keep the token on your backend.
 
-After running the generated program, confirm the Run completed, open the exported file and check cleanup in Console. Model and Sandbox-local Tool requests go directly from the Sandbox to their upstream services.
+## 2. Read the result
 
-## Standalone Vercel example
+The program prints a link to the Session and Run, then the final response or error. Open that link in Console, confirm **Completed**, and download `mcp-summary.md`. Check that it contains the source URL and three bullet points requested by the task.
 
-The standalone program below uses Vercel and `provider_native` model delivery. For the E2B setup, use the generated program above, which carries your selected credential mode. Run examples from the same checkout as your SDK.
+Keep the generated program and its private journal together. The journal stores the original task, Session, Run and recovery information. Use a separate `HEXAGON_JOURNAL` path for an unrelated Session; Python and TypeScript otherwise share the default `hexagon-session.json`.
 
-## Prerequisites
+## 3. Resume, continue or close
+
+Append one of these options to the launch command shown in Playground. Run only the action you need:
+
+| Option | When to use it |
+| --- | --- |
+| `--resume --stream` | Reconnect after an interruption and observe the original Run |
+| `--new-turn` | After editing the prompt in the program, submit a follow-up in the same Session |
+| `--close` | Finish using this workspace and release its cloud resources |
+
+The generated program leaves the Session open after a successful task. Run `--close` when finished, then confirm cleanup in Console. If execution failed, read its error before retrying; restarting with a new journal would create unrelated work.
+
+Continue with [application integration](/en/start/embed). The optional example below is for readers who already use Vercel and want a small standalone program.
+
+## Optional: standalone Vercel example
+
+This separate example uses Vercel with `provider_native` model delivery and a Messages-compatible model. It exports `hello.txt` and closes its Session automatically. Keep using the generated program above for E2B; you do not need a Vercel account to complete this tutorial.
+
+### Prerequisites
 
 Start a [local control plane](/en/start/install), then verify and enable a Vercel Sandbox connection and a Messages-compatible model connection in Console. The model must support built-in Pi 1.5.2.
 
 This standalone example uses Vercel, built-in Pi 1.5.2 and a Messages-compatible model. It creates cloud resources and consumes model usage. No saved Agent template or additional Tool is required.
 
-## Run the complete example
+### Run the complete example
 
 From the repository root, set your verified connection IDs. These values are identifiers, not Provider credentials:
 
@@ -38,6 +59,8 @@ Choose one language. The programs create independent Sessions; running both crea
 Python: install the local SDK, then run the [complete program](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/first-session.py):
 
 ```sh
+python3 -m venv .local/docs-example-venv
+.local/docs-example-venv/bin/python -m pip install -e sdk/python
 .local/docs-example-venv/bin/python examples/documentation/first-session.py
 ```
 
@@ -50,7 +73,7 @@ npm --prefix sdk/typescript run build
 
 The program creates a Session directly with a pinned Pi version and your connections. It asks the Harness to place `hello.txt` in the supplied Run artifact directory, polls the Run, checks the exported bytes, closes the Session, and downloads an artifact again to check retention.
 
-## Verify the outcome
+### Verify the outcome
 
 Look for the Session and Run IDs, the final answer, and `Completed; artifacts and journal:`. Python uses `.local/docs-first-python/`; TypeScript uses `.local/docs-first-typescript/`.
 
@@ -58,9 +81,9 @@ Each directory contains a private `journal.json` and locally named artifact file
 
 The final journal phase, `closed_and_retention_checked`, records that this program observed successful execution, matching output bytes, a `closed` response, and a successful artifact download after closure.
 
-A successful Run returns `output.role`, `output.text` and artifact metadata. Open the downloaded `hello.txt`; it should contain `Hello from Hexagon` and a newline. Use the Artifact ID for downloads, rather than the workspace path mentioned in the answer.
+A successful Run returns `output.role`, `output.text` and artifact metadata. Open the downloaded `artifact-<index>.bin` file; it should contain `Hello from Hexagon` and a newline. Use the Artifact ID for downloads, rather than the workspace path mentioned in the answer.
 
-## Recover from interruption
+### Recover from interruption
 
 The ten-minute observation deadline does not cancel server execution. A Run can remain active after a timeout, lost connection, or closed terminal. Inspect the original IDs in Console.
 
@@ -80,8 +103,4 @@ Close with Python `client.close(session_id)` or TypeScript `await client.close(s
 
 Use each journal from one process only. After confirming cleanup, archive the directory before starting a new independent experiment.
 
-Next: [connect the task to your application](/en/start/embed). For optional background, read [Sessions, Runs and results](/en/start/what-happened).
-
-Continue with a larger task: [Complete a real project task](/en/start/project-task).
-
-To integrate this lifecycle, continue with [backend integration](/en/build/backend-integration). Contract sources: [SDK guide](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md), [Session initialization](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/session-initialization.md) and [acceptance journey](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/acceptance.md).
+Next: [connect this task to your application](/en/start/embed).

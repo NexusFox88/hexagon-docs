@@ -32,48 +32,34 @@ The current default is 60 seconds, minimum 15, with eligibility polled every fiv
 
 Authorization and approval waits are active Runs, not idle time between turns. Expose an action to resolve the wait rather than trying to pause it away.
 
-## Explicit pause and resume through the SDK
+## Pause or resume manually
 
-Use an initialized owner client, the saved Session ID and a lifecycle-compatible Sandbox. These independent helpers are operational actions; defining them makes no request. Do not call them as a pause/resume loop. The TypeScript examples use `Hexagon` imported during SDK setup.
+Normal follow-up submissions wake the Session automatically. Use these owner-only operations when you need to control the lifecycle directly, with an initialized client and an open Session that has no active Run.
+
+Choose the pause scope before making a request:
+
+| Scope | Effect | When to choose it |
+| --- | --- | --- |
+| `session` | Logical Session pause; compute may remain allocated | Pause the Session without requiring native compute suspension |
+| `sandbox` | Request native compute suspension | Your provider supports it and you want to suspend compute |
+
+For example, request native compute suspension using **one** SDK:
 
 ```python
-def request_session_pause(client, session_id, scope):
-    if scope not in ('session', 'sandbox'):
-        raise ValueError('Choose session or sandbox scope explicitly')
-    transition = client.pause(session_id, scope=scope)
-    observed = client.session(session_id)
-    return {'transition': transition, 'observed_session': observed}
-
-def request_session_resume(client, session_id):
-    transition = client.resume(session_id)
-    observed = client.session(session_id)
-    return {'transition': transition, 'observed_session': observed}
+transition = client.pause(session_id, scope='sandbox')
+observed = client.session(session_id)
 ```
 
 ```typescript
-async function requestSessionPause(
-  client: Hexagon, sessionId: string, scope: 'session' | 'sandbox',
-) {
-  if (scope !== 'session' && scope !== 'sandbox') {
-    throw new Error('Choose session or sandbox scope explicitly');
-  }
-  const transition = await client.pause(sessionId, scope);
-  const observed = await client.session(sessionId);
-  return { transition, observed_session: observed };
-}
-
-async function requestSessionResume(client: Hexagon, sessionId: string) {
-  const transition = await client.resume(sessionId);
-  const observed = await client.session(sessionId);
-  return { transition, observed_session: observed };
-}
+const transition = await client.pause(sessionId, 'sandbox');
+const observed = await client.session(sessionId);
 ```
 
-Choose `session` for the logical pause scope or `sandbox` only when native compute suspension is supported and intended. The helper deliberately requires scope rather than silently treating logical pause as stopped billing. The server remains authoritative for capability, ownership and active-Run checks. Pause cannot settle a pending authorization/approval Run; finish or deliberately cancel that work through its own flow first.
+To resume later, use `client.resume(session_id)` in Python or `await client.resume(sessionId)` in TypeScript. Then query the Session again. A closed Session cannot be resumed.
 
-Each helper returns the transition response and a later Session GET. They are separate observations: another operation can occur between them. A repeated request may return only state/scope, so missing `compute_paused` or `provider_managed_standby` must not be interpreted as a new provider inspection. The helpers do not wait for Runtime readiness or assert process/memory survival; use the task and preservation checks below.
+If pause returns `sandbox_pause_unsupported`, check your provider's lifecycle capabilities. For `session_transition_pending` or `session_pause_scope_conflict`, read the current state and scope before another request. After a network error, inspect the original Session and resource operations: the transition may already have happened.
 
-HTTP/network failures propagate. `session_transition_pending`, `session_pause_scope_conflict` and `sandbox_pause_unsupported` need state/scope/capability investigation, not rapid retries or an opposite transition. If the mutation succeeded but the following GET failed, the helper throws even though the transition may already have happened. Read the original Session and resource operations before any further action. Closed Sessions cannot be resumed. For normal next-turn work, submitting to the same paused Session can trigger wake automatically; explicit resume is not a prerequisite. Full shapes and errors: [Session lifecycle contract](/en/reference/sessions).
+The transition response and subsequent Session query are separate observations. Repeated requests may return only state and scope; missing compute fields do not report a fresh provider check. Observe the next Run's initialization to determine when execution is ready. See [Session lifecycle responses and errors](/en/reference/sessions).
 
 ## Preservation boundaries
 
@@ -85,7 +71,7 @@ HTTP/network failures propagate. `session_transition_pending`, `session_pause_sc
 | Suspend with cold-boot fallback | Fly Machines | Filesystem is authoritative; memory is not guaranteed |
 | Provider-managed standby | Blaxel, Sprites | Platform waiting time does not prove billing state |
 
-Agent37 clears `/tmp`. Temporary files, sockets, background services, and arbitrary memory are not portable persistence guarantees. Original managed model/Tool keys are not added to snapshots as ordinary guest configuration; user-supplied environment values retain their normal readability boundary.
+Agent37 clears `/tmp`. Temporary files, sockets, background services, and arbitrary memory are not portable persistence guarantees. If your credential policy allows keys inside the Sandbox, Agent code can read and copy them. Treat restored workspaces as having the same credential exposure; see [credential handling](/en/operate/credentials).
 
 ## Read the effective policy and current state
 
@@ -93,7 +79,6 @@ Inspect `session_initialization` / `sessionInitialization` for the pinned lifecy
 
 A Session can be logically paused without proof that compute billing stopped. Check `pause_scope` and the Provider's documented strategy. Likewise, `resuming` is not evidence that Runtime readiness has completed. Keep the submitted Run ID and observe its initialization and execution; do not issue a second task merely because waking takes time.
 
-For an idle/wake acceptance exercise, record the first Run, its file hash, a conversation fact, the observed Session state and pause scope, the second Run, and its independent file/recall checks. Do not replace an observed transition with a fixed sleep and an assumption. Preserve both old and new cloud resource IDs when the strategy recreates resources, then confirm final cleanup.
 
 ## Continue and verify
 
@@ -103,7 +88,6 @@ If the resource ID changes, use the Session's current binding instead of a cache
 
 Sleep differs from terminal close. Closing ends the Session and removes cloud resources. Sleeping may still incur storage costs and remains subject to retention/account limits. Explicitly close and confirm cleanup when finished.
 
-Source: [Serverless strategies and evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md). For interrupted work, follow [recovery](/en/build/recovery).
 
 ## Measure the idle transition rather than browser inactivity
 
@@ -111,14 +95,8 @@ The idle selector requires an open Session with allocated Sandbox and supported 
 
 For example, a 60-second effective interval makes the Session eligible only after the recorded activity boundary plus that interval. The five-second sweep and remote operation then add delay. If it remains open, inspect policy, active Runs and lifecycle diagnostics rather than repeatedly issuing pause or wake requests.
 
-## Record preservation as separate observations
+## Check the behavior your application needs
 
-| Property | Evidence needed | What not to infer |
-| --- | --- | --- |
-| File content | Independent workspace bytes/hash before and after wake | Model readback alone is not a byte-integrity check. |
-| Conversation | Same recorded native conversation identity where supported, plus a checkable earlier fact | File retention alone does not prove conversational continuity. |
-| Process or memory | Explicit before/after process and in-memory-state probes | A provider strategy label or retained native ID does not prove arbitrary process survival. |
-| Compute identity | Original and current resource IDs plus restore/checkpoint operation | Stable Session ID does not mean the same VM. |
-| Cleanup | Confirmed compute and owned checkpoint/image disposition | Successful follow-up or paused state does not prove deletion. |
+For example, save a project file and tell the Agent a project preference in the first Run. After the Session sleeps, submit another task that reads the file and uses that preference. Inspect the resulting file and response separately. If your app depends on a background server, check that server after wake as well; file restoration alone does not restart every process.
 
-Sources: [idle eligibility](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts), [worker restoration](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts). Next: [Serverless lifecycle](/en/concepts/serverless-lifecycle), [Sandbox capabilities](/en/integrations/sandboxes), [capacity and cost](/en/operate/capacity-and-cost).
+When finished, close the Session and check cleanup of its compute and owned checkpoints or images. See [capacity and cost](/en/operate/capacity-and-cost) for ongoing charges and [recovery](/en/build/recovery) for interrupted operations.

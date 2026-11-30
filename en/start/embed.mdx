@@ -21,7 +21,7 @@ Use [the pinned version](/en/start/version) and [recommended configuration](/en/
 | Download result | Recheck user ownership and Run/Session/artifact association, size and hash | A second user is denied before artifact access |
 | Finish | Persist cleanup intent and reconcile provider deletion | Unknown deletion remains pending; exported results stay readable |
 
-For a coding task, supply the existing filter-app fixture and prompts in the pinned source. Inspect the resulting patch, fixed tests and exports; `hello.txt` alone only proves basic execution. The older [project-task tutorial](/en/start/project-task) keeps its historical verification boundary.
+For a coding task, [upload project files](/en/build/project-context) before submitting the change request. Include the expected behavior and test command in the task, then retrieve the exported source and test results. Add a [private preview](/en/build/private-preview) when users need to inspect a running web application.
 
 ## Run the existing public examples
 
@@ -33,14 +33,16 @@ node examples/documentation/check-event-delivery.mjs
 node examples/documentation/event-delivery-server.mjs
 ```
 
-The first command uses temporary SQLite plus a fake remote SDK to test durable intent, ownership and delivery checks. The second checks replay logic. The last starts a loopback browser demo: disconnect, reconnect and query the same synthetic Run; stop with Ctrl-C. None performs cloud execution or implements login. These are reusable components, not independent end-to-end business acceptance.
+The first command uses temporary SQLite plus a fake remote SDK to test durable intent, ownership and delivery checks. The second checks replay logic. The last starts a loopback browser demo: disconnect, reconnect and query the same synthetic Run; stop with Ctrl-C. None performs cloud execution or implements login. Use them to learn persistence and reconnect behavior without cloud charges.
 
-Use [backend-intents.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/backend-intents.py) for the persistence/authorized-artifact implementation and [backend integration](/en/build/backend-integration) for its commands and production boundaries. Use [stream events](/en/build/stream-events) for cursor semantics. Run the separate [real SDK evaluation](/en/start/first-session) to verify your account's cloud boundary.
+Use [backend-intents.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/backend-intents.py) for the persistence/authorized-artifact implementation and [backend integration](/en/build/backend-integration) for its commands and production boundaries. Use [stream events](/en/build/stream-events) for cursor semantics. Use [the SDK tutorial](/en/start/first-session) to connect your configured cloud services.
 
 ## What still belongs to your application
 
-An HTTP login flow, production task store, background worker, cross-user access policy, authorized download endpoint and concurrent cleanup scheduler are not provided by the demo. Test them together before exposing the feature. The November 30 cloud report covers execution recovery, not your business authentication. A full public login → task → leave/return → authorized download application remains a gap; do not call these component checks a completed multi-user tutorial.
+Connect these components to your existing login, task database and background worker. Authorize every task read and download against the signed-in user. Schedule cleanup independently of browser connections so an abandoned tab cannot leave a workspace running indefinitely.
 
-## Give useful trial feedback
+Before opening the feature to users, try it with two accounts: create a task as one user, leave and return to its progress, then download the result. Confirm that the other user cannot read that task or its files. Finally close the Session and confirm resource deletion. See [backend integration](/en/build/backend-integration) for persistence and authorization details.
 
-Report the previous worker/Sandbox approach, missing behavior, pinned version, actual integration effort, measured outcome and remaining problems through [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues). Remove keys and private project data. Maintainer reports and synthetic demos are not independent user cases. A publishable case needs a real external trial and the participant's permission.
+## Get help with an integration
+
+When opening a [GitHub issue](https://github.com/NexusFox88/Hexagon/issues), include your product version, provider, Harness, model protocol, error and steps to reproduce. Remove tokens, keys and private project data.

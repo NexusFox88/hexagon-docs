@@ -130,9 +130,16 @@ sequenceDiagram
 
 ## 可运行的持久提交示例
 
-[backend-intents.py](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/backend-intents.py)使用应用自己的 SQLite 保存上下文归属、业务请求、完整 input / origin、幂等键和 Run ID。它把数据库部分与 Hexagon SDK 调用明确分开，适合观察后端重启和响应丢失之间的边界。需要先安装 Python SDK，并已有一个归属明确、可继续工作的 Session；不要使用已经关闭的首个教程 Session。
+[backend-intents.py](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/backend-intents.py)使用应用自己的 SQLite 保存上下文归属、业务请求、完整 input / origin、幂等键和 Run ID。它把数据库部分与 Hexagon SDK 调用明确分开，适合观察后端重启和响应丢失之间的边界。先安装 Python SDK，并准备一个有权访问的、尚未关闭的 Session。若教程中的 Session 已关闭，请先创建新的 Session。
 
-下面每条命令都是独立进程。使用私有目录保存数据库和输入文件，将 YOUR_SESSION_ID 换成后端已确认的 Session：
+从产品源码目录执行；尚未准备 Python 环境时，先运行：
+
+```sh
+python3 -m venv .local/docs-example-venv
+.local/docs-example-venv/bin/python -m pip install -e sdk/python
+```
+
+使用私有目录保存数据库和输入文件，将 YOUR_SESSION_ID 换成尚未关闭的 Session ID：
 
 ```sh
 mkdir -p .local/docs-backend

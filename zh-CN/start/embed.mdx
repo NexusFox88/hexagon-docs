@@ -21,7 +21,7 @@ sidebarTitle: "在应用中嵌入任务"
 | 下载结果 | 再检查用户所有权、Run/Session/产物关联、大小和哈希 | 第二用户在读取产物之前被拒绝 |
 | 结束 | 持久化清理意图并协调供应商删除 | 未知删除继续待处理；导出结果仍可读取 |
 
-coding 任务可使用固定源码里的 filter-app 与 prompts，检查补丁、固定测试和导出结果；`hello.txt` 只证明基本执行。[旧项目教程](/zh-CN/start/project-task)保留其历史验证边界。
+对于代码任务，先[上传项目文件](/zh-CN/build/project-context)，再提交修改要求。在任务中写明预期行为和测试命令，完成后取得导出的源码及测试结果。需要让用户查看运行中的 Web 应用时，添加[私有预览](/zh-CN/build/private-preview)。
 
 ## 运行已有公开示例
 
@@ -33,14 +33,16 @@ node examples/documentation/check-event-delivery.mjs
 node examples/documentation/event-delivery-server.mjs
 ```
 
-第一条使用临时 SQLite 和模拟远端 SDK，检查持久意图、所有权和交付；第二条检查回放逻辑；第三条启动本机浏览器示例，可断开、重连并查询同一个模拟 Run，Ctrl-C 停止。它们不执行云任务，也没有登录实现，是可复用组件，不是独立的完整业务验收。
+第一条使用临时 SQLite 和模拟远端 SDK，检查持久意图、所有权和交付；第二条检查回放逻辑；第三条启动本机浏览器示例，可断开、重连并查询同一个模拟 Run，Ctrl-C 停止。它们不执行云任务，也没有登录实现，可用于在不消耗云资源的情况下了解持久化与断线重连。
 
-[backend-intents.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/backend-intents.py)提供持久化与鉴权产物实现，[后端集成](/zh-CN/build/backend-integration)提供命令和生产边界，[事件流](/zh-CN/build/stream-events)解释游标语义。另行执行[真实 SDK 评估](/zh-CN/start/first-session)确认自己的云账户边界。
+[backend-intents.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/backend-intents.py)提供持久化与鉴权产物实现，[后端集成](/zh-CN/build/backend-integration)提供命令和生产边界，[事件流](/zh-CN/build/stream-events)解释游标语义。通过 [SDK 教程](/zh-CN/start/first-session)接入已配置的云服务。
 
 ## 仍由应用实现的部分
 
-HTTP 登录、生产任务存储、后台 worker、跨用户权限、鉴权下载端点和并发清理调度器不在示例中，面向用户前需联合验证。11 月 30 日云报告覆盖执行恢复，不覆盖业务登录。完整公开的“登录 → 任务 → 离开/返回 → 鉴权下载”应用仍是缺口，不能把组件检查称为完整多用户教程。
+将这些组件接入现有登录、任务数据库和后台 worker。每次读取任务或下载文件，都根据当前登录用户检查权限。资源清理应独立于浏览器连接运行，避免用户关闭页面后工作区长期闲置计费。
 
-## 提供有用的试用反馈
+开放给用户前，用两个账户走一遍流程：第一个账户创建任务，离开后返回查看进度，再下载结果；确认第二个账户无法读取该任务及其文件。最后关闭 Session 并确认资源删除。持久化与权限实现参阅[后端集成](/zh-CN/build/backend-integration)。
 
-通过 [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues)说明原 worker/Sandbox 方案、缺失行为、固定版本、实际接入工作量、结果与不足，删除密钥和私有项目数据。维护者报告及模拟演示不是独立用户案例。公开案例需要真实外部试用及参与者许可。
+## 获取接入帮助
+
+提交 [GitHub Issue](https://github.com/NexusFox88/Hexagon/issues) 时，附上产品版本、供应商、Harness、模型协议、错误信息与复现步骤，移除 Token、密钥和私有项目数据。

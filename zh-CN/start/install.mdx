@@ -15,7 +15,7 @@ description: "本教程从源码检出启动 Hexagon。 完成后，你可以打
 createdb hexagon
 ```
 
-数据库在其他机器或需要密码时，使用管理员提供的连接串，不要复用其他应用的数据库。Python 3.10+ 仅用于后续 Python SDK 教程；OpenSSH 仅用于 Instabox 等需要它的 Provider。当前直接凭据交付架构不要求 cloudflared 或入站凭据隧道。
+数据库在其他机器或需要密码时，使用管理员提供的连接串，不要复用其他应用的数据库。后续选择 Python SDK 教程时才需要 Python 3.10 或更高版本。
 
 local 和 hosted 描述控制平面的位置。真实 Agent 任务仍在云 Sandbox 执行；安装控制平面不会创建供应商账户，也不代表用本机环境代替云 Sandbox。
 
@@ -36,7 +36,7 @@ npm run local -- start
 npm run local -- status
 ```
 
-已有检出时，从仓库根目录的 `npm ci` 开始。`doctor` 报告环境和数据库可用性，应查看各字段而不只看退出码。`start` 应用数据库迁移并返回 Console 地址。默认地址为 `http://127.0.0.1:8787/console/`；自定义端口时使用实际返回的地址。
+已有源码目录时，先确认使用本教程指定的版本，再执行 `npm ci`。原目录有本地修改时保留它们，另行克隆一份用于本教程。`doctor` 报告环境和数据库可用性，应查看各字段而不只看退出码。`start` 应用数据库迁移并返回 Console 地址。默认地址为 `http://127.0.0.1:8787/console/`；自定义端口时使用实际返回的地址。
 
 私有工作区数据默认位于 `.local/control-plane`，可通过 `HEXAGON_DATA_DIR` 指定其他目录。数据库与对应加密密钥必须一起保留，不要提交私有目录。没有指定数据库 URL 时，启动器的开发默认值为 `postgres://hexagon@127.0.0.1:55432/hexagon`，并不意味着数据库已经自动创建。
 
@@ -54,13 +54,13 @@ npm run local -- status
 | --- | --- |
 | `api` | `ready` |
 | `database` | `ready` |
-| `credentials.state` | `not_required` (no credential proxy) |
+| `credentials.state` | `not_required`（无需凭据代理） |
 | `execution.state` | `running` |
 | `active_runs` / `execution.busy` | 其他任务执行时可以为 true，不要为了让它变 false 而停止别人的任务 |
 | `state: stopped` | 启动服务 |
 | `state: unreachable` | 检查私有 `service.log`、进程和工作区身份，不删除密钥或数据 |
 
-健康检查证明控制平面能够响应，不证明云凭据、模型额度或某个具体执行组合可用。
+API 就绪后，继续检查下方 Console 界面。下一篇教程将接入云服务并执行任务。
 
 ## 确认 UI 能正常读取 API
 

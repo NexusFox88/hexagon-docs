@@ -5,18 +5,18 @@ description: "继续已有项目时，复用 Session；每个被接受的新提�
 
 Session 保存工作上下文，Run 保存这次执行的输入、事件和结果。
 
-准备一个尚未关闭、没有活动 Run 的 Session。首个 Session 教程会主动关闭资源，因此不能直接复用那个已关闭的 Session。
+准备一个尚未关闭、没有活动 Run 的 Session。可以保留 SDK 教程中生成程序创建的 Session 继续练习；如果已经关闭，则先创建新的 Session。
 
 ## 提交第二轮
 
 可用以下固定要求完成两轮练习。每次发送前保存输入及该轮独立的 key，收到响应后立即持久化 Run ID：
 
-| 轮次 | 任务 | 保留的证据 |
+| 轮次 | 任务 | 预期结果 |
 | --- | --- | --- |
-| 第一轮 | 在工作区创建 `notes.txt`，内容严格为 `Project: ORBIT` 加换行；读回文件，并复制到本轮产物目录。 | 第一轮 Run ID、completed 状态、下载的产物字节 |
-| 第二轮 | 读取工作区 `notes.txt`，保留第一行，追加 `Next steps` 加换行，并复制到本轮产物目录。 | 同一 Session 中不同的 Run ID、completed 状态、第二份下载产物 |
+| 第一轮 | 在工作区创建 `notes.txt`，内容严格为 `Project: ORBIT` 加换行；读回文件，并复制到本轮产物目录。 | 一个已完成的 Run，以及包含项目名称的文件 |
+| 第二轮 | 读取工作区 `notes.txt`，保留第一行，追加 `Next steps` 加换行，并复制到本轮产物目录。 | 同一 Session 中的第二个 Run，以及包含两行内容的文件 |
 
-两份下载内容应分别为 `b'Project: ORBIT\n'` 和 `b'Project: ORBIT\nNext steps\n'`，本地保存时使用不同文件名。Agent 必须实际读取工作区文件，仅在回答中重复要求的文本不能证明成功。若任务报告冲突或文件已存在且内容不同，先调查再继续。本练习使用专用 Session。
+两份下载内容应分别为 `b'Project: ORBIT\n'` 和 `b'Project: ORBIT\nNext steps\n'`，本地保存时使用不同文件名。下载导出的文件，检查修改结果。若任务报告冲突或文件已存在且内容不同，先调查再继续。本练习使用专用 Session。
 
 以下片段假设第一轮已经在工作区创建 `notes.txt`，并已完成。`first_run_id` / `firstRunId`、`session_id` / `sessionId` 和新的提交 key 都来自应用的持久记录。
 
@@ -110,6 +110,4 @@ Session 可由另一语言的 SDK 继续，前提是连接同一控制平面并�
 
 第一轮失败时先调查文件是否部分修改；重提完整任务可能重复操作。Runtime 中断或远程结果未知时，不承诺自动安全重放。完成最后一轮后显式 close，并确认资源清理。
 
-需要已有的两轮修改程序时，使用[项目任务教程](/zh-CN/start/project-task)：`start` → `observe` → 检查结果 → `followup` → `observe` → 检查结果 → `close`。预览与浏览器检查仍属于该教程完整旅程。本地 journal 面向对应语言的程序，不要交换 Python 与 TypeScript 的 journal 文件来模拟跨语言交接。
-
-依据：[架构](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/architecture.md)、[SDK 契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md)、[提交与活动 Run 检查](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)、[生命周期](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md)。下一步：[空闲与唤醒](/zh-CN/build/idle-and-wake)、[恢复](/zh-CN/build/recovery)、[Session 与 Run 概念](/zh-CN/concepts/sessions-runs-agents)。
+下一步：配置[休眠与唤醒](/zh-CN/build/idle-and-wake)；任务中断时，按[恢复步骤](/zh-CN/build/recovery)处理。

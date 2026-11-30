@@ -15,7 +15,7 @@ Use Node.js 22.19 or later and a running PostgreSQL server. Create a dedicated d
 createdb hexagon
 ```
 
-If your database is on another machine or uses password authentication, obtain its connection string from its administrator. Do not use another application's database. Python 3.10+ is needed only for the later Python SDK tutorial; OpenSSH is needed only for providers such as Instabox. Cloudflared and inbound credential tunnels are not required by the current direct-credential architecture.
+If your database is on another machine or uses password authentication, obtain its connection string from its administrator. Do not use another application's database. Python 3.10+ is needed only if you choose the Python SDK tutorial later.
 
 Local and hosted describe the control plane. Real Agent tasks still execute in cloud Sandboxes; this installation does not create provider accounts or install a local Sandbox substitute.
 
@@ -36,7 +36,7 @@ npm run local -- start
 npm run local -- status
 ```
 
-If you already have a checkout, start at `npm ci` in its root. `doctor` reports environment and database availability; inspect individual fields, not just its exit code. `start` applies migrations and reports the Console URL. The default is `http://127.0.0.1:8787/console/`; use the reported address if you changed the port.
+If you already have a checkout, use the documented revision before running `npm ci`. Keep any local changes in your existing checkout and use a separate clone for this walkthrough if needed. `doctor` reports environment and database availability; inspect individual fields, not just its exit code. `start` applies migrations and reports the Console URL. The default is `http://127.0.0.1:8787/console/`; use the reported address if you changed the port.
 
 Private workspace data defaults to `.local/control-plane`. `HEXAGON_DATA_DIR` selects another directory. Keep its encryption key with the corresponding database, and never commit the directory. Without an explicit database URL, the launcher's development default is `postgres://hexagon@127.0.0.1:55432/hexagon`; that does not create a database for you.
 
@@ -60,7 +60,7 @@ This command reads the local owner credential privately and calls the authentica
 | `state: stopped` | Start the service |
 | `state: unreachable` | Inspect the workspace's private `service.log`, process state and identity; do not delete its keys or data |
 
-The health check proves the control plane is responding, not that cloud credentials, model quotas or a particular execution combination work.
+Once the API is ready, check Console below. You will connect cloud services and run a task in the next tutorial.
 
 ## Confirm the UI can use the API
 

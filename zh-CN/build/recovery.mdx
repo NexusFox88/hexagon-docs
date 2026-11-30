@@ -6,12 +6,12 @@ sidebarTitle: "恢复与重试任务"
 
 ## 按故障选择动作
 
-| 观察到的情况 | 保留并查询 | 允许的下一步 |
+| 观察到的情况 | 保留并查询 | 下一步 |
 | --- | --- | --- |
 | 事件流断开 | Run ID、最后提交的事件 cursor | 重连同一 Run，从 cursor 补读 |
 | Run 提交响应丢失 | Session ID、input、origin、幂等键 | 完全相同的请求重试，取回原 Run |
 | Session 创建响应丢失 | 本地创建意图、时间、连接信息 | 查询 Session / 云操作并调查，避免自动重复创建 |
-| Runtime unreachable | 原 Run、invocation、Sandbox 绑定 | 观察恢复和诊断，不自作主张重启 Harness |
+| Runtime unreachable | 原 Run、invocation、Sandbox 绑定 | 查看恢复状态和诊断信息，避免重复启动 Harness |
 | Runtime interrupted | 原 Run 和已发出的工具操作 | 调查终态和副作用，不能假定工作区可安全自动重用 |
 | Tool outcome unknown | 调用 ID、request_hash、实际执行策略 | 查询外部服务并提交有证据的对账结论 |
 | close 未确认 | Session ID、资源 ID、删除操作 | 对原 Session 重复清理 / 对账，不丢弃记录 |
@@ -72,13 +72,7 @@ queued Run 可在取消时直接变成 cancelled；执行中的工作先进入 c
 
 `tool_calls` / `toolCalls` 提供调用与 request_hash。先在远端查明请求是否生效，再通过 `resolve_tool_call` / `resolveToolCall` 提交结果和审计证据。该接口交付已验证结果，不重新请求外部服务。无法证明结果时保留 unknown，不能编造成功或失败。管理身份限制与审批类似，见[对账协议](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/tool-reconciliation.md)。
 
-## 验证恢复
-
-分别注入流断开、提交响应丢失、worker 重启、远程写入响应丢失和删除响应丢失。核对是否仍是同一个 Run / 原始资源，工具副作用次数是否正确，并保留未决 ID。模拟检查只能证明对应分支逻辑，真实云与模型的完整旅程单独记录。
-
-依据：[恢复架构](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/architecture.md)、[持久事件](/zh-CN/build/stream-events)。下一步：[后端接入](/zh-CN/build/backend-integration)。
-
-## 明确每项恢复的结束条件
+## 确认恢复后再继续任务
 
 | 恢复对象 | 完成条件 | 需要升级调查或保留未知的情况 |
 | --- | --- | --- |
@@ -89,7 +83,7 @@ queued Run 可在取消时直接变成 cancelled；执行中的工作先进入 c
 | 取消 | 持久 Run 进入终态，未决外部结果另行追踪 | 持续 cancelling 或外部请求尚未查明。 |
 | Session 清理 | Session 与记录的计算资源、checkpoint、image 操作确认处置 | close 响应丢失、删除未知或所属资源仍在；保留私有 ID。 |
 
-观察截止时间只表示应用停止等待，不代表 Hexagon 已取消任务。向用户返回可恢复的状态，保留调查记录。清理异常必须继续可见，不能为了在业务结果成功后打印“完成”而吞掉异常。
+观察截止时间只表示应用停止等待，不代表 Hexagon 已取消任务。向用户返回可恢复的状态，保留调查记录。将清理失败与任务结果分开展示，便于操作员继续释放遗留资源。
 
 例如，第二轮提交超时且未返回 Run ID：读取保存的 input、origin 和 key，按有界重试策略精确重发；取得 R2 后先保存 R2，再从已提交游标恢复事件。如果随后某个 Tool call 进入 unknown，就应停止提交重试：此时恢复对象已变成该调用的外部结果，而不是原 Run 请求。最后关闭 Session 又是独立操作，需要另行确认结果。
 

@@ -72,13 +72,7 @@ Cancellation can immediately settle a queued Run as cancelled, while executing w
 
 Inspect `tool_calls` / `toolCalls` for the invocation and request hash. Verify the actual remote outcome before using `resolve_tool_call` / `resolveToolCall` with a result and evidence. Resolution delivers a verified result without reissuing the remote request. Leave unknown outcomes unknown when evidence is insufficient. Management permissions apply; see the [reconciliation protocol](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/tool-reconciliation.md).
 
-## Verify recovery
-
-Exercise stream loss, lost submission responses, worker restart, lost write responses, and lost delete responses separately. Confirm original Run/resource identity and correct side-effect counts. Preserve unresolved identifiers. Simulation proves only its modeled branches; record cloud/model journeys independently.
-
-Sources: [recovery architecture](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/architecture.md), [durable events](/en/build/stream-events). Next: [Backend integration](/en/build/backend-integration).
-
-## Define when each recovery attempt is finished
+## Confirm recovery before returning to the task
 
 | Recovery | Completion condition | Escalate or retain uncertainty when… |
 | --- | --- | --- |
@@ -89,7 +83,7 @@ Sources: [recovery architecture](https://github.com/NexusFox88/hexagon-docs/blob
 | Cancellation | Durable Run reaches a terminal state and outstanding external outcomes are tracked separately | `cancelling` persists or an external request remains unresolved. |
 | Session cleanup | Session and recorded compute/checkpoint/image operations confirm disposition | Close response is lost, deletion is unknown, or owned resources remain; retain private IDs. |
 
-An observation deadline means the application stopped waiting, not that Hexagon cancelled the task. Return a resumable status to your user and keep the recovery record. A cleanup exception must remain visible in that record; do not catch it merely to print “completed” after the business result succeeded.
+An observation deadline means the application stopped waiting, not that Hexagon cancelled the task. Return a resumable status to your user and keep the recovery record. Show cleanup failures separately from the task result so an operator can release any remaining resources.
 
 For a concrete sequence, suppose the second turn timed out before returning its Run ID. Reload its saved input/origin/key and resend exactly once per bounded retry policy. Once R2 is returned, store R2 and resume its stream from the committed cursor. If its Tool call later becomes unknown, stop submission retries: recovery now belongs to that call's external outcome, not to the original Run request. Closing the Session afterward is another operation whose result must be confirmed separately.
 

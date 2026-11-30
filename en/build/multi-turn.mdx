@@ -3,20 +3,20 @@ title: "Continue work across turns"
 description: "Reuse a Session for ongoing project work. Each accepted new submission intent creates a Run with its own input, events, and result."
 ---
 
-Retrying the same intent with the same key returns its existing Run.
+Continue a project by submitting the next instruction to its existing Session. Each new task creates a separate Run; retrying the same task with its original key returns that Run.
 
-Start with an open Session and no active Run. The first Session tutorial explicitly closes its resources, so its closed Session cannot be reused.
+Start with an open Session and no active Run. You can keep the Session created by the generated SDK program for this exercise. If you already closed it, create a new Session first.
 
 ## Submit a follow-up
 
 For a concrete two-turn exercise, use these fixed requirements. Save each input and its own key before sending, and persist the returned Run ID immediately:
 
-| Turn | Task | Evidence to retain |
+| Turn | Task | Expected result |
 | --- | --- | --- |
-| First | Create workspace `notes.txt` containing exactly `Project: ORBIT` followed by a newline. Read it back and export a copy into this Run's artifact directory. | First Run ID, completed state, downloaded artifact bytes |
-| Second | Read workspace `notes.txt`, preserve the first line, append `Next steps` followed by a newline, and export the updated file into this Run's artifact directory. | A different Run ID on the same Session, completed state, a second downloaded artifact |
+| First | Create workspace `notes.txt` containing exactly `Project: ORBIT` followed by a newline. Read it back and export a copy into this Run's artifact directory. | A completed Run and a file containing the project name |
+| Second | Read workspace `notes.txt`, preserve the first line, append `Next steps` followed by a newline, and export the updated file into this Run's artifact directory. | A second Run in the same Session and a file containing both lines |
 
-The expected downloaded bytes are `b'Project: ORBIT\n'` and `b'Project: ORBIT\nNext steps\n'`. Keep the downloads under separate local names. The Agent must actually read the workspace file; merely repeating the requested text in its answer is insufficient. If either task reports a conflict or the file already exists with different content, inspect it before proceeding. Use a dedicated Session for this exercise.
+The expected downloaded bytes are `b'Project: ORBIT\n'` and `b'Project: ORBIT\nNext steps\n'`. Keep the downloads under separate local names. Download the exported file to check the edit. If either task reports a conflict or the file already exists with different content, inspect it before proceeding. Use a dedicated Session for this exercise.
 
 Assume the first Run created `notes.txt` in the workspace and completed. Read the IDs and the new submission key from your application's durable records.
 
@@ -110,6 +110,4 @@ Confirm two distinct Run IDs belong to the same Session. Check that the second t
 
 Investigate partial changes after a failed first turn before resubmitting work. Runtime interruption and unknown remote outcomes do not imply safe replay. Explicitly close after the final turn and confirm resource cleanup.
 
-For an existing staged implementation of two modifications, use the [project task tutorial](/en/start/project-task): `start` → `observe` → review → `followup` → `observe` → review → `close`. Preview and browser checks remain part of that tutorial's full journey. Its local journal is designed for one language's program; do not swap Python and TypeScript journal files to simulate a cross-language handoff.
-
-Sources: [architecture](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/architecture.md), [SDK contracts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md), [submission and active-Run checks](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts), [lifecycle contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md). Next: [Idle and wake](/en/build/idle-and-wake), [recovery](/en/build/recovery), [Session and Run concepts](/en/concepts/sessions-runs-agents).
+Next: configure [idle sleep and wake](/en/build/idle-and-wake), or follow [recovery steps](/en/build/recovery) if a task was interrupted.
