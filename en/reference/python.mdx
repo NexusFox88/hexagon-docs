@@ -37,8 +37,6 @@ No client-wide `close()` or async context manager exists. `client.close(session_
 
 The following signatures and request expressions are generated from the Python AST, including keyword-only parameters and defaults. Paths are SDK expressions: `{...}` denotes values inserted/encoded by the implementation. Except binary downloads, event generators, constructors and HTTP 204, methods return the JSON-decoded HTTP value (normally a dict), without typed model-object conversion. Collection envelopes remain intact, for example `events()['events']` and `artifacts()['artifacts']`; there is no automatic pagination.
 
-
-
 | Signature (self/cls omitted) | HTTP mapping / return mode | Call context |
 | --- | --- | --- |
 | `local(*, data_directory=None, base_url=None, timeout=90)` | Local discovery → Hexagon instance / 本地发现 | [Contract/errors](/en/operate/local-workspace) · [Example](/en/reference/python#client-and-identity) |
@@ -118,8 +116,6 @@ The following signatures and request expressions are generated from the Python A
 | `download_artifact(artifact_id)` | `GET` `f"/artifacts/{quote(artifact_id, safe='')}/content"`; bytes | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/artifacts) |
 | `stream(run_id, after='0')` | `GET` `f"/runs/{quote(run_id, safe='')}/stream?after={quote(str(after), safe='')}"`; generator[dict] | [Contract/errors](/en/reference/runs) · [Example](/en/build/stream-events) |
 
-
-
 Regenerate with `python3 tooling/generate-python-doc-index.py`. This extracts signatures and request mapping, not server schemas or authorization. `**definition`, `**changes`, `**package`, `**resolution` and `**configuration` forward JSON fields validated by the server. See [configuration](/en/reference/configuration), [limits](/en/reference/limits), and linked workflow guides below. A method's existence does not grant the caller management permission.
 
 ## Workflows and return handling
@@ -170,8 +166,6 @@ HTTP errors become `HexagonError(status, code)` with `http_error` fallback. Netw
 
 `request(method, path, body=None, headers=None)` is the JSON escape hatch for implemented routes without convenience methods, such as listing one Session's Runs. It prepends `/v1`; it does not invent routes or bypass permissions. Browser preview transport, credential proxy traffic and OAuth browser redirects are not generic JSON SDK operations. The SDK has no full HTTP-schema model layer or built-in durable application journal.
 
-The source-derived inventory, linked example callsites and return/error contract mapping have been reviewed for every public method. Linked examples share setup and normative HTTP contracts; their presence is not proof that every operation has been executed. Installed-package tests and cloud journeys retain their recorded scope and date. See [testing](/en/contribute/testing) for the distinction between source, type, deterministic and cloud evidence.
-
 ## Managed Secret and application Token calls
 
 These independent helpers require an initialized **owner** client. Defining them makes no request; call only the operation you intend. Supply same-tenant resource IDs from your private management record and values from your credential storage. The snippets propagate errors and do not retry writes. TypeScript snippets use the `Hexagon` import shown above.
@@ -184,16 +178,13 @@ def inspect_secrets(client, secret_id):
     detail = client.secret(secret_id)
     return metadata, detail
 
-
 def create_managed_secret(client, name, value):
     created = client.create_secret(name=name, value=value)
     return {'id': created['id'], 'version': created['version']}
 
-
 def replace_managed_secret_value(client, secret_id, new_value):
     changed = client.update_secret(secret_id, value=new_value)
     return {'id': changed['id'], 'version': changed['version']}
-
 
 def delete_unused_managed_secret(client, secret_id):
     # Server rechecks dependencies; a preceding GET cannot reserve deletion.
@@ -211,14 +202,11 @@ def application_token_metadata(client):
     return [row for row in client.list_tokens()['tokens']
             if row['role'] == 'application']
 
-
 def issue_application_token(client, label):
     return client.create_token(label, expires_in_days=30)
 
-
 def rotate_application_token(client, old_token_id):
     return client.rotate_token(old_token_id)
-
 
 def revoke_application_token(client, token_id):
     receipt = client.revoke_token(token_id)
@@ -243,7 +231,6 @@ def inspect_connection(client, connection_id):
         'dependencies': client.connection_dependencies(connection_id),
     }
 
-
 def create_vercel_connection(client, project_id, team_id, token):
     created = client.create_connection(
         kind='sandbox', provider='vercel', name='Vercel workspace',
@@ -251,7 +238,6 @@ def create_vercel_connection(client, project_id, team_id, token):
         config={'project_id': project_id, 'team_id': team_id, 'vcpus': 2},
     )
     return created['id']
-
 
 def validate_and_enable_connection(client, connection_id):
     checked = client.validate_connection(connection_id)
@@ -262,21 +248,17 @@ def validate_and_enable_connection(client, connection_id):
     return {'enabled': enabled['enabled'], 'stage': 'enable',
             'status': enabled['status'], 'version': enabled['version']}
 
-
 def disable_connection(client, connection_id):
     changed = client.update_connection(connection_id, enabled=False)
     return {'id': changed['id'], 'enabled': changed['enabled']}
 
-
 def delete_unused_connection(client, connection_id):
     client.delete_connection(connection_id)  # HTTP 204 -> None
-
 
 def discover_remote_mcp(client, connection_id):
     discovered = client.discover_mcp_tools(connection_id)
     return {'id': discovered['id'], 'version': discovered['version'],
             'status': discovered['status'], 'enabled': discovered['enabled']}
-
 
 def disconnect_tool_credentials(client, connection_id):
     disconnected = client.disconnect_connection(connection_id)
@@ -300,7 +282,7 @@ Validation can contact providers, refresh OAuth credentials and incur model usag
 
 Updating `config` replaces the whole config object. Credential/config changes reset readiness, so do not combine them with `enabled: true`. Even repeated disablement, disconnect or an empty PATCH can advance versions. The snippets propagate HTTP/network errors without retrying; after a lost response, inspect the original ID and state. The inspect helper may return private account metadata and is not a logging payload.
 
-See [connection response contracts](/en/reference/connections) for exact fields/errors, [connection changes](/en/build/connection-lifecycle) for existing Session handling, and [OAuth](/en/reference/oauth) for consent. These examples have local syntax/type verification, not fresh provider-validation or cloud-execution evidence.
+See [connection response contracts](/en/reference/connections) for exact fields/errors, [connection changes](/en/build/connection-lifecycle) for existing Session handling, and [OAuth](/en/reference/oauth) for consent.
 
 ## Catalogs and OAuth consent calls
 
@@ -310,19 +292,16 @@ These helpers require an initialized owner client. Catalog reads let you inspect
 def read_integration_catalogs(client):
     return {'execution': client.catalog(), 'applications': client.applications()}
 
-
 def configure_oauth_client(client, provider, client_id, client_secret, redirect_uri):
     return client.configure_application_oauth(
         provider, client_id=client_id, client_secret=client_secret,
         redirect_uri=redirect_uri,
     )
 
-
 def begin_consent(client, connection_id):
     flow = client.authorize_connection(connection_id)
     return {'id': flow['id'], 'authorization_url': flow['authorization_url'],
             'expires_in': flow['expires_in']}
-
 
 def inspect_consent(client, connection_id, flow_id):
     flow = client.authorization_flow(flow_id)
@@ -332,7 +311,6 @@ def inspect_consent(client, connection_id, flow_id):
     if flow['status'] == 'completed':
         result['authorization'] = client.connection_authorization(connection_id)
     return result
-
 
 def cancel_pending_consent(client, flow_id):
     return client.cancel_authorization(flow_id)

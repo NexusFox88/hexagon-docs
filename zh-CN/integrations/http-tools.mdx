@@ -1,18 +1,17 @@
 ---
 title: "连接受保护的 HTTP API"
-description: "Hexagon 有两个不同入口：让 Harness 发现并调用命名操作的 HTTP Tool，以及让 Sandbox 代码通过委托访问地址请求 API 的受保护 HTTP 连接。"
+description: "把 HTTP 操作接入 Agent，并配置鉴权与审批策略。"
 ---
 
-Hexagon 有两个不同入口：让 Harness 发现并调用命名操作的 HTTP Tool，以及让 Sandbox 代码通过委托访问地址请求 API 的受保护 HTTP 连接。先按调用方式选择，不能把两者的审批和调用记录混为一谈。
+把固定的 HTTP 操作变成 Agent 可调用的 Tool，例如读取报告或提交已审批的更新。创建 `kind: tool`、`provider: http-json` 连接，通过 Session 的 `tools` 字段绑定。
 
-| 入口 | Connection | Session 绑定 | 调用与控制 |
-| --- | --- | --- | --- |
-| Agent HTTP Tool | kind=tool，provider=http-json | tools | 固定命名操作，经 ToolBroker、授权和可选审批 |
-| 受保护 HTTP | kind=http，provider=http | connections | guest 使用委托地址；精确路径/方法策略，不自动经过 Tool 审批 |
+本例包含需要审批的写入操作，因此在控制平面执行。通过 `connections` 绑定的通用受保护 HTTP 访问已移除，新集成请使用 HTTP Tools。
 
 ## 定义固定的读写操作
 
 准备一个你控制的测试服务：验证路径接受 Bearer key；读接口返回已知测试报告；写接口保存 reference 和 text，并能按 reference 查证实际写入。返回值必须是 JSON。下面是配置模板，保存为 http-tool.json，**先替换占位 base_url 并实现相应接口**；这些路径不是 Hexagon 自带服务。
+
+本例使用**控制平面执行**，让凭据保留在服务端，并支持逐次审批。任务调用此 Tool 时需要控制平面在线。需要在 Sandbox 内执行时，参考 [Tool 执行设置](/zh-CN/build/tools)。
 
 ```json
 {
@@ -60,6 +59,7 @@ client = Hexagon.local()
 config = json.loads(Path("http-tool.json").read_text(encoding="utf-8"))
 connection = client.create_connection(
     kind="tool", provider="http-json", name="Test reports",
+    execution={"location": "control_plane", "credential_mode": "provider_native"},
     credential=os.environ["REPORT_SERVICE_KEY"], config=config,
 )
 checked = client.validate_connection(connection["id"])
@@ -76,6 +76,7 @@ const credential = process.env.REPORT_SERVICE_KEY;
 if (!credential) throw new Error('Set REPORT_SERVICE_KEY');
 const config = JSON.parse(await readFile('http-tool.json', 'utf8'));
 const connection = await client.createConnection({
+  execution: { location: 'control_plane', credential_mode: 'provider_native' },
   kind: 'tool', provider: 'http-json', name: 'Test reports', credential, config,
 });
 const checked = await client.validateConnection(connection.id);
@@ -110,20 +111,4 @@ await client.updateConnection(connection.id, { enabled: true });
 
 如果服务无法按 reference 查询或区分重复写入，就还不能完成这项对账证明。请求失败不能证明“没有写入”，也不要对生产数据执行这项故障测试。GET 另有前文说明的可重复安全要求。直接受保护 HTTP 绑定不经过 ToolBroker 审批，不能替代这里的批准写入测试。
 
-## 如果需要 guest 直接调用 API
-
-使用 kind=http/provider=http，config 包含 endpoint、authentication 和 access.rules。例如：
-
-```json
-{"endpoint":"https://YOUR-TEST-SERVICE","authentication":{"type":"header","name":"X-Service-Key"},"access":{"rules":[{"methods":["GET"],"path":"/reports/read"}]}}
-```
-
-这个入口支持 bearer 或指定 header，可信后端注入原始凭据；要求公共 HTTPS 上游，规则是精确路径与方法。Session 通过 connections 绑定，guest 从 HEXAGON_CONNECTIONS 读取 base_url 与委托 headers。通用 HTTP 验证只检查结构和 header 安全，不远程认证。该通道没有 ToolBroker 的自动审批或逐 Tool 对账状态，需要写审批的操作应使用前面的 Agent Tool 入口。
-
-原始 key 不进入新 Harness 调用；委托 token 仍然有权限，不能打印、放入模型上下文或产物。不要把委托保护理解成可任意调用上游全部 API。见[凭据边界](/zh-CN/concepts/security-boundaries)和[Secret 契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/secret-management.md)。
-
-本页核对了两类 adapter 和执行契约，没有新执行测试服务。完整验收应分别证明读结果、批准前零写入、批准后一次写入、丢失响应不重复写入、guest 不含原始 key、双 SDK 与资源清理，不能由文档示例推断这些测试已通过。
-
-依据：[HTTP Tool](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/tools/http-json.ts)、[受保护 HTTP 策略](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/access/policy.ts)、[Tool 对账契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/tool-reconciliation.md)。
-
-下一步：[审批](/zh-CN/build/approvals)、[清理与对账](/zh-CN/operate/reconciliation)、[凭据边界](/zh-CN/concepts/security-boundaries)。
+下一步：[绑定 Tools](/zh-CN/build/tools)、[审批](/zh-CN/build/approvals)、[处理结果不明的写入](/zh-CN/operate/reconciliation)。

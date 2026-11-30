@@ -1,9 +1,8 @@
 ---
 title: "Workspace, conversation, artifacts, and persistence"
 description: "Stateful work includes several data classes. Before choosing retention behavior, identify whether you need files, conversation, execution history, or process memory."
+sidebarTitle: "Data persistence"
 ---
-
-Stateful work includes several data classes. Before choosing retention behavior, identify whether you need files, conversation, execution history, or process memory.
 
 | Data | Main location | Purpose |
 | --- | --- | --- |
@@ -26,7 +25,6 @@ Stateful work includes several data classes. Before choosing retention behavior,
 | Preview service processes / memory / connections | Provider-dependent and potentially lost; no portable guarantee | Survival or safe restart is not guaranteed | Resources are reclaimed; the old service cannot sustain previews | Restoring a database does not restore process memory or browser connections |
 
 Retention assumes the relevant storage remains available and has not been separately deleted. Client disconnect alone neither deletes these data nor cancels a Run. Database loss and key loss are distinct failures: the database backup contains history and artifacts, while the matching key enables protected credential recovery. Either one alone is insufficient to restore the complete workspace service.
-
 
 A project file is not automatically an Artifact. Export deliverables into the Run artifact directory and verify metadata, size, and hash. Later Runs do not overwrite earlier exported snapshots.
 
@@ -72,4 +70,3 @@ If the cloud workspace disappears but the control-plane database remains, first 
 If PostgreSQL is lost while a cloud process still runs, the process is not a replacement for Session ownership, event history, resource-operation receipts or stored Artifact bytes. Protect the remaining resource information and follow a deliberate database recovery procedure before issuing new work. Do not blindly create replacement resources while the prior resource outcome is unknown.
 
 If the database survives but its encryption key is lost, plaintext history or stored Artifact bytes do not reconstruct the encrypted connection credentials and invocation material. Conversely, a key alone cannot reconstruct the database. The local backup implementation bundles the schema dump with matching private identity material and verifies identity/decryption; it requires stopped local services and closed Sessions. A verified backup bundle is still different from an executed restore rehearsal. See [backup and restore](/en/operate/backup-restore) before choosing an operational recovery plan.
-

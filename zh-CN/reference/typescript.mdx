@@ -31,8 +31,6 @@ node --input-type=module -e 'import { Hexagon } from "@hexagon/agent-sdk"; conso
 
 最后一条命令应输出 `function`。版本变化时，使用 `npm pack` 实际输出的文件名。`--ignore-scripts` 跳过包的 prepack 构建，因此前面的显式构建必须成功。打包只写入本地归档，不会发布到 npm。保留归档及其对应源码 revision，以便复现。包从 `dist` 导出 ESM 和 TypeScript 声明，没有声明 CommonJS `require` 入口。
 
-这条 tarball 安装路径已在仓库外的临时应用中检查。回环模拟 HTTP 服务验证了携带鉴权头的 Run 查询、超过 JavaScript 安全整数范围的十进制事件游标，以及 `HexagonError` 的状态码和错误码转换。它证明包的使用路径与这些客户端行为，不证明真实服务端授权或云端执行。见[安装检查记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-typescript-installed-package.json)。
-
 ## 初始化客户端
 
 ```typescript
@@ -50,8 +48,6 @@ const client = await Hexagon.local();
 ## 公共方法与实际返回类型
 
 清单使用已安装 TypeScript 编译器，从源码声明及推断返回类型生成。初始化值体现真实默认参数，保留 `Promise<any>`，不编造响应模型。类型不会在运行时校验 JSON。通用 request 遇到 HTTP 204 返回 undefined，即使调用者给出了不兼容的泛型也如此。
-
-
 
 | 声明 | 推断返回类型 | 调用上下文 |
 | --- | --- | --- |
@@ -132,8 +128,6 @@ const client = await Hexagon.local();
 | &lt;code>async downloadArtifact(id: string): Promise&lt;Uint8Array&gt;&lt;/code> | &lt;code>Promise&lt;Uint8Array&lt;ArrayBufferLike&gt;&gt;&lt;/code> | [契约与错误](/zh-CN/reference/artifacts-previews) · [示例](/zh-CN/build/artifacts) |
 | &lt;code>async *stream(run: string, after = '0', signal?: AbortSignal): AsyncGenerator&lt;RunEvent&gt;&lt;/code> | &lt;code>AsyncGenerator&lt;RunEvent, any, any&gt;&lt;/code> | [契约与错误](/zh-CN/reference/runs) · [示例](/zh-CN/build/stream-events) |
 
-
-
 运行 `node tooling/generate-typescript-doc-index.mjs` 重新生成。unknown、输入对象与查询值仍由服务端 schema 验证。可选查询字段应省略，不显式传 undefined，因为列表方法会字符串化已提供的键值。分页显式处理；events、artifacts 保留 collection envelope。
 
 ## 导出类型
@@ -203,8 +197,6 @@ const result = await client.run(run.id);
 
 通用 `request<T>(method, path, ...)` 可访问已实现但没有便捷方法的 JSON 端点，例如某 Session 的 Run 列表，不能创造端点、替代浏览器 OAuth 或代理任意二进制响应。泛型是编译期断言，不是 schema 校验。SDK 没有内置持久 journal、统一自动分页或副作用安全重试机制。
 
-已逐个审阅公开方法的源码清单、所链接示例的调用点及返回/错误契约映射。示例复用初始化上下文和 HTTP 规范；存在调用点不等于所有操作均已执行。安装包检查和实云旅程保持原有证据范围与日期；源码、类型、确定性与实云证据的区别见[测试指南](/zh-CN/contribute/testing)。
-
 ## Managed Secret 与应用 Token 调用
 
 以下是彼此独立的辅助函数，需要已初始化的 **owner** 客户端。定义函数不会发送请求；只调用你实际需要的操作。同租户资源 ID 来自私有管理记录，凭据值来自你的凭据存储。示例向调用方传播错误，不自动重试写入。TypeScript 片段使用前文的 `Hexagon` 导入。
@@ -264,7 +256,7 @@ async function revokeApplicationToken(client: Hexagon, tokenId: string) {
 
 元数据列表包含已到期和已撤销的应用 Token；按 role 过滤不表示结果都是有效凭据。轮换返回**新的 ID**，立即使旧 Token 失效，并保留原到期时间。没有重叠有效窗口，重放旧轮换也无法取回替代凭据。撤销返回包含 `revoked_at` 的 JSON，与 Secret 删除的空响应不同；同一应用 Token 可以重复撤销，但不会取消已接受的 Run。
 
-写入前私下记录操作意图和目标。创建或轮换响应丢失时需要通过元数据调查，名称和 label 本身不足以唯一确认结果。响应丢失处理见 [Token 契约](/zh-CN/reference/tokens)，部署和凭据验证见[身份运维指南](/zh-CN/operate/access-control)。这些示例说明 SDK 调用方式；语法或类型检查不证明真实凭据签发、外部 Provider 撤销或完整轮换上线成功。
+写入前私下记录操作意图和目标。创建或轮换响应丢失时需要通过元数据调查，名称和 label 本身不足以唯一确认结果。响应丢失处理见 [Token 契约](/zh-CN/reference/tokens)，部署和凭据验证见[身份运维指南](/zh-CN/operate/access-control)。
 
 ## 连接生命周期调用
 
@@ -338,7 +330,7 @@ async function disconnectToolCredentials(client: Hexagon, connectionId: string) 
 
 更新 `config` 会替换整个配置对象。凭据或配置变更会重置就绪状态，不应与 `enabled: true` 合并发送。即使重复停用、断开或发送空 PATCH，也可能推进版本。示例向调用方传播 HTTP 和网络错误，不自动重试；响应丢失后检查原 ID 和状态。检查函数可能返回私有账户元数据，不能直接作为日志输出。
 
-准确字段与错误见[连接响应契约](/zh-CN/reference/connections)，既有 Session 的处理见[连接变更指南](/zh-CN/build/connection-lifecycle)，用户同意见 [OAuth](/zh-CN/reference/oauth)。这些示例经过本地语法和类型检查，不代表本轮完成真实 Provider 验证或云任务执行。
+准确字段与错误见[连接响应契约](/zh-CN/reference/connections)，既有 Session 的处理见[连接变更指南](/zh-CN/build/connection-lifecycle)，用户同意见 [OAuth](/zh-CN/reference/oauth)。
 
 ## 目录与 OAuth 用户同意调用
 
@@ -444,7 +436,7 @@ npm --prefix sdk/typescript run build
 
 Last_observed_cursor 是诊断观察位置，不是应用消费者检查点：程序只计数，没有持久保存事件内容。Reached_empty_event_page 只说明该次查询暂时没有后续页，不表示 Run 完成。状态、事件和产物是分开的读取，不是原子快照。达到页数上限可使用返回游标继续诊断，但不能据此跳过应用尚未处理的事件。
 
-本地语法/类型与假客户端检查不证明真实 API 或云行为。解释结果请结合 [Run 契约](/zh-CN/reference/runs)与[恢复指南](/zh-CN/build/recovery)。
+解释结果请结合 [Run 契约](/zh-CN/reference/runs)与[恢复指南](/zh-CN/build/recovery)。
 
 [示例安装、阶段与恢复说明](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/README.zh-CN.md)。
 

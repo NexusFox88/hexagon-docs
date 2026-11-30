@@ -1,9 +1,10 @@
 ---
 title: "产物与私有预览 HTTP 契约"
 description: "产物是由控制平面保留的导出文件内容；私有预览是对 Session 内实时 HTTP 端口的临时访问授权。 需要在关闭 Session 后保留的结果应导出为产物，检查运行中应用使用预览。"
+sidebarTitle: "产物与预览"
 ---
 
-产物是由控制平面保留的导出文件内容；私有预览是对 Session 内实时 HTTP 端口的临时访问授权。需要在关闭 Session 后保留的结果应导出为产物，检查运行中应用使用预览。这两个接口都不提供生产网站发布服务。
+这两个接口都不提供生产网站发布服务。
 
 以下四个管理操作允许 owner 和应用 Token，仍检查租户归属。将 HEXAGON_API_URL 设置为不含 `/v1` 的控制平面 origin，并提供所需资源 ID 和可信后端 Token。只有配置 preview 服务时才注册预览路由。
 
@@ -65,8 +66,6 @@ curl --fail-with-body --silent --show-error \
 
 已配置服务的控制平面通过响应钩子为这些管理响应发送 `Cache-Control: no-store`。不能仅根据下载处理器内部设置的响应头推断客户端实际收到的值。当前 HTTP 检查也观察到携带 `If-None-Match` 时返回完整的 200 响应；此处没有受支持的基于 ETag 的条件下载流程。重新下载到新的目标文件，并核验完整字节。
 
-[产物 HTTP 检查记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-artifact-http-contract-review.json) 包含 19 项通过的检查，使用真实本机 HTTP、PostgreSQL 和已迁移的隔离 schema，覆盖二进制内容与响应头、空文件与历史内容缺失、owner / 应用访问、租户隔离、无效 ID、Range / 条件请求行为，以及受控 Session 状态变更后的保留下载。检查结束后已移除 schema。这些检查没有执行 worker 捕获、云资源删除或预览浏览器流程。独立的[产物保留示例](/zh-CN/build/artifacts) 覆盖文中指定的实云旅程。
-
 ## 创建私有预览授权
 
 `POST /v1/sessions/{session_id}/previews` 接受严格 JSON 对象，返回 **201**。Session ID 必须是 UUID。
@@ -104,8 +103,6 @@ curl --fail-with-body --silent --show-error \
 
 创建成功不保证整个 TTL 内始终可访问：Session 可用性、资源有效期和显式撤销会分别检查。同样，撤销成功可以阻止后续授权访问，但无法清除浏览器已经收到的内容。
 
-[预览管理 HTTP 检查记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-preview-management-http-review.json) 包含 29 项检查，使用真实本机 HTTP 和 PostgreSQL 测试数据，覆盖默认 / 边界 TTL、输入校验、owner / 应用访问、租户隔离、不可用 Session 状态、受控资源到期、同键重复创建以及重复撤销的空响应。检查也确认管理调用不会调用 Provider 目标或关闭 Session。浏览器 ticket 交换、Cookie 行为和实时预览流量需要单独验证，此记录不证明这些行为已经通过验收。
-
 ## 浏览器访问是独立的 HTTP 服务
 
 在有权访问的浏览器中打开 URL，不要将管理 owner Token 发给预览 origin。首次 GET 的 ticket 验证后换成 host-only 的 hexagon_preview Cookie，具有 HttpOnly、SameSite=Lax，HTTPS 时增加 Secure。响应重定向到移除 ticket 后的相同路径和查询参数。Cookie 有效期受授权到期限制，携带 ticket 的非 GET 请求会被拒绝。
@@ -135,4 +132,4 @@ curl --fail-with-body --silent --show-error --request DELETE \
 
 ID 必须是 UUID。未知或其他租户的授权返回 `404 preview_not_found`。重复撤销已存在授权也会成功：记录被标记撤销而非删除。撤销不会停止应用服务器或关闭 Session。刷新浏览器验证新请求被拒绝；已经交付到浏览器的内容无法收回。
 
-来源：[产物存储与完整性](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts)、[授权生命周期](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts)、[预览代理](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/preview-server.ts)、[HTTP 路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。下一步：[产物工作流](/zh-CN/build/artifacts)、[预览排障](/zh-CN/build/private-preview)、[HTTP 总览](/zh-CN/reference/http)。本文经过源码审阅，没有将这些请求标记为新一轮实云或浏览器验收通过。
+来源：[产物存储与完整性](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts)、[授权生命周期](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts)、[预览代理](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/preview-server.ts)、[HTTP 路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。下一步：[产物工作流](/zh-CN/build/artifacts)、[预览排障](/zh-CN/build/private-preview)、[HTTP 总览](/zh-CN/reference/http)。

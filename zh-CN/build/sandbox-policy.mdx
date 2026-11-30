@@ -3,8 +3,6 @@ title: "配置 Sandbox 资源与网络策略"
 description: "在创建 Session 前声明任务所需策略，再预检组合是否满足。 配置通过只说明结构和声明兼容，真实网络限制需要云环境中的允许 / 拒绝探测证明。"
 ---
 
-在创建 Session 前声明任务所需策略，再预检组合是否满足。配置通过只说明结构和声明兼容，真实网络限制需要云环境中的允许 / 拒绝探测证明。
-
 ## 资源字段的实际范围
 
 当前 Session `resources` 接受 `timeout_seconds` 与 `idle_timeout_seconds`，不是任意 CPU / 内存对象。超时范围为 60—3600 秒，默认 600；空闲范围为 15—3600 秒，默认 60。实际生命周期会将 idle 阈值限制在 timeout 减十秒以内。Provider 的模板、规格和配额可能在 Sandbox 连接配置中选择，按对应连接 schema 使用。
@@ -50,7 +48,7 @@ const session = await client.createSession(definition);
 
 Sandbox 出站策略约束云环境的网络能力。Agent Tool 操作选择约束允许调用的业务操作；受保护模型和 HTTP 连接约束控制平面允许代理的目标。外部工具请求可能由控制平面发出，不能仅凭 Sandbox allowlist 推断所有 Tool 的目标都被它过滤。
 
-`required_capabilities` 是请求必需能力，不能通过添加字符串使 Provider 获得新能力。预检还检查 Harness 模型协议、Tools、初始化和 OCI 等兼容性。当前组合结构中的 `verification.status` 为 unverified，不代表刚执行了云验收。
+`required_capabilities` 是请求必需能力，不能通过添加字符串使 Provider 获得新能力。预检还检查 Harness 模型协议、Tools、初始化和 OCI 等兼容性。预检在分配前检查配置；Sandbox 启动后，再分别访问允许和被阻止的地址。
 
 ## 列出执行所需的全部目标
 
@@ -70,8 +68,6 @@ Sandbox 出站策略约束云环境的网络能力。Agent Tool 操作选择约�
 
 ## 理解一次真实允许与拒绝探测
 
-[11 月 15 日公共 API 网络旅程](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-network-api-journey.md)使用 TypeScript SDK 和普通 worker，在真实 E2B Sandbox 内运行已注册的确定性 Harness。无限制时 `example.com`、`example.org` 均返回 HTTP 200；采用记录中的允许列表后，`example.com` 为 200，`example.org` 为 HTTP 000、curl exit 35。探针保持不变并绕过代理环境变量，测量 Sandbox 直接出站，导出观察结果并确认两项资源删除。
-
-成对基线支持该次允许与拒绝的结论；单独 exit 35 只能说明 TLS 或连接失败。该 Harness 未调用模型，记录不能证明当前 Pi 模型访问、Python 对等验证、全部域名、IP、IPv6、通配符或完整绕过防护。选择当前组合时应核对[Sandbox 能力](/zh-CN/integrations/sandboxes)与[初始化契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/session-initialization.md)，将不支持时的预检拒绝与实际网络执行证据分开。
+按 [Sandbox 能力](/zh-CN/integrations/sandboxes)选择能执行网络策略的 Provider。测试受限地址时，保持模型与 Tool 端点可访问。
 
 下一步：[Sandbox 能力](/zh-CN/integrations/sandboxes)、[能力与证据](/zh-CN/concepts/capabilities-and-evidence)、[配置参考](/zh-CN/reference/configuration)。Provider 细节见[Sandbox 集成契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/sandbox-providers.md)。

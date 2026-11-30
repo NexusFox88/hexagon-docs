@@ -1,9 +1,10 @@
 ---
 title: "Privately preview generated Web applications"
 description: "A private preview gives a browser temporary authorized access to an HTTP port inside a Session."
+sidebarTitle: "Preview generated apps"
 ---
 
-A private preview gives a browser temporary authorized access to an HTTP port inside a Session. Use it to inspect Agent-generated pages and interactions. It is not a production publishing service.
+Use it to inspect Agent-generated pages and interactions. It is not a production publishing service.
 
 You need an open Session with allocated cloud resources, a Provider supporting private access, and a running HTTP server. Creating a grant does not start the server.
 
@@ -65,7 +66,7 @@ Persist the returned grant ID and expiry privately so access can be revoked late
 
 For `preview_session_unavailable`, inspect Session state, allocated resources, and expiry. If a grant exists but loading fails, inspect the process and port, Provider private transport, control-plane proxy, then browser origin and TLS. Do not create duplicate Runs or expose Provider ports to work around the issue.
 
-Test real browser interaction, anonymous rejection, natural expiry, explicit revocation, and denial after Session closure. Cookies from different grants must not be interchangeable. This article is source-reviewed; it does not claim a new browser acceptance run.
+Test real browser interaction, anonymous rejection, natural expiry, explicit revocation, and denial after Session closure. Cookies from different grants must not be interchangeable.
 
 Sources: [grant lifecycle](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts), [SDK support boundaries](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md#web-previews). Next: [Artifacts](/en/build/artifacts) for deliverables that must outlive the preview.
 
@@ -75,10 +76,4 @@ Use the [project tutorial](/en/start/project-task) for a concrete interactive pa
 
 Test anonymous access in a separate browser context without the ticket or existing preview cookie. For natural expiry, use a short-lived grant and compare the wall clock with its declared expiry; keep the Session and HTTP process alive so a dead server does not masquerade as expiry enforcement. For explicit revocation, revoke only the saved test grant, then retry its old cookie and ticket. Finally close the Session, confirm cleanup, and check that an otherwise valid old preview no longer serves the page. None of these access checks replaces checking the page's behavior.
 
-| Existing record | What it establishes |
-| --- | --- |
-| [November 20 project tutorial](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-project-docs-cloud.json) | Independent Python/TypeScript Vercel/Pi project execution, real browser filtering/Reset, retained exports and denial after closure. It does not cover natural expiry. |
-| [November 15 natural expiry](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-preview-natural-expiry.md) | E2B/OpenCode cloud HTTP service, wall-clock 30-second expiry, rejection of old ticket/cookie, cross-grant rejection, revocation and anonymous/closed access. Network transport preserves virtual Host; this is distinct from browser interaction. |
-| [November 15 browser journey](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-web-preview-journey.md) | Actual browser filter interactions, ticket removed from address bar, inaccessible HttpOnly cookie and access while Run was completed. |
-
-These are dated, bounded records; historical provider capability descriptions are not the current support matrix. Check [current Sandbox capabilities](/en/integrations/sandboxes) for your target combination. Sources: [preview proxy](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/preview-server.ts), [acceptance journey](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/acceptance.md). Next: [preview networking](/en/operate/networking), [persistence](/en/concepts/persistence), [Sandbox capabilities](/en/integrations/sandboxes).
+Next: [preview networking](/en/operate/networking), [Sandbox capabilities](/en/integrations/sandboxes).

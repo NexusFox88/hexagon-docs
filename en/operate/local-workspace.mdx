@@ -1,6 +1,7 @@
 ---
 title: "Manage a local workspace"
 description: "A local workspace contains deployment configuration, private identity, and encryption keys."
+sidebarTitle: "Local workspace (legacy)"
 ---
 
 > Migration notice: this page retains legacy reference material. Credential listeners, reverse ingress and Session access-grant APIs belong to external-v1 and are removed in the current pinned version. Use [current network requirements](/en/operate/networking) and [version scope](/en/start/version); do not follow legacy tunnel or grant instructions for direct-v1.
@@ -64,5 +65,3 @@ Cloud deadlines cannot be enforced on schedule while the control plane is down. 
 Verify restart retains Sessions, connections, artifacts, and usable credentials, followed by a test task with confirmed cleanup. A listening management port alone is insufficient. See [backup/restore](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/local-installation.md#backup-upgrade-and-restore).
 
 Sources: [launcher](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/tooling/local.ts), [settings](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/settings.ts). Next: [networking](/en/operate/networking), [reconciliation](/en/operate/reconciliation), [backup and restore](/en/operate/backup-restore).
-
-The [November 18 local distribution drill](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-local-beta-delivery.md) records independent cloud tasks followed by stopped-workspace backup, restoration, retained Sessions/connections and decryption, then new cloud tasks. This is dated local-mode evidence, not a new restart of your current service.

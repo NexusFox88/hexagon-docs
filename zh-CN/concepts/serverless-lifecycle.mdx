@@ -3,8 +3,6 @@ title: "Serverless Session 的生命周期"
 description: "Serverless 在这里描述空闲时如何管理计算资源，以及下一次提交如何恢复工作上下文。 Session 的持久身份与某个 Provider 当前的计算状态是两件事。"
 ---
 
-Serverless 在这里描述空闲时如何管理计算资源，以及下一次提交如何恢复工作上下文。Session 的持久身份与某个 Provider 当前的计算状态是两件事。
-
 ## Session 与资源状态分开看
 
 Session 有 open、pausing、paused、resuming、closing、closed 等状态。Sandbox 的运行 / 暂停状态和 Runtime 可达性另行记录。Provider managed standby 未必能从 API 精确观测，所以 open Session 不证明计算一直活跃，paused 也需要结合暂停 scope 和 Provider 返回判断。

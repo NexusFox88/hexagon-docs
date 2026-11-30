@@ -3,7 +3,7 @@ title: "Continue work across turns"
 description: "Reuse a Session for ongoing project work. Each accepted new submission intent creates a Run with its own input, events, and result."
 ---
 
-Reuse a Session for ongoing project work. Each accepted new submission intent creates a Run with its own input, events, and result. Retrying the same intent with the same key returns its existing Run.
+Retrying the same intent with the same key returns its existing Run.
 
 Start with an open Session and no active Run. The first Session tutorial explicitly closes its resources, so its closed Session cannot be reused.
 
@@ -111,12 +111,5 @@ Confirm two distinct Run IDs belong to the same Session. Check that the second t
 Investigate partial changes after a failed first turn before resubmitting work. Runtime interruption and unknown remote outcomes do not imply safe replay. Explicitly close after the final turn and confirm resource cleanup.
 
 For an existing staged implementation of two modifications, use the [project task tutorial](/en/start/project-task): `start` → `observe` → review → `followup` → `observe` → review → `close`. Preview and browser checks remain part of that tutorial's full journey. Its local journal is designed for one language's program; do not swap Python and TypeScript journal files to simulate a cross-language handoff.
-
-
-## Read the evidence at the right scope
-
-The [November 20 project tutorial record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-project-docs-cloud.json) verifies two distinct Runs in each SDK's own Session, unchanged fixed tests, first-turn filtering and second-turn Reset, retained exports and cleanup for Vercel/Pi/configured Messages. It is concrete multi-turn project evidence, not execution of the illustrative `notes.txt` exercise or a cross-language handoff.
-
-The [November 16 journey record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-16-current-dual-sdk-journey.md) separately records bidirectional Python/TypeScript continuation on Instabox/Pi/SiliconFlow. It is dated evidence for that combination and revision, not a fresh verification of every current stack. The [HTTP/SDK interoperability test](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/sdk-interoperability.test.ts) shows the handoff contract with real clients and PostgreSQL but does not itself run a cloud Harness. Keep these scopes separate when deciding what to rerun for your deployment.
 
 Sources: [architecture](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/architecture.md), [SDK contracts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md), [submission and active-Run checks](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts), [lifecycle contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md). Next: [Idle and wake](/en/build/idle-and-wake), [recovery](/en/build/recovery), [Session and Run concepts](/en/concepts/sessions-runs-agents).

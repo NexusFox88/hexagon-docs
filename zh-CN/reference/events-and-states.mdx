@@ -3,7 +3,7 @@ title: "事件、状态与转换"
 description: "状态属于具体对象。 Session 仍 open 时 Run 可以 completed；Run 等待审批时 Sandbox 可以 running；Runtime unreachable 不证明计算资源不存在。"
 ---
 
-状态属于具体对象。Session 仍 open 时 Run 可以 completed；Run 等待审批时 Sandbox 可以 running；Runtime unreachable 不证明计算资源不存在。客户端连接状态另行维护。
+客户端连接状态另行维护。
 
 ## Session
 
@@ -308,7 +308,5 @@ Sandbox 状态仍是开放的 Provider 字符串。还需区分控制平面的�
 | 审阅调度 | `acknowledged` 保持已确认关注，多次未知尝试可转为 `needs_review`，否则 automatic；显式审阅动作见上表 |
 
 关闭对账与采用资源继续执行的条件不同。provision / restore 需要唯一匹配；close 可以将原操作的多个精确匹配保存在 `reconciled_ids`，并尝试清理这些归属明确的资源，零匹配仍保留创建未确认。在这一清理对账过程中将原 create 操作标记 `completed`，不证明 Agent invocation 成功，也不代表独立的 delete 操作已经完成。依据：[closeSession](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts)。
-
-[状态写入源码清单](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-state-write-sites.json)记录了当前非测试 TypeScript 应用 / 模块 / 集成中，这四张表的 45 处插入或状态更新查询；动态查询表达式另列供审阅。这证明源码覆盖范围，不代表所有转换都已在数据库或 Provider 上实际执行。
 
 下一步：[事件流指南](/zh-CN/build/stream-events)、[恢复](/zh-CN/build/recovery)、[对账](/zh-CN/operate/reconciliation)。

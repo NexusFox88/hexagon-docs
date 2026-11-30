@@ -1,9 +1,10 @@
 ---
 title: "Applications 与 OAuth HTTP 契约"
 description: "六个管理路由均要求 owner 认证和租户归属。 OAuth 同意与单次操作审批不同；授权 flow 不是 Run，取消它不会撤销已有 Provider 账户或撤回外部操作。"
+sidebarTitle: "应用与 OAuth"
 ---
 
-六个管理路由均要求 owner 认证和租户归属。OAuth 同意与单次操作审批不同；授权 flow 不是 Run，取消它不会撤销已有 Provider 账户或撤回外部操作。示例使用 owner Token 和不带 `/v1` 的 API origin。
+示例使用 owner Token 和不带 `/v1` 的 API origin。
 
 ## 应用目录
 
@@ -89,4 +90,4 @@ curl --fail-with-body --silent --show-error \
 
 Refresh_available 只说明存有 refresh token，不证明重放安全；状态查询不执行 refresh。未知 refresh 结果不能盲重放可能已轮换的 token，应进入重新授权流程。删除本地 Tool 凭据使用[断开连接](/zh-CN/reference/connections)，明确返回 provider_revoked:false。Flow 取消和断开都不承诺 Provider 侧撤销。
 
-来源：[OAuth 实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/apps/oauth.ts)、[应用目录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/apps/registry.ts)、[HTTP 路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。本轮没有修改 OAuth 客户端、同意、Token 兑换或外部账户。下一步：[应用集成](/zh-CN/integrations/apps)、[HTTP 总览](/zh-CN/reference/http)。
+来源：[OAuth 实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/apps/oauth.ts)、[应用目录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/apps/registry.ts)、[HTTP 路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。下一步：[应用集成](/zh-CN/integrations/apps)、[HTTP 总览](/zh-CN/reference/http)。

@@ -1,9 +1,10 @@
 ---
 title: "Applications and OAuth HTTP contract"
 description: "These six management routes require owner authentication and tenant scoping."
+sidebarTitle: "Applications and OAuth"
 ---
 
-These six management routes require owner authentication and tenant scoping. OAuth consent is separate from per-operation approval. An authorization flow is not a Run, and cancelling it does not revoke an existing provider account or undo an external operation. Examples use an owner token and an API origin without `/v1`.
+OAuth consent is separate from per-operation approval. An authorization flow is not a Run, and cancelling it does not revoke an existing provider account or undo an external operation. Examples use an owner token and an API origin without `/v1`.
 
 ## Application catalog
 
@@ -89,4 +90,4 @@ curl --fail-with-body --silent --show-error \
 
 Refresh_available reports whether a refresh token is stored, not whether replay is safe. Status checks do not perform refresh. Unknown refresh outcomes must not blindly replay a possibly rotated token; follow the reauthorization workflow. To remove local Tool credentials use [disconnect](/en/reference/connections), which explicitly reports provider_revoked:false. There is no provider-revocation promise in flow cancellation or disconnect.
 
-Sources: [OAuth implementation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/apps/oauth.ts), [application catalog](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/apps/registry.ts), [HTTP routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts). No OAuth client, consent, token exchange or external account was changed in this documentation pass. Next: [application integrations](/en/integrations/apps), [HTTP overview](/en/reference/http).
+Sources: [OAuth implementation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/apps/oauth.ts), [application catalog](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/apps/registry.ts), [HTTP routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts).  Next: [application integrations](/en/integrations/apps), [HTTP overview](/en/reference/http).

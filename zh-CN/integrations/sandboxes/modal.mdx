@@ -3,8 +3,6 @@ title: "接入 Modal"
 description: "当你需要云 Sandbox、OCI 镜像、域名出站限制或文件系统快照恢复时，可选择 Modal。 应用继续使用相同 Session / Run API；底层镜像构建、资源创建和恢复由控制平面管理。"
 ---
 
-当你需要云 Sandbox、OCI 镜像、域名出站限制或文件系统快照恢复时，可选择 Modal。应用继续使用相同 Session / Run API；底层镜像构建、资源创建和恢复由控制平面管理。
-
 ## 账户与配置
 
 准备同一 Modal 工作区的 Token ID / Token Secret，账户需要列举、创建、执行、终止 Sandbox 以及相关镜像操作权限。验证只列举 Sandbox，不证明构建和分配权限全部可用。凭据作为 JSON 字符串提交并由控制平面保管，不放入 Agent 环境。
@@ -66,7 +64,7 @@ OCI 路线通过[镜像注册](/zh-CN/integrations/harnesses/oci)选择固定 di
 - 镜像：`docker.io/nousresearch/hermes-agent@sha256:2fd023efbb8d3d2b0ce1a73d028b07370cff34f567cfe0e999553e8c327ea283`。
 - protocol：`hermes-v1`；command：`["/opt/hermes/.venv/bin/hermes"]`。
 - 历史组合：Modal、openai-compatible、`deepseek-ai/DeepSeek-V4-Flash`，Python 和 TypeScript 分别验证继续会话、远程 Tool、环境、产物和清理。
-- 记录日期：2026-11-18，见[Harness 交付证据](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-harness-delivery.md)。这不是所有模型端点或后续版本的保证，也不是本轮新执行结果。
+- 记录日期：2026-11-18，见[Harness 交付证据](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-harness-delivery.md)。
 
 私有镜像使用注册时关联的 registry Secret，包含 username/password。镜像拉取凭据与 Modal Token 是不同用途，不能相互替代。
 
@@ -98,15 +96,11 @@ close 终止当前 Session 计算资源并处理其跟踪的快照。共享 Moda
 | 资源 ID 改变 | 检查是否是同一 Session 的正常快照恢复 |
 | close 或恢复 unknown | 保留原 operation、快照及资源标识，执行对账 |
 
-本页已核对连接器、注册证据和快照清理路径；未重新运行实云任务。历史失败记录不能被后续成功覆盖，精确恢复范围见[Harness serverless 矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json)。
-
 依据：[Modal 连接器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/modal.ts)、[快照操作](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/checkpoints.ts)、[清理生命周期](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts)。下一步：[OCI Harness](/zh-CN/integrations/harnesses/oci)、[资源对账](/zh-CN/operate/reconciliation)。
 
 ## 检查一次快照恢复
 
 等待空闲前，记录 Session S、首个 Sandbox A 及 checkpoint 操作。完成 snapshot/recreate 后，重新查询 S 取得当前 Sandbox B，不继续把 A 当作执行目标。第二个 Run 仍属于 S；分别核对文件字节和原生对话身份。即使 B 执行成功，也应保留 snapshot ID，直到其清理得到确认。
-
-使用 SQLite 保存 Harness 历史时，仅检查文件存在尤其不足。[11 月 19 日 serverless 记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-ui.md)记录 Modal/OpenClaw 在文件系统恢复后最初出现的文件身份错误，以及限定范围的 copy-up 修复。最初失败仍保留为失败；后续接续通过不代表任意数据库或运行中进程都被保留。应查看矩阵中的精确 Harness/SDK 行，以及文件与原生会话检查。
 
 该快照路径不承诺保留任意镜像的 UID、运行中的 HTTP 进程、活跃 socket 或任意内存。按实际 digest 检查执行身份；确认恢复的工作区和原 invocation 状态后再重建必要服务，不通过盲目启动另一个 Harness 掩盖恢复歧义。
 

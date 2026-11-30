@@ -1,11 +1,10 @@
 ---
 title: "将 Agent 接入你的后端"
 description: "将 Hexagon 客户端放在应用后端，由后端验证业务用户、保存 Session / Run 标识并向前端提供结果。"
+sidebarTitle: "后端集成"
 ---
 
-> 当前公开评估版本：`30900821d88597e9f2da01511a083adc259b573b`。[版本、凭据与证据边界](/zh-CN/start/version)。
-
-将 Hexagon 客户端放在应用后端，由后端验证业务用户、保存 Session / Run 标识并向前端提供结果。浏览器通过你的应用访问任务，不持有控制平面的管理凭据。
+浏览器通过你的应用访问任务，不持有控制平面的管理凭据。
 
 本指南适用于已完成[首个 Session](/zh-CN/start/first-session)的开发者。需要一个持久数据库，以及已验证和启用的 Sandbox / 模型连接。示例只展示 SDK 调用；应用数据库事务、用户登录和业务权限由你的后端实现。
 
@@ -151,8 +150,6 @@ TASK
 
 CLI 的 `--user` 是演示参数，**不是身份认证**。真实 HTTP handler 必须从已认证会话取得用户身份；`bind` 只能由可信的 Session 创建响应处理流程调用，不能开放给用户自行认领任意 Session。示例不实现 Session 创建对账、前端事件服务、任务队列或关闭调度；仍按本页对应流程处理。数据库保存原始输入，应按业务敏感数据管理，不上传或打印整库。
 
-[检查记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-backend-intents-example.json)使用真实 SQLite 和模拟 SDK，验证了响应丢失、重启、精确重发、已知 Run 查询、跨用户拒绝与意图冲突。它没有调用真实控制平面，也没有证明双 SDK 实云旅程；TypeScript 的 SDK 调用对照见上文，其应用数据库事务由集成方实现。
-
 无需安装 SDK 或配置云凭据，即可运行离线持久化检查：
 
 ```sh
@@ -176,8 +173,6 @@ SQLite 示例还提供库方法 `store.deliver_artifact(client, user, request, a
 拒绝活动 Run 是此示例的交付策略，底层 API 仍允许在执行期间列出已导出文件。进度事件和已稳定结果的交付应分别处理。未知产物、错误关联或完整性失败不能被转换为一次成功的空文件下载；将这些失败映射到应用自己的响应契约，并保留私有诊断上下文。
 
 使用应用选定的安全文件名和 `application/octet-stream` 将内容作为附件返回，不要在应用自身 origin 下直接渲染生成的 HTML。每次下载和事件订阅都重新核对已认证用户。如果产品支持分享或归属转移，应明确实现相应授权策略，不能把持有 Run / 产物 ID 当作权限。
-
-[交付检查记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-backend-artifact-delivery-review.json)使用真实临时 SQLite 和模拟 SDK，覆盖重启后交付、跨用户与无关产物拒绝、远端关联错误、活动 Run 拒绝、字节损坏，以及原有提交恢复流程。它没有实现登录、生产 HTTP 下载接口、大响应流式交付或对应的 TypeScript 数据库集成。
 
 ## 并发与清理
 
@@ -208,8 +203,6 @@ SQLite 示例还提供库方法 `store.deliver_artifact(client, user, request, a
 
 该命令提供可观察的单次清理操作，不是后台调度器。生产 worker 需要有界退避、监控和待处理记录的执行归属；多个 worker 之间还需协调提交准入与关闭意图。示例的本地检查不是分布式锁，不能消除已经发出的提交请求产生的竞态，Hexagon 的活动 Run 检查仍然必要。
 
-[清理示例检查](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-backend-cleanup-review.json)使用真实 SQLite 和模拟 SDK，验证重启持久化、阻止后续新任务、关闭响应丢失恢复、失败保留以及跨用户拒绝。它不证明真实云删除或生产并发调度器已经完成；应用清理记录应与控制平面的资源操作证据共同保留。
-
 ## 验收你的集成
 
 - 用两个业务用户验证不能互读或操作对方任务。
@@ -218,4 +211,4 @@ SQLite 示例还提供库方法 `store.deliver_artifact(client, user, request, a
 - 断开前端并重新连接，确认原 Run 继续且事件不重复显示。
 - 关闭 Session 后确认资源状态，并仍可读取已导出产物。
 
-这些是集成验收要求，不是本文示例已完成的实云测试声明。实现依据：[Run 提交](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)、[Token 认证](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/api-auth.ts)、[SDK](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md)、[HTTP 契约](/zh-CN/reference/http)。下一步：[连续多轮工作](/zh-CN/build/multi-turn)、[流式事件](/zh-CN/build/stream-events)、[请求恢复](/zh-CN/build/recovery)。
+实现依据：[Run 提交](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)、[Token 认证](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/api-auth.ts)、[SDK](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md)、[HTTP 契约](/zh-CN/reference/http)。下一步：[连续多轮工作](/zh-CN/build/multi-turn)、[流式事件](/zh-CN/build/stream-events)、[请求恢复](/zh-CN/build/recovery)。

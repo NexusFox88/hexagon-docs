@@ -1,9 +1,10 @@
 ---
 title: "应用 Token HTTP 契约"
 description: "应用 Token 用于可信应用后端执行已配置任务，管理 Token 要求 owner 身份。 这些接口不会创建租户、轮换 owner 凭据或赋予任意自定义 scope。"
+sidebarTitle: "应用 Token"
 ---
 
-应用 Token 用于可信应用后端执行已配置任务，管理 Token 要求 owner 身份。这些接口不会创建租户、轮换 owner 凭据或赋予任意自定义 scope。Application 角色采用服务端路由白名单，应用仍须对自己的用户和业务资源做授权。
+Application 角色采用服务端路由白名单，应用仍须对自己的用户和业务资源做授权。
 
 以下路由均位于 `/v1`。认证缺失、过期或撤销返回 `401 unauthorized`；application 身份尝试管理 Token 返回 `403 owner_token_required`。示例的 HEXAGON_API_TOKEN 必须是 owner Token，HEXAGON_API_URL 不包含 `/v1`。不要开启 shell 跟踪或将含 Token 的响应放入公共日志。
 
@@ -79,7 +80,7 @@ Application Token 可以使用允许的任务路由，包括创建 Session、提
 
 安装替代凭据后，使用它执行一个允许的读取，并确认旧凭据的新请求返回 401。Owner 凭据与应用后端运行 Token、浏览器客户端分开管理。轮换是凭据操作，不是应用部署，也不保证零停机。
 
-来源：[Token 操作与角色白名单](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts)、[认证](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/api-auth.ts)、[路由状态码和响应头](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。[凭据契约审阅](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-credential-http-contract-review.json)使用当前处理器、真实 PostgreSQL 与独立测试身份验证了创建状态码和 no-store 响应头、元数据脱敏、轮换保留到期时间、旧 Token 拒绝、新 Token 可用、重复撤销、无效输入和跨租户拒绝。测试凭据随后已清理。检查使用 Fastify 注入，不是网络代理/TLS 测试或云任务验收。
+来源：[Token 操作与角色白名单](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts)、[认证](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/api-auth.ts)、[路由状态码和响应头](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。
 
 ## 按操作选择恢复方式
 

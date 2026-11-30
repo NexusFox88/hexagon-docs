@@ -1,9 +1,10 @@
 ---
 title: "Connections HTTP contract"
 description: "Connections describe tenant-owned Sandbox, model, Tool or protected HTTP services."
+sidebarTitle: "Connections"
 ---
 
-Connections describe tenant-owned Sandbox, model, Tool or protected HTTP services. Application tokens may list/read connections; creation, updates, validation, discovery, disconnect, dependency/usage queries and deletion require owner identity. Values in examples assume an API origin without `/v1` and a suitable backend token.
+Application tokens may list/read connections; creation, updates, validation, discovery, disconnect, dependency/usage queries and deletion require owner identity. Values in examples assume an API origin without `/v1` and a suitable backend token.
 
 ## Create and read
 
@@ -117,4 +118,4 @@ curl --fail-with-body --silent --show-error --request DELETE \
 
 Deletion does not clean up a Session for you, delete a managed Secret or revoke Provider credentials. Repeated deletion returns `404 connection_not_found`. Other shared errors include `400 invalid_request`, `400 ambiguous_credential`, `400 unsupported_connection_provider`, and managed Secret errors. Inspect returned validation on HTTP 200 instead of equating transport success with readiness.
 
-Sources: [connections](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/connections/connections.ts), [usage queries](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/connections/usage.ts), [routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts). No live credentials, provider validation or connection mutations were performed in this documentation pass. For consent and flow-state responses, see the [OAuth contract](/en/reference/oauth). Next: [connection workflow](/en/build/connection-lifecycle), [HTTP overview](/en/reference/http).
+Sources: [connections](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/connections/connections.ts), [usage queries](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/connections/usage.ts), [routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts).  For consent and flow-state responses, see the [OAuth contract](/en/reference/oauth). Next: [connection workflow](/en/build/connection-lifecycle), [HTTP overview](/en/reference/http).

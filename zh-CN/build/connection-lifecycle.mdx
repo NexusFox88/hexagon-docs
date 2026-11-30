@@ -1,9 +1,8 @@
 ---
 title: "更换连接并管理既有 Session"
 description: "连接表示控制平面中的一个 Provider、模型或工具账户配置。 更新、禁用、关闭依赖 Session 和删除连接是不同操作，分别影响配置可用性和资源生命周期。"
+sidebarTitle: "变更连接配置"
 ---
-
-连接表示控制平面中的一个 Provider、模型或工具账户配置。更新、禁用、关闭依赖 Session 和删除连接是不同操作，分别影响配置可用性和资源生命周期。
 
 需要连接管理权限；普通应用执行 Token 不能更新或删除连接。变更前记录连接 ID、受影响的 Session 和需要保留的执行证据。
 
@@ -74,8 +73,6 @@ await client.updateConnection(connectionId, { enabled: false });
 
 ## 对照已有生命周期记录
 
-[11 月 15 日 API 生命周期记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-connection-lifecycle.md)在实际 E2B/OpenCode/MiniMax 任务后，依次检查配置修改、无效凭据验证、恢复、显式启用、禁用、新工作被拒、禁用状态下清理以及有依赖时不能删除。使用同一上游凭据的另一连接仍有效，从而区分连接删除与账户或密钥撤销。另有 [Console 记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-connection-lifecycle-gui.md)覆盖交互编辑及验证状态。
-
-将它作为验收范式，不要为了教程轮换共享生产凭据。使用专用连接，私下保留原目标配置。更换账户后清理失败时，保留原资源身份并调查账户访问；删除本地记录不等于删除远端资源。这些带日期的 E2B 记录不证明所有 Provider 或账户行为，也不是上文片段的新一次执行。
+轮换共享生产凭据前，先用专用连接熟悉流程。更换账户后若清理失败，应使用原资源 ID 检查旧账户的访问权限，并保留连接记录直到清理完成。
 
 下一步：[凭据轮换](/zh-CN/operate/credentials)、[资源对账](/zh-CN/operate/reconciliation)、[初始化快照](/zh-CN/concepts/initialization)。

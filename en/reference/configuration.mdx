@@ -1,6 +1,7 @@
 ---
 title: "Configuration and environment variables"
 description: "Configuration has separate layers: control-plane process settings, saved local deployment settings, Session behavior/guest environment, and provider-specific Connections."
+sidebarTitle: "Configuration (legacy)"
 ---
 
 > Migration notice: this page retains legacy reference material. Credential listeners, reverse ingress and Session access-grant APIs belong to external-v1 and are removed in the current pinned version. Use [current network requirements](/en/operate/networking) and [version scope](/en/start/version); do not follow legacy tunnel or grant instructions for direct-v1.
@@ -137,4 +138,4 @@ SDK URL/Token constructor arguments are client configuration. Example `HEXAGON_A
 
 Provider settings live in Connection `config`, with managed Secret or OAuth credentials. Their fields, defaults and verification scope are in [integration guides](/en/integrations/choose), not global deployment environment variables. Test-only `TEST_DATABASE_URL` does not select the ordinary service database.
 
-This page was checked against current configuration readers; no running installation was changed or restarted. Next: [installation](/en/start/install), [self-hosting](/en/operate/self-host), [networking](/en/operate/networking).
+ Next: [installation](/en/start/install), [self-hosting](/en/operate/self-host), [networking](/en/operate/networking).

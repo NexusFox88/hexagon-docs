@@ -1,9 +1,10 @@
 ---
 title: "Agent 模板 HTTP 契约"
 description: "Agent 是可选的复用配置模板，修订不会改写已有 Session。 不需要模板时可以直接创建 Session。"
+sidebarTitle: "Agent 模板"
 ---
 
-Agent 是可选的复用配置模板，修订不会改写已有 Session。不需要模板时可以直接创建 Session。全部操作检查租户归属；应用 Token 可列出、读取、创建和预检 Agent，修订、归档、复制要求 owner。
+全部操作检查租户归属；应用 Token 可列出、读取、创建和预检 Agent，修订、归档、复制要求 owner。
 
 ## 定义 schema
 
@@ -114,4 +115,4 @@ curl --fail-with-body --silent --show-error --request POST \
 
 归档模板仍可读取，不能修订或创建新 Session，即使选择旧 revision 也不行。它不会关闭已有 Session，资源关闭仍是独立生命周期操作。
 
-严格输入不合法返回 `400 invalid_request`；模板不存在或属于其他租户返回 `404 agent_not_found`。校验可能先于模板查找失败，客户端应读取实际错误码。其他兼容性、环境、初始化和绑定失败遵循共享定义/Session 规则。来源：[Agent schema 与操作](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts)、[路由和角色检查](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。本文是源码审阅契约，不是新一轮 HTTP/数据库验收。下一步：[模板工作流](/zh-CN/build/agent-templates)、[HTTP 总览](/zh-CN/reference/http)。
+严格输入不合法返回 `400 invalid_request`；模板不存在或属于其他租户返回 `404 agent_not_found`。校验可能先于模板查找失败，客户端应读取实际错误码。其他兼容性、环境、初始化和绑定失败遵循共享定义/Session 规则。来源：[Agent schema 与操作](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts)、[路由和角色检查](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。下一步：[模板工作流](/zh-CN/build/agent-templates)、[HTTP 总览](/zh-CN/reference/http)。

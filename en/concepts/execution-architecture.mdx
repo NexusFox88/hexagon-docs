@@ -3,13 +3,10 @@ title: "Control plane, Runtime and Harness"
 description: "Understand control-plane ownership, Sandbox Runtime supervision and direct model and Tool execution."
 ---
 
-[Version scope](/en/start/version): public source `30900821d88597e9f2da01511a083adc259b573b`, direct-v1.
-
 ## Request direction and ownership
 
 Your backend and Console call the authenticated control-plane API. The control plane owns Session/Run state, events and cloud-resource operations, and initiates requests to Sandbox Runtime. Runtime supervises the Harness. The Harness calls its configured model endpoint and ordinary Sandbox-local Tools directly. There is no Sandbox-to-control-plane credential callback, public credential listener on 8789, or Cloudflared prerequisite.
 
 API/Console and authorized application previews are separate traffic roles. A hosted API needs authenticated HTTPS; exposing a preview does not authorize access to management. Outbound proxies and provider network allowlists must permit the real Runtime, model and Tool destinations. Inspect the failing leg rather than opening a reverse tunnel.
-
 
 A viewer disconnect does not cancel execution. Runtime observes process state; the control plane persists events before streaming and reconciles unknown cloud operations. [Credential delivery](/en/operate/credentials) is an explicit policy, separate from scheduling. [Current evidence](/en/integrations/verified-combinations) distinguishes process recovery, workspace recovery and cleanup.

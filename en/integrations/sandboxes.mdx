@@ -3,11 +3,11 @@ title: "Choose a Sandbox Provider"
 description: "A Sandbox supplies the cloud execution environment; a Harness runs Agent tasks inside it."
 ---
 
-A Sandbox supplies the cloud execution environment; a Harness runs Agent tasks inside it. Local and hosted describe the control plane location. Both can use these cloud providers. Select required capabilities first, then check evidence for the exact Harness, model protocol, and SDK combination.
+Local and hosted describe the control plane location. Both can use these cloud providers. Choose the capabilities your application needs, then configure a compatible Harness and model.
 
 ## Registered capabilities
 
-Every target below declares files, commands, and private preview. “No” means the current Hexagon connector does not expose that capability; it does not describe all vendor products. This table follows the registry and connectors, not live acceptance results.
+Every target below declares files, commands, and private preview. “No” means the current Hexagon connector does not expose that capability; it does not describe all vendor products.
 
 | Provider | API provider | Domain allowlist | OCI | Idle strategy |
 | --- | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ Every target below declares files, commands, and private preview. “No” means
 
 ## Interpret the conditions
 
-- **Networking:** only E2B and Modal declare network_allowlist. Unsupported restrictions fail before allocation instead of silently allowing open networking. Account for the actual credential ingress, model, and Tool request paths.
+- **Networking:** only E2B and Modal declare network_allowlist. Unsupported restrictions fail before allocation instead of silently allowing open networking. Allow the actual model, Tool and installation-download destinations.
 - **OCI:** Modal supports native OCI including private images; Fly Machines uses public images; E2B prepares public images in a Session-owned Template. Resolution, build, and executable Harness compatibility are separate checks. See [OCI integration](/en/integrations/harnesses/oci).
 - **Pause:** E2B, Freestyle, and Instabox use memory-preserving strategies. Filesystem strategies do not guarantee arbitrary process or memory continuity. Fly Machines allows cold-boot fallback. Modal snapshot/recreate changes the cloud resource ID while preserving Session identity.
 - **Automatic standby:** Blaxel and Sprites control standby timing. It is not confirmed explicit suspension by Hexagon. Unobservable compute or billing state is unknown, not inferred from an idle timer.
@@ -43,23 +43,8 @@ Fly Sprites and Fly Machines have different APIs and lifecycles; their configura
 
 Template, image, region, CPU, and memory fields depend on the provider schema. Session timeout/idle settings are not a universal machine specification. Editing a connection invalidates validation and disables it; existing Sessions retain pinned configuration. See [connection changes](/en/build/connection-lifecycle).
 
-## Evidence and diagnostics
+## Troubleshooting
 
-Inspect dates, SDKs, Harness versions, model protocols, and branches in the [execution matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md) and [Harness serverless ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json). Historical success does not cover every current combination or prove current account quota. This page is source-reviewed; no new cloud verification was performed.
+Locate the failing stage in Resource diagnostics: authentication, quota, image preparation, allocation, Runtime startup, model request, preview or cleanup. If a create response is lost, inspect the original operation before creating another Session.
 
-Locate failures in authentication, quota, image preparation, allocation, Runtime, model, preview, or cleanup. Preserve the original operation and resource records after a lost create response; allocating another resource does not establish what happened to the first.
-
-Sources: [registry](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/registry.ts), [lifecycle strategies](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md). Next: [choose a combination](/en/integrations/choose), [network policy](/en/build/sandbox-policy), [reconciliation](/en/operate/reconciliation).
-
-## Capability labels and evidence are separate
-
-| Label | How to read this page |
-| --- | --- |
-| Supported | The current connector declares the named interface, such as files/commands/preview for all eleven entries. Verify live permissions and the required scenario separately. |
-| Conditional | The interface has stated distribution or lifecycle conditions: for example, E2B public OCI preparation, or filesystem recovery without process-memory promises. |
-| Unsupported | The current connector lacks the requested interface, shown as “No” above; do not infer a different vendor product is also incapable. |
-| Unknown | Evidence cannot establish the requested live behavior, account condition or billing state. Do not turn this into “supported” because another capability passed. |
-
-The “Yes” allowlist cells describe connector support, not a universal hostname/bypass guarantee. OCI cells carry image-distribution conditions. The idle column names the strategy; it is not a cleanup status or proof of memory retention. Use [verified combinations](/en/integrations/verified-combinations) for execution and recovery records, and [Sandbox provider contracts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/sandbox-providers.md) for configuration and lifecycle details.
-
-Editorial source: the eleven rows and capability flags were compared with the exported `sandboxConnections` registry; strategy descriptions additionally use the lifecycle contract. Registry `evidence` tags remain declarations, not independent proof of each table cell's real journey. A registry or connector change requires rechecking this table and the affected provider page.
+For a first trial, use [the setup guide](/en/start/setup). To compare completed scenarios, see [tested combinations](/en/integrations/verified-combinations). For unresolved resources, follow [reconciliation](/en/operate/reconciliation).

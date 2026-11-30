@@ -3,8 +3,6 @@ title: "选择并配置 Harness"
 description: "Harness 是执行 Agent 逻辑的引擎。 它负责模型交互、对话和工具使用；Runtime 监督它的进程，控制平面管理任务、授权与云资源。"
 ---
 
-Harness 是执行 Agent 逻辑的引擎。它负责模型交互、对话和工具使用；Runtime 监督它的进程，控制平面管理任务、授权与云资源。
-
 ## 三条分发路径
 
 | 路径 | 选择方式 | 边界 |
@@ -42,25 +40,23 @@ if (!check.ready) throw new Error('Review the preflight diagnostics');
 
 然后沿教程的持久创建、提交、观察和关闭流程继续。预检 ready 证明配置兼容性检查通过，不会安装 CLI、调用模型或证明任务成功。已有 Session 固定 Harness 选择；比较两个引擎时分别创建 Session，检查实际任务结果、Tools、产物和清理。
 
-## OCI 模板目录
+## 选择 OCI 模板
 
-下面是当前模板/适配器索引，发布镜像与 recipe 的来源和固定版本见[镜像目录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/harness-images.md)。列出名称不代表该模板已完成全部真实组合验证。
+首次使用优先选择内置 Harness。需要特定 CLI 或自行维护镜像时，再选择 OCI。Sandbox 必须支持 OCI 镜像；按 [OCI 接入指南](/zh-CN/integrations/harnesses/oci)使用镜像 digest 注册。
 
-下面是 2026 年 11 月 20 日的仓库快照。“适配器契约”指本地调用与结果解析测试，不等于容器执行通过。“有范围的实云记录”指[验证注册表](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/verification.ts)中精确匹配镜像、命令和协议的条目；选择组合前仍需读取其模型、SDK 与场景字段。没有匹配条目表示目录缺少对应证据，不表示程序一定不能运行。
-
-| 模板 | 目录中的分发状态 | 契约证据 | 模板附带的实云证据 |
+| Harness | 镜像准备方式 | 模型协议 | 选择时注意 |
 | --- | --- | --- | --- |
-| [Codex](#codex) 0.169.0 | 固定 community 镜像 + recipe | Managed CLI 适配器 | 有范围的 Modal / Fly 记录 |
-| [Hermes](#hermes) 2026.9.24 | 固定 upstream 镜像 + recipe | Managed CLI 适配器 | 有范围的 Modal / Fly 记录 |
-| [OpenClaw](#openclaw) 2026.11.5 | 固定 upstream 镜像 + recipe | Managed CLI 适配器 | 有范围的 Modal / Fly 记录 |
-| [DeepSeek](#deepseek-harness) 0.2.2-rc.1 | recipe；模板未提供 registry 镜像 | DeepSeek 适配器 | 无匹配目录证据 |
-| [OpenCode](#opencode) 1.2.27 | 固定 upstream 镜像 + recipe | Runtime 适配器 | 有范围的 Modal / Fly 记录 |
-| [Aider](#aider) 0.86.2 | 固定 upstream 镜像 + recipe | Runtime 适配器；仅对话 | 有范围的 Modal / Fly 记录；不支持连接 Tools |
-| [Pi](#pi) 1.5.2 | recipe；模板未提供 registry 镜像 | Runtime 适配器 | 无匹配 OCI 模板证据；内置证据另计 |
-| [Claude Code](#claude-code) 2.1.327 | recipe；模板未提供 registry 镜像 | Runtime 适配器 | 无匹配目录证据 |
-| [Python Agent](#python-agent) 1.0.0 | recipe；模板未提供 registry 镜像 | JSON 结果契约 | 无匹配 OCI 模板证据；源码包证据另计 |
+| [Codex](#codex) 0.169.0 | 社区镜像或自行构建 | Responses | 通过 MCP bridge 接入 Tools |
+| [Hermes](#hermes) 2026.9.24 | 上游镜像或自行构建 | Chat Completions | 通过 MCP bridge 接入 Tools |
+| [OpenClaw](#openclaw) 2026.11.5 | 上游镜像或自行构建 | Chat Completions、Messages、Responses | 选择与模型端点一致的协议 |
+| [DeepSeek](#deepseek-harness) 0.2.2-rc.1 | 按 recipe 自行构建并发布 | Messages | 适配器的 initialization 支持有限 |
+| [OpenCode](#opencode) 1.2.27 | 上游镜像或自行构建 | Chat Completions、Messages、Responses | 也可直接使用内置版本 |
+| [Aider](#aider) 0.86.2 | 上游镜像或自行构建 | Messages | 不支持连接 Tools 或 initialization |
+| [Pi](#pi) 1.5.2 | 按 recipe 自行构建并发布 | Chat Completions、Messages、Responses | 使用内置 Pi 可省去镜像维护 |
+| [Claude Code](#claude-code) 2.1.327 | 按 recipe 自行构建并发布 | Messages | 按 Sandbox 的运行用户配置权限 |
+| [Python Agent](#python-agent) 1.0.0 | 按 recipe 自行构建并发布 | Messages | 由你的代码保存和恢复对话 |
 
-契约来源：[Runtime 适配器测试](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/runtime-adapter.test.ts)、[Managed CLI 测试](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/managed-cli.test.ts)、[源码包结果测试](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.test.ts)。这些检查的范围小于镜像构建、云启动或完整用户旅程。生命周期还取决于 [Sandbox](/zh-CN/integrations/sandboxes)：原生对话 ID 不能保证任意进程与内存在空闲后继续存在。
+镜像地址和构建方法见[镜像目录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/harness-images.md)。表中的协议支持描述适配器能力；选择起步配置可参考[已测试组合](/zh-CN/integrations/verified-combinations)。需要闲置休眠时，再确认 [Sandbox 的恢复方式](/zh-CN/integrations/sandboxes)。
 
 ### Codex
 

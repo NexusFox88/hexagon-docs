@@ -3,7 +3,7 @@ title: "Connect Freestyle VMs"
 description: "The current connector uses Freestyle VMs for files, commands, private preview, and pause/start."
 ---
 
-The current connector uses Freestyle VMs for files, commands, private preview, and pause/start. The repository pins `freestyle@0.2.23`; do not copy older SDK interfaces without checking compatibility. OCI Harness and domain allowlists are not currently declared.
+The repository pins `freestyle@0.2.23`; do not copy older SDK interfaces without checking compatibility. OCI Harness and domain allowlists are not currently declared.
 
 ## Configure a connection
 
@@ -86,8 +86,6 @@ Close deletes the VM and inspects again. Confirm deletion only after absence; a 
 | freestyle_command_completion_unknown | Original command before repeating effects |
 | freestyle_tunnel_disconnected | PTY, deadline, consumption rate, service/connection state |
 | freestyle_deletion_unconfirmed | Original VM deletion state |
-
-This page is reviewed against the SDK dependency, connector, and transport, without new cloud execution. Historical tasks are scoped in the [execution matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md); recovery evidence is in the [serverless ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json).
 
 The [scoped retained-evidence review](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-provider-recovery-reuse.json) connects the recorded paths: the real OpenCode 1.2.27 project journey uploaded seven files, verified their input receipt, produced `filter.mjs` and `test-report.txt`, retained the unchanged fixed test, passed independent tests through both SDK journeys, and confirmed deletion. Separate OpenCode idle/wake records verify workspace and native conversation retention through both SDKs, followed by closure. This supports the tested execution-user path; it does not guarantee readability under arbitrary users or prove arbitrary process/memory retention.
 

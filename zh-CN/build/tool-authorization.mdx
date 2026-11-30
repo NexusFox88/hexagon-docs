@@ -1,9 +1,10 @@
 ---
 title: "处理工具授权与重新授权"
 description: "工具授权解决“这个账户是否有可用凭据来调用该服务”。 单次审批解决“是否允许现在执行这一项具体操作”。"
+sidebarTitle: "Tool 授权与重新授权"
 ---
 
-工具授权解决“这个账户是否有可用凭据来调用该服务”。单次审批解决“是否允许现在执行这一项具体操作”。两者可能先后发生，不能把授权成功当作批准所有写操作。
+两者可能先后发生，不能把授权成功当作批准所有写操作。
 
 先[配置并绑定工具](/zh-CN/build/tools)。需要在后续任务中才授权的工具应按实际需求声明为 optional；缺少必需授权可能在 Session 初始化阶段就被拒绝。
 
@@ -87,9 +88,5 @@ const {calls} = await client.toolCalls(originalRunId);
 继续观察，不预期调用后立即进入终态。托管 OAuth 连接器应使用对应授权流程，不能用这些手动凭据片段替代，参见[应用账户](/zh-CN/integrations/apps)。全程保留原 Run 和 call ID；验证显示账户改变，或者调用已经是 `unknown` 时，先调查绑定或外部结果再继续。
 
 ## 已记录的成功与拒绝案例
-
-[11 月 16 日云旅程](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-16-current-dual-sdk-journey.md)记录 Instabox/Pi/SiliconFlow 上双 SDK 的运行时报告授权、随后审批和恰好一次 fixture 报告写入。报告服务是受控测试设施，不是真实 SaaS 账户。[授权拒绝记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-tool-authorization-denial.md)另行记录 E2B/OpenCode/MiniMax 任务中的 Console 拒绝：原 Run 完成并说明拒绝原因，报告连接保持 draft，没有创建审批，报告写入为零。
-
-这些都是带日期的验收记录。[拒绝回归测试](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/authorization-denial.test.ts)还通过真实双 SDK 传输对本地服务检查重复拒绝、hash、租户、取消保护和凭据不变。阅读测试源码不是新一次执行，这些记录也不证明所有账户的过期或刷新流程。
 
 依据：[连接管理](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/connections/connections.ts)、[Tool broker](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/broker.ts)、[应用授权](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md)。下一步：[审批](/zh-CN/build/approvals)、[凭据轮换](/zh-CN/operate/credentials)、[事件和状态](/zh-CN/reference/events-and-states)。

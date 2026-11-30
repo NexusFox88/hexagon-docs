@@ -3,7 +3,7 @@ title: "限制与可配置边界"
 description: "本页按当前源码列出接口和执行边界，不是 Provider 账户配额表。 MiB = 1048576 字节，KiB = 1024 字节。"
 ---
 
-本页按当前源码列出接口和执行边界，不是 Provider 账户配额表。MiB = 1048576 字节，KiB = 1024 字节。JS code units 指 JavaScript 字符串长度，不能等同 UTF-8 字节；中文和 emoji 尤其需要同时检查字节限制。数值是当前实现快照，升级后核对源码。
+JS code units 指 JavaScript 字符串长度，不能等同 UTF-8 字节；中文和 emoji 尤其需要同时检查字节限制。数值是当前实现快照，升级后核对源码。
 
 ## 请求与执行
 
@@ -63,7 +63,6 @@ description: "本页按当前源码列出接口和执行边界，不是 Provider
 
 主要来源：[modules/sandboxes/previews.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts).
 
-
 ## 交叉检查来源
 
 上表还依据 [Run 输入与事件](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)、[初始化](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts)、[环境变量](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/environment.ts)、[产物](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts)、[OCI 注册](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/images.ts)、[镜像解析](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/registry.ts)和[源码包](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts)。多数 schema 数值没有独立管理配置可调整；不要把 Session 可配置期限与部署层可随意扩容的上限混淆。
@@ -110,7 +109,7 @@ schema 拒绝与领域错误分别检查；例如输入和背景合计超限返�
 
 缩小输入、分批上传、只导出必要文件，或选择能力合适的组合。不能通过分批上传绕过单文件边界，也不能把用户要求的 allowlist 改成 unrestricted 来“通过”。网络错误或 Provider 配额拒绝与 Hexagon 输入超限分开处理；创建请求结果未知时先对账原操作，不能换 key 反复创建。
 
-本页数值经过源码核对；局部编码和 schema 求值结果见[限制参考核对记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-limits-reference-review.json)。这些检查不代表完整边界覆盖或实云压力测试。没有明确列出的账户总容量、整体吞吐量或价格不代表无限，也不构成服务级别承诺。
+Provider 的账户配额和价格独立于这些 API 限制。增加并发或存储用量前，请确认账户套餐和可用额度。
 
 下一步：[项目上下文](/zh-CN/build/project-context)、[产物](/zh-CN/build/artifacts)、[故障排查](/zh-CN/operate/troubleshooting)。
 

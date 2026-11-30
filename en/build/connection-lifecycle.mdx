@@ -1,9 +1,10 @@
 ---
 title: "Change connections and manage existing Sessions"
 description: "A connection holds a Provider, model, or Tool account configuration."
+sidebarTitle: "Change connection configuration"
 ---
 
-A connection holds a Provider, model, or Tool account configuration. Updating, disabling, closing dependent Sessions, and deleting a connection have different effects.
+Updating, disabling, closing dependent Sessions, and deleting a connection have different effects.
 
 Use a management identity; ordinary execution Tokens cannot update or delete connections. Record the connection ID, affected Sessions, and execution evidence before changing it.
 
@@ -70,8 +71,6 @@ Sources: [connection implementation](https://github.com/NexusFox88/hexagon-docs/
 
 ## Compare the procedure with a recorded lifecycle
 
-The [November 15 API lifecycle record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-connection-lifecycle.md) follows an actual E2B/OpenCode/MiniMax task through configuration changes, invalid credential validation, restoration, explicit enablement, disablement, rejected new work, cleanup while disabled and dependency-aware deletion. A separate connection using the same upstream credential remained valid, distinguishing connection deletion from account/key revocation. The [Console record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-connection-lifecycle-gui.md) covers the corresponding interactive edits and validation states.
-
-Use this as an acceptance pattern, not permission to rotate a shared production credential for a tutorial. Work on a dedicated connection and preserve its original intended configuration privately. If cleanup fails under a changed account, retain the old resource identity and investigate account access; deleting local records does not delete the remote resource. These dated E2B records do not establish all provider/account behavior or a fresh execution of the snippets above.
+Try the lifecycle on a dedicated connection before rotating a shared production credential. If cleanup fails after changing accounts, use the original resource ID to check access in the old account; keep the connection record until cleanup is resolved.
 
 Next: [credential rotation](/en/operate/credentials), [resource reconciliation](/en/operate/reconciliation), [initialization snapshots](/en/concepts/initialization).

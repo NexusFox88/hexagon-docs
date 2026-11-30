@@ -3,8 +3,6 @@ title: "网络方向与部署"
 description: "网络方向与部署：当前直接凭据交付版本的职责、配置和安全限制。"
 ---
 
-[版本范围](/zh-CN/start/version)：公开源码 `30900821d88597e9f2da01511a083adc259b573b`，direct-v1。
-
 ## 请求方向与职责
 
 应用后端与 Console 访问已鉴权的控制平面 API。控制平面持有 Session/Run 状态、事件和云资源操作，并主动访问 Sandbox Runtime。Runtime 管理 Harness，Harness 直接调用配置的模型和普通 Sandbox 内 Tool。不需要 Sandbox 回调控制平面的凭据请求、8789 凭据监听器或 Cloudflared。

@@ -1,117 +1,45 @@
 ---
-title: "Verified execution combinations"
-description: "Evaluate Sandbox, Harness version/image digest, model endpoint/protocol, SDK, scenario, and date together."
+title: "Tested combinations"
+description: "Choose a starting configuration and see which tasks it has been used for."
 ---
 
-## Start here: one current evaluation configuration
+## Recommended first setup
 
-| Decision | Starting point |
+Start with **E2B + built-in Pi 1.5.2 + MiniMax-M3 over Chat Completions + Exa**. This is the configuration used by the current [setup guide](/en/start/setup).
+
+| Component | What you need |
 | --- | --- |
-| Product / SDK source | `30900821d88597e9f2da01511a083adc259b573b`; Python and TypeScript `0.1.0` from that checkout |
-| Sandbox / Harness | E2B, account-owned template / built-in Pi `1.5.2` |
-| Model / Tool | MiniMax-M3, OpenAI Chat Completions-compatible endpoint / Sandbox-local Exa |
-| Credential policy | Explicit `sandbox` model delivery and separate Tool guest consent; guest can read keys |
-| Prerequisites | E2B, MiniMax and Exa accounts, quota and outbound access; provider-documented endpoint and available template |
-| Recorded scope | Fresh distribution, GUI setup, both SDKs, real control-plane absence, Exa calls, exported files, same-Session file/conversation recovery, pause/wake and cleanup |
-| Reproduce | [Pinned installation](/en/start/install), [UI configuration](/en/start/ui-quickstart), [generated SDK program](/en/start/first-session) |
-| Limits | Maintainer working-tree evidence, not a fresh rerun of this 30900821d88597e9f2da01511a083adc259b573b; not all templates, accounts, protocols, OSes or business-user login |
+| Sandbox | An E2B account with an available template and quota |
+| Agent engine | Built-in Pi 1.5.2 |
+| Model | Access to MiniMax-M3 through a Chat Completions-compatible endpoint |
+| Search | An Exa account and API key |
+| Credential delivery | Explicit permission to place model and Exa keys inside the Sandbox; guest code can read them |
 
-Read the [November 30 acceptance](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md) and [version boundary](/en/start/version). The [expanded matrix](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/expanded-autonomous-results.json) records 135 passed, 2 failed, 9 unverified and 272 unsupported **SDK/protocol cells**, not 135 independent providers or universal combinations. Failed/unknown cleanup and historical deferred resources remain visible in the [matrix report](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-29-expanded-autonomous-matrix.md).
+The November 30 development build was exercised with both installed SDKs, Exa calls, exported files, continuation after control-plane interruption, idle wake and cleanup. The [version page](/en/start/version) identifies the available source and the build used for those checks.
 
-## Historical evidence below
+Follow [Deploy Hexagon](/en/start/install), then [Run your first task](/en/start/ui-quickstart). For application integration, continue with [your first SDK Session](/en/start/first-session).
 
-The November 18–20 reports below describe the earlier proxy architecture and their own programs. They remain useful history; none certifies current credential delivery or current onboarding. “Fresh” in a historical heading means fresh on that record's date.
+## When you need another configuration
 
-Evaluate Sandbox, Harness version/image digest, model endpoint/protocol, SDK, scenario, and date together. Catalog capabilities do not establish acceptance for every intersection. This page maps repository evidence; it is not live service status or account health.
-
-## Choose the behavior you need
-
-| Question | Primary evidence | Does not establish |
+| Requirement | Where to choose | Check in your trial |
 | --- | --- | --- |
-| Does a real task execute? | [MiniMax task matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-minimax-matrix.md) and JSON | Every model, later image, or account works |
-| Did an earlier full Web journey pass? | Individual records in the [execution index](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md) | An older index statement is current status |
-| Does idle continuation work? | [Harness serverless matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json) and [notes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-ui.md) | Single-turn success proves recovery |
-| Is there newer E2B public OCI evidence? | [E2B OCI increment](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-e2b-oci-preparation.md) | Every Harness or SDK/protocol cross-product passed |
-| Which exact image? | [Pinned combination records](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/verification.ts) | A mutable tag still identifies the same content |
-| How was MCP verified? | [MCP acceptance](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-mcp-lark-responses.md) | Deterministic SSE equals public-service live SSE |
-| What is the acceptance contract? | [User journey ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/acceptance.md) and implementation | Existing tests replace missing user requirements |
+| An existing model service | [Model protocols](/en/integrations/model-protocols) | The exact endpoint/model and the Harness's Tool calling |
+| A specific coding CLI | [Harnesses](/en/integrations/harnesses) | Distribution, version, startup and conversation continuation |
+| Your own OCI image | [OCI registration](/en/integrations/harnesses/oci) | Image pull, command, supported Sandbox and resource cleanup |
+| Private Web preview | [Sandbox capabilities](/en/integrations/sandboxes) | App startup, authorized browser access and revocation |
+| Idle Sessions | [Sleep and wake](/en/build/idle-and-wake) | File and conversation recovery for the selected Harness |
+| External writes | [Approvals](/en/build/approvals) | Account permission, approval and the actual external result |
 
-## Fresh documentation journeys: 2026-11-20
+A template, endpoint or account change can affect behavior. Run the small task your application needs before directing user traffic to a new configuration.
 
-The tutorial programs now have independent Python and TypeScript evidence for **Vercel + built-in Pi 1.5.2 + the configured Messages endpoint using deepseek-ai/DeepSeek-V4-Flash**. These records include source-file hashes; compare them before assuming a later edited program has the same verification. Endpoint/account details and resource identities remain in private local evidence, so the model name alone is not a reproducible credential or universal endpoint guarantee.
+## Earlier configurations
 
-| Tutorial | Executed scope | Confirmed teardown | Not covered |
-| --- | --- | --- | --- |
-| [First Session](/en/start/first-session) — [evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-first-session-docs-cloud.json) | Two independent SDK journeys, one completed Run each; expected artifact text, size and hash | Both Sessions closed, deletion operations completed, retained bytes equal | Tools, approvals, multi-turn and preview |
-| [Project task](/en/start/project-task) — [evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-project-docs-cloud.json) | Two independent SDK journeys, two completed Runs each; unchanged tests with actual execution receipts, six exports per Run, five filtering and two Reset browser cases per SDK | Both Sessions closed, deletion operations completed, old previews denied, all downloaded bytes retained | External Tool authorization/approval, natural grant expiry, other Providers/protocols |
+The following reports cover the older proxy-based architecture. Use them when maintaining an older deployment; use the current setup above for a new trial.
 
-Together these are four tutorial journeys and six Runs for this one configured combination, not four or six distinct compatibility combinations. They are separate from the historical MiniMax and idle-recovery matrices below. Their successful deletion records do not settle earlier unrelated unknown resources.
+| Configuration | Tasks covered | Details |
+| --- | --- | --- |
+| Vercel / built-in Pi / Messages-compatible DeepSeek-V4-Flash | Two-turn Web project, browser preview, exported files and post-close downloads through both SDKs | [Project report](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-project-docs-cloud.json) |
+| E2B / OCI OpenCode | Python with Chat Completions and TypeScript with Messages; file/conversation recovery and template cleanup | [OCI report](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-e2b-oci-preparation.md) |
+| E2B / deterministic network probe | Allowed and blocked HTTPS destinations through the TypeScript API | [Network report](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-network-api-journey.md) |
 
-## Evidence snapshots
-
-Counts below were derived from JSON rows.status during this documentation update. They describe each file's recorded timestamp. The first counts combinations; the second counts SDK rows. Do not add them into a total of passed combinations. Regenerate the table if the source files change.
-
-| Source | checked_at | rows.status | Count |
-| --- | --- | --- | ---: |
-| [2026-11-18-minimax-matrix.json](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-minimax-matrix.json) | 2026-11-18T14:54:52.956Z | `passed` | 84 |
-| [2026-11-18-minimax-matrix.json](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-minimax-matrix.json) | 2026-11-18T14:54:52.956Z | `unsupported_model_protocol` | 132 |
-| [2026-11-18-minimax-matrix.json](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-minimax-matrix.json) | 2026-11-18T14:54:52.956Z | `unsupported_oci_provider` | 81 |
-| [2026-11-18-minimax-matrix.json](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-minimax-matrix.json) | 2026-11-18T14:54:52.956Z | `unverified_build_required` | 66 |
-| [2026-11-19-harness-serverless-matrix.json](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json) | 2026-11-19T04:01:50.759Z | `passed` | 38 |
-| [2026-11-19-harness-serverless-matrix.json](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json) | 2026-11-19T04:01:50.759Z | `unsupported_oci_provider` | 72 |
-
-## Read an individual record
-
-1. **Identity:** inspect builtin version or full OCI digest/protocol/command. Built-in and OCI OpenCode are distinct distributions.
-2. **Model:** check actual endpoint, model ID, and Messages/Chat Completions/Responses. A shared vendor does not imply equivalent protocols.
-3. **Client:** inspect independent Python/TypeScript results, installed versions, and scenarios. A Python Harness does not prove Python SDK acceptance.
-4. **Branches:** check task, upload, Tools, approval, replay, artifacts, continuation, and recovery separately. Limited contracts such as Aider must not receive credit for untested Tools/artifacts.
-5. **Cleanup:** separate successful Session teardown, earlier failed-attempt resources, and account-wide resource audits.
-
-The task matrix retains attempts. A final passed row can still include earlier failures or unknown creations. Do not erase history or infer no global orphan resources from passing rows. Keep exact resource IDs in private evidence for reconciliation; public documentation links sanitized summaries.
-
-## Status and evidence types
-
-| Category | Meaning/action |
-| --- | --- |
-| Passed | Only the recorded versions, conditions, SDKs, and scenarios |
-| Supported but unverified | Implementation/declaration exists; target live scope is missing |
-| Failed | An attempt did not meet assertions; preserve cause and cleanup state |
-| Blocked / unknown | Credentials, quota, network, or remote outcome unresolved; not a pass |
-| Conditional pass | Successful only under explicit conditions; retain them |
-| Unsupported | The then-current contract excluded the combination; not a failed execution, and newer implementation needs newer evidence |
-
-Contract/simulation tests prove deterministic logic; live tasks record remote behavior for that run. Registry implemented/live_resource tags do not substitute for exact end-to-end records. Documentation structure checks do not verify examples or cloud behavior.
-
-## A concrete temporal change
-
-The old MiniMax matrix's unsupported E2B OCI rows describe that snapshot. Later E2B Session-owned Template preparation gained scoped OpenCode evidence: Python/Chat and TypeScript/Messages, file byte hashes, and native Session ID checks. That does not cover Responses or every SDK/protocol intersection.
-
-The increment retains exact-output failures alongside later passes with clarified prompts; earlier failures are not retroactively passed. Its resource audit covers that increment, excluding separately retained historical operations. Apply the same discipline to other provider versions and recovery changes.
-
-## Establish deployment-specific evidence
-
-Use the [compatibility runner guide](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/compatibility-runner.md) and [acceptance journey](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/acceptance.md), pinning combinations and independently running both SDKs. These commands allocate resources and consume model usage; do not run them implicitly as ordinary documentation checks.
-
-Record date, control-plane revision, SDK versions, provider/template, Harness version/digest, model endpoint/protocol, actual command, result, failure branches, and cleanup. Passed means observed; unexecuted work is planned; uncertainty stays unknown. Never log credentials. Retain resource IDs in private local evidence and [reconcile](/en/operate/reconciliation) uncertain creation/writes.
-
-This page indexes the fresh tutorial evidence and historical matrices above; it is not a separate cloud execution. Next: [choose a combination](/en/integrations/choose), [Sandbox capabilities](/en/integrations/sandboxes), [model protocols](/en/integrations/model-protocols).
-
-## Recompute the snapshot counts
-
-Run from the repository root. This reads only sanitized local evidence and makes no provider/model requests. It reproduces the status counts above; it does not rerun acceptance or merge the two matrices into a common denominator.
-
-```sh
-python3 - <<'PYCOUNTS'
-import json
-from collections import Counter
-from pathlib import Path
-for name in ('2026-11-18-minimax-matrix.json',
-             '2026-11-19-harness-serverless-matrix.json'):
-    data = json.loads((Path('testing/evidence') / name).read_text())
-    print(name, data['checked_at'])
-    print(dict(Counter(row['status'] for row in data['rows'])))
-PYCOUNTS
-```
-
-For new or changed combinations, follow [tests and evidence](/en/contribute/testing) and the relevant [Sandbox](/en/integrations/sandboxes), [Harness](/en/integrations/harnesses) or [model](/en/integrations/models) guide.
+For detailed troubleshooting or adapter development, consult the [current test matrix](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/expanded-autonomous-results.json) and [matrix report](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-29-expanded-autonomous-matrix.md). Each result identifies its SDK, protocol and scenario, including failed and untested cases. Contributor test procedures live in [Testing](/en/contribute/testing).

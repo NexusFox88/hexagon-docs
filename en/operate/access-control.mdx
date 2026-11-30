@@ -1,9 +1,10 @@
 ---
 title: "Manage identity, permissions, and application Tokens"
 description: "Use application Tokens for configured execution and owner identities for administration."
+sidebarTitle: "Identity and permissions"
 ---
 
-Use application Tokens for configured execution and owner identities for administration. These identities belong to control-plane tenants; they are not automatically product users or team roles.
+These identities belong to control-plane tenants; they are not automatically product users or team roles.
 
 Local Console/SDK access uses protected discovery. Remote clients use explicit URLs and Tokens. Do not distribute discovery files or owner Tokens to browsers.
 
@@ -26,7 +27,7 @@ These examples describe the application-role route gate. Passing that gate still
 | `POST /v1/approvals/<id>/decision` | Denied | Observation is not decision authority |
 | `POST /v1/tokens` | Denied | Cannot mint additional application credentials |
 
-For an isolated acceptance check, issue a disposable application Token, use it for authenticated health and a permitted task, then verify that Token creation and approval decisions return 403. Revoke it and repeat an authenticated request; it must fail. Use a second test tenant to check foreign resource lookup/binding, separately from two application users sharing one tenant. Do not use an owner Token for those negative checks. This is a procedure, not a claim that those database-backed cases ran in this documentation update.
+For an isolated acceptance check, issue a disposable application Token, use it for authenticated health and a permitted task, then verify that Token creation and approval decisions return 403. Revoke it and repeat an authenticated request; it must fail. Use a second test tenant to check foreign resource lookup/binding, separately from two application users sharing one tenant. Do not use an owner Token for those negative checks.
 
 ## Issue a Token
 

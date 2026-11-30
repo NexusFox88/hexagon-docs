@@ -3,7 +3,7 @@ title: "Connect Modal"
 description: "Choose Modal for cloud Sandboxes, OCI images, domain egress restrictions, or filesystem snapshot recovery."
 ---
 
-Choose Modal for cloud Sandboxes, OCI images, domain egress restrictions, or filesystem snapshot recovery. Applications retain the same Session / Run API; the control plane manages image preparation, allocation, and restoration.
+Applications retain the same Session / Run API; the control plane manages image preparation, allocation, and restoration.
 
 ## Account and configuration
 
@@ -98,15 +98,11 @@ Close terminates current Session compute and handles its tracked snapshots. Shar
 | Resource ID changes | Determine whether this is normal restoration of the same Session |
 | Close/restore remains unknown | Retain original operation, snapshot, and resource IDs; reconcile |
 
-This page was reviewed against the connector, registration evidence, and snapshot cleanup. No cloud task was rerun. Later success does not erase failed historical attempts. Consult the [Harness serverless matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json) for exact recovery scope.
-
 Sources: [Modal connector](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/modal.ts), [checkpoint operations](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/checkpoints.ts), [cleanup lifecycle](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts). Next: [OCI Harness](/en/integrations/harnesses/oci), [reconciliation](/en/operate/reconciliation).
 
 ## Inspect one snapshot restoration
 
 Record Session S, first Sandbox A and its checkpoint operation before waiting for idle. After snapshot/recreate, query S again for current Sandbox B rather than continuing to address A. The second Run remains attached to S; verify the file bytes and native conversation identity independently. Keep the snapshot ID until its cleanup is confirmed, even after B executes successfully.
-
-For an application using SQLite-backed Harness history, file existence alone is particularly weak evidence. The [November 19 serverless record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-ui.md) documents Modal/OpenClaw's initial file-identity failure after filesystem restore and the bounded copy-up repair. Both initial failures remain failures; subsequent continuation checks do not imply arbitrary databases or running processes are preserved. Use the matrix's exact Harness/SDK row and the recorded file/native-session checks.
 
 This snapshot path does not promise to preserve the UID of every image, a running HTTP process, a live socket or arbitrary memory. Inspect actual execution identity for your digest; reestablish services only after confirming the restored workspace and original invocation state. Do not blindly start another Harness to compensate for ambiguous recovery.
 

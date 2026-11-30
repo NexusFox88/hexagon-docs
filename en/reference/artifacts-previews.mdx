@@ -1,9 +1,10 @@
 ---
 title: "Artifacts and private previews HTTP contract"
 description: "Artifacts are exported bytes retained by the control plane; private previews grant temporary access to a live HTTP port in a Session."
+sidebarTitle: "Artifacts and previews"
 ---
 
-Artifacts are exported bytes retained by the control plane; private previews grant temporary access to a live HTTP port in a Session. Use artifacts for results that must survive Session closure. Use previews to inspect the running application. Neither API publishes a production website.
+Use artifacts for results that must survive Session closure. Use previews to inspect the running application. Neither API publishes a production website.
 
 All four management operations below allow owner and application tokens, subject to tenant ownership. Set `HEXAGON_API_URL` to the control-plane origin without `/v1`, and provide the indicated resource IDs and trusted backend token. Preview routes are registered only when the preview service is configured.
 
@@ -65,8 +66,6 @@ Closure preserves exported bytes and Run records independently of the Sandbox. A
 
 The configured control plane’s response hook emits `Cache-Control: no-store` for these management responses. Do not infer the wire value solely from the download handler’s local header assignment. Current HTTP checks also observe a full 200 response for `If-None-Match`; there is no supported ETag-based conditional-download workflow here. Redownload into a fresh destination and validate the complete bytes.
 
-The [artifact HTTP review](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-artifact-http-contract-review.json) records 19 passing checks using real loopback HTTP and PostgreSQL in an isolated migrated schema: binary bytes and headers, empty and legacy content, owner/application access, tenant isolation, invalid IDs, Range/conditional behavior and retained downloads after a controlled Session state change. The schema was removed. These checks do not exercise worker capture, cloud deletion or the preview browser surface. Separate [artifact retention examples](/en/build/artifacts) cover the documented cloud journey.
-
 ## Create a private preview grant
 
 `POST /v1/sessions/{session_id}/previews` accepts a strict JSON object and returns **201**. The Session ID must be a UUID.
@@ -104,8 +103,6 @@ Save the returned grant ID and expiry with the authorized application user and S
 
 A successful creation does not promise access for the entire TTL: Session availability, allocation expiry and explicit revocation are checked independently. Likewise, a successful revocation prevents subsequent authorized use; it cannot remove content already received by a browser.
 
-The [preview management HTTP review](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-preview-management-http-review.json) records 29 checks using real loopback HTTP and PostgreSQL fixtures. It covers default/boundary TTLs, input validation, owner/application access, tenant isolation, unavailable Session states, controlled allocation expiry, repeated creation with the same key, and repeated empty-body revocation. It also verifies that management calls do not invoke the Provider target or close the Session. Browser ticket exchange, cookie behavior and live preview traffic require separate verification; this record does not establish them.
-
 ## Browser access is a separate HTTP surface
 
 Open `url` in the authorized browser; do not send a management owner token to the preview origin. The initial GET ticket is checked and exchanged for a host-only `hexagon_preview` HttpOnly, SameSite=Lax cookie; HTTPS adds Secure. The response redirects to the same path/query with the ticket removed. Cookie lifetime is bounded by grant expiry. Ticket-bearing non-GET requests are rejected.
@@ -135,4 +132,4 @@ curl --fail-with-body --silent --show-error --request DELETE \
 
 The ID must be a UUID. Unknown/foreign grant returns `404 preview_not_found`. Repeating revocation of an existing grant also succeeds; the row is marked revoked rather than removed. Revocation does not stop the application's server or close the Session. Refresh the browser to verify that new requests are denied; already delivered content cannot be recalled.
 
-Sources: [artifact storage and integrity](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts), [grant lifecycle](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts), [preview proxy](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/preview-server.ts), [HTTP routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts). Next: [artifact workflow](/en/build/artifacts), [preview troubleshooting](/en/build/private-preview), [HTTP overview](/en/reference/http). This reference is source-reviewed; these requests have not been executed as a fresh cloud/browser acceptance run.
+Sources: [artifact storage and integrity](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts), [grant lifecycle](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts), [preview proxy](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/preview-server.ts), [HTTP routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts). Next: [artifact workflow](/en/build/artifacts), [preview troubleshooting](/en/build/private-preview), [HTTP overview](/en/reference/http).

@@ -1,9 +1,10 @@
 ---
 title: "Retrieve, retain, and deliver artifacts"
 description: "An Artifact is an exported Run file snapshot stored by the control plane."
+sidebarTitle: "Deliver artifacts"
 ---
 
-An Artifact is an exported Run file snapshot stored by the control plane. It remains downloadable after the Session's cloud resources are closed.
+It remains downloadable after the Session's cloud resources are closed.
 
 Continue from the [first Session guide](/en/start/first-session) with an authorized Run ID and initialized client.
 
@@ -74,9 +75,9 @@ Metadata includes name, size, SHA-256, Session ID, Run ID, and creation time. Do
 
 ## Decide whether a deliverable is complete
 
-A matching hash proves that downloaded bytes match the exported snapshot; it does not prove that code is correct, a report is accurate or the Agent ran the requested tests. Define required artifact names and task-specific checks before execution. An empty list satisfies none of those requirements even if the Run is completed. Keep the final assistant answer, Run outcome and artifact validation as separate records.
+Before offering a download, check that the required files are present and usable. For a report task, expect `report.md`, open it, and check that it covers the requested topic. For a coding task, run the project's tests and inspect the changed files. Use SHA-256 to detect damaged downloads; apply your application's own checks to decide whether to show the result as ready.
 
-The worker attempts capture for non-interrupted terminal invocations, including failed or cancelled execution. Such files may be useful partial results, not approved deliverables. An interrupted Runtime skips that capture path; do not assume its unexported workspace is available as artifacts. An export failure can also make an otherwise successful Harness task fail. Inspect the Run error and timeline before deciding to repeat any work.
+The worker attempts capture for non-interrupted terminal invocations, including failed or cancelled execution. Show these as partial results alongside the task error. An interrupted Runtime skips that capture path; do not assume its unexported workspace is available as artifacts. An export failure can also make an otherwise successful Harness task fail. Inspect the Run error and timeline before deciding to repeat any work.
 
 For delivery through your application, authenticate the requester, resolve the Artifact ID through that user's business task, fetch bytes on the backend, verify integrity, and return a download. Use a controlled filename and `Content-Disposition: attachment`; do not render generated HTML on the application's trusted origin. A private preview is the separate mechanism for running generated pages.
 
@@ -84,9 +85,9 @@ For delivery through your application, authenticate the requester, resolve the A
 
 Current exports allow 64 files, 4 MiB per file, and 8 MiB per Run. Symbolic links and nonregular files are rejected. See the [artifact implementation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts) and Runtime export logic.
 
-Bytes reside in PostgreSQL. Session closure does not delete them, and subsequent Runs do not overwrite earlier snapshots. This is not an unlimited-capacity or permanent archival guarantee; backups, storage capacity, and deployment retention remain operational responsibilities.
+Bytes reside in PostgreSQL. Session closure does not delete them, and subsequent Runs do not overwrite earlier snapshots. Manage database backups, available storage and retention as part of your deployment.
 
-## Diagnose and verify
+## Missing files or failed downloads
 
 For an empty list, check terminal state, output directory, actual Harness execution, and export errors. Do not resubmit merely to inspect files. Cross-tenant artifact reads must fail; your application must also check business ownership.
 
@@ -96,7 +97,7 @@ Verify metadata, size, digest, task-specific content, and a second download of t
 
 In a dedicated Session, submit a task to write `message.txt` containing exactly `Hello from Hexagon` plus a newline, and `status.json` containing exactly `{"ok":true}` plus a newline, both in the supplied Run artifact directory. Save the submission intent and Run ID as in [backend integration](/en/build/backend-integration). Wait for a terminal Run and require `completed` for this success exercise; inspect errors before proceeding otherwise.
 
-Use the download loop above and additionally compare required names and expected bytes. Do not require the list to contain only these files if the task legitimately exports additional deliverables. Keep the two Artifact IDs and hashes, explicitly close the Session, confirm resource cleanup, then download those same IDs again. The bytes must equal the pre-close downloads. A successful download is evidence of retention, not evidence that resource deletion finished.
+Use the download loop above and additionally compare required names and expected bytes. Do not require the list to contain only these files if the task legitimately exports additional deliverables. Keep the two Artifact IDs and hashes, explicitly close the Session, confirm resource cleanup, then download those same IDs again. The bytes must equal the pre-close downloads. Check resource deletion separately in Console.
 
 Run the complete [Python program](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/artifact-retention.py) or [TypeScript program](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/artifact-retention.ts) from the repository root. Use the SDK installation and enabled connection IDs from the [first Session guide](/en/start/first-session). These programs create independent cloud Sessions and incur Provider/model usage:
 
@@ -112,8 +113,6 @@ npm --prefix sdk/typescript run build
 Each program requires the two exact filenames and exact bytes, verifies every exported file's size/hash, waits for `completed`, explicitly closes the Session, and downloads every same Artifact ID again. Additional exports are permitted and also checked. Local files use generated names; original metadata and IDs remain in the private journal. This example's journal is its download record; the earlier reusable snippet instead writes a separate `manifest.json`.
 
 Python records `.local/docs-artifacts-python/`; TypeScript records `.local/docs-artifacts-typescript/`. Success ends at journal phase `closed_and_retention_checked`. A ten-minute observation timeout does not cancel execution. On any error, keep the journal, inspect the recorded Session/Run and resource operations, and follow the first Session recovery table. The program refuses to overwrite an existing journal; do not delete it to retry. After verified cleanup, archive the directory before another independent experiment.
-
-Both programs passed independent real-cloud execution on 2026-11-20 using Vercel, built-in Pi 1.5.2 and the configured Messages endpoint with `deepseek-ai/DeepSeek-V4-Flash`. The [two-file execution record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-artifact-retention-docs-cloud.json) confirms exact bytes and hashes for both files, completed Runs, closed Sessions, completed resource-deletion records, and identical downloads after closure. This does not certify another combination, infinite retention or a fresh over-limit cloud test. The runnable [project tutorial](/en/start/project-task) provides a broader implemented example: its [dated dual-SDK record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-project-docs-cloud.json) verifies six required exports per Run, including code and fixed-test results, with retained byte equality after closure on the documented Vercel/Pi/Messages combination.
 
 ## Interpret export failures
 

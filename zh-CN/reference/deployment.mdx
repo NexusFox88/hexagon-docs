@@ -1,6 +1,7 @@
 ---
 title: "本地部署配置 HTTP 契约"
 description: "四个接口管理当前本地控制平面工作区，只有部署配置服务存在时才注册，要求 owner 身份并额外要求租户为 local-workspace。"
+sidebarTitle: "部署 API（旧版）"
 ---
 
 > 迁移提示：本页仍保留旧参考资料。凭据监听器、反向入口和 Session access-grant API 属于 external-v1，已从当前固定版本移除。direct-v1 请使用[当前网络要求](/zh-CN/operate/networking)与[版本范围](/zh-CN/start/version)，不要执行旧隧道或授权接口步骤。
@@ -68,7 +69,7 @@ curl --fail-with-body --silent --show-error --request POST \
 
 Retry 和 stop 都会在数据库存在**任何非终态 Run** 时返回 `409 active_run`，检查不限于当前租户。停止入口可能影响后续任务凭据交付，恢复工作前确认就绪。两项操作均没有请求幂等键，也不改变已保存配置版本。
 
-严格更新请求不合法返回 `400 invalid_request`。来源：[配置与环境组合](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/settings.ts)、[路由条件](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)、[入口生命周期](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/ingress.ts)。示例假定 HEXAGON_API_URL 不带 `/v1` 并使用本地 owner Token。本轮没有修改配置、进程或隧道。
+严格更新请求不合法返回 `400 invalid_request`。来源：[配置与环境组合](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/settings.ts)、[路由条件](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)、[入口生命周期](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/ingress.ts)。示例假定 HEXAGON_API_URL 不带 `/v1` 并使用本地 owner Token。
 
 ## SDK 示例：先保存意图，再修改设置
 
@@ -77,21 +78,17 @@ Retry 和 stop 都会在数据库存在**任何非终态 Run** 时返回 `409 ac
 ```python
 from copy import deepcopy
 
-
 def prepare_external_ingress(client, https_origin):
     current = client.deployment()
     config = deepcopy(current['config'])
     config['ingress'] = {'mode': 'external', 'url': https_origin}
     return {'config': config, 'expected_revision': current['revision']}
 
-
 def apply_deployment_intent(client, intent):
     return client.update_deployment(intent['config'], intent['expected_revision'])
 
-
 def retry_temporary_ingress(client):
     return client.retry_ingress()
-
 
 def stop_current_ingress(client):
     return client.request('POST', '/deployment/ingress/stop')
@@ -119,7 +116,6 @@ async function stopCurrentIngress(client: Hexagon) {
   return await client.request('POST', '/deployment/ingress/stop');
 }
 ```
-
 
 准备函数读取当前 revision，复制整个 config，保留已保存的 outbound_proxy 和 no_proxy，只替换 ingress；这一步不写文件。先审阅并私下持久化意图，再单独提交。不要把 deployment GET 的整个响应当作 `config`：status、environment_overrides、revision 等属于响应元数据，不是配置字段。更新时由服务端校验 origin 和完整配置，辅助函数本身不证明配置正确。
 

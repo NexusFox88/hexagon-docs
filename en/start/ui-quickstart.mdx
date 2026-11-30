@@ -109,13 +109,3 @@ Closing a browser tab, cancelling a Run or stopping the control plane does not c
 | Closing stays pending | Inspect the original resource operation and provider state; do not discard IDs |
 
 Next: [submit a task with Python or TypeScript](/en/start/first-session), or [connect this lifecycle to your application](/en/start/embed). Read [Session, Run and results](/en/start/what-happened) only if you want to understand the records you just saw.
-
-## Current recommendation evidence
-
-The recommended Chat Completions configuration follows the [November 30 onboarding and recovery record](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md). It used MiniMax-M3, both installed SDKs and real Exa execution. That record and the older UI observation below ran different prompts and configurations; the exact MCP prompt above is a proposed reproduction, not a claim it was rerun against the recommended configuration. Use the provider-documented endpoint and a template available to your account.
-
-## Historical UI observation
-
-On 2026-11-22, the UI flow completed two real Runs using an existing E2B 2 GiB custom-template connection, Pi 1.5.2, `MiniMax-M3` at `https://api.minimaxi.com/anthropic`, and a Sandbox-local Exa connection. This is a tested example, not a promise that every account has access to that model or that the default E2B template has the same capacity. Supply your own available template and model.
-
-The first Run completed a search and exported a 1,112-byte file; the second preserved it and added a Next step section, exporting 1,580 bytes without another search. The Session was closed through Console and its deletion operation completed; both exported files remained readable. New-connection editor fields were inspected, but the run reused existing verified connections rather than re-entering credentials. The browser download event timed out in automation; artifact bytes were verified through the authenticated artifact API. This does not certify a fresh-account onboarding or every browser download path.

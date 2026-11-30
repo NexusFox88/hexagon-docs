@@ -3,7 +3,7 @@ title: "添加 Harness 适配器"
 description: "Harness 适配器把 Agent 实现接入 Hexagon 已有的 Runtime、模型访问与 Tool broker，负责启动配置、结果解释和连续对话状态转换。"
 ---
 
-Harness 适配器把 Agent 实现接入 Hexagon 已有的 Runtime、模型访问与 Tool broker，负责启动配置、结果解释和连续对话状态转换。Runtime 管理进程；控制平面负责 Session、Run、持久化事件、凭据、审批和云资源清理。不要另起控制平面服务，也不要把 Harness 执行放进 API 进程。
+Runtime 管理进程；控制平面负责 Session、Run、持久化事件、凭据、审批和云资源清理。不要另起控制平面服务，也不要把 Harness 执行放进 API 进程。
 
 先阅读[接入契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/harness-integration-contract.md)与[架构](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/architecture.md)。本文是实际实现的扩展流程；注册成功不代表兼容性验证完成。
 
@@ -124,4 +124,3 @@ npx vitest run modules/harnesses/runtime-adapter.test.ts modules/harnesses/manag
 6. 关闭 Session，确认云资源及关联对象清理，再下载已导出的产物。另一套 SDK 独立走完所需旅程，跨语言继续另作明确记录。
 
 仅支持对话的适配器保留较窄的声明，并明确标记上述哪些能力不支持；它不能被计入完整 Tool / 产物旅程通过。协议兼容、真实模型使用和故障恢复分别记录，见[能力与证据](/zh-CN/concepts/capabilities-and-evidence)。
-

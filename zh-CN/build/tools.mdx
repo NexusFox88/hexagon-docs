@@ -3,7 +3,16 @@ title: "为 Agent 绑定 Tools 与 MCP"
 description: "Tools 让 Harness 调用已配置的外部操作。 先在控制平面配置和授权连接，再在 Session 创建时按名称绑定它。"
 ---
 
-Tools 让 Harness 调用已配置的外部操作。先在控制平面配置和授权连接，再在 Session 创建时按名称绑定它。Sandbox 平台设置、模型端点、受保护 HTTP 访问与 Agent Tools 有各自的角色，不能用同一配置入口互相替代。
+Sandbox 平台设置、模型端点、受保护 HTTP 访问与 Agent Tools 有各自的角色，不能用同一配置入口互相替代。
+
+## 选择 Tool 在哪里执行
+
+| 执行位置 | 适用情况 | 凭据与审批方式 |
+| --- | --- | --- |
+| Sandbox | Agent 直接调用普通外部服务 | 有鉴权的 Tool 需要明确选择 `sandbox` 凭据交付，Sandbox 代码可读取密钥；不支持逐次人工审批 |
+| 控制平面 | 访问私有端点、密钥必须留在服务端，或每次调用需要审批 | 设置 `location: control_plane`，调用期间控制平面需要在线 |
+
+新 Tool 连接默认在 Sandbox 执行，但默认的 `provider_native` 模式不允许导出密钥。有鉴权的 Sandbox Tool 需要明确允许凭据进入 Sandbox。匿名 MCP 无需密钥；Tool 的 Provider 原生凭据注入尚未实现。
 
 ## 选择连接方式
 

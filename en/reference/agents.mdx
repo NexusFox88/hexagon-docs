@@ -1,9 +1,10 @@
 ---
 title: "Agent template HTTP contract"
 description: "Agents are optional reusable configuration templates. A revision does not rewrite already-created Sessions."
+sidebarTitle: "Agent templates"
 ---
 
-Agents are optional reusable configuration templates. A revision does not rewrite already-created Sessions. Use direct Session creation when no saved template is needed. All operations are tenant-scoped; application tokens may list, read, create and preflight Agents, while revise/archive/copy require an owner.
+Use direct Session creation when no saved template is needed. All operations are tenant-scoped; application tokens may list, read, create and preflight Agents, while revise/archive/copy require an owner.
 
 ## Definition schema
 
@@ -114,4 +115,4 @@ curl --fail-with-body --silent --show-error --request POST \
 
 Archived templates remain readable, cannot be revised or used to create new Sessions (including by selecting an older revision), and do not close their existing Sessions. Closing those resources remains a separate lifecycle action.
 
-Malformed strict input returns `400 invalid_request`; missing/foreign templates return `404 agent_not_found`. Validation may fail before template lookup, so clients must inspect the actual error code. Other compatibility, environment, initialization and binding failures follow the shared definition/Session rules. Sources: [Agent schemas and operations](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts), [routes and role checks](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts). These are source-reviewed contracts, not fresh HTTP/database acceptance. Next: [template workflow](/en/build/agent-templates), [HTTP overview](/en/reference/http).
+Malformed strict input returns `400 invalid_request`; missing/foreign templates return `404 agent_not_found`. Validation may fail before template lookup, so clients must inspect the actual error code. Other compatibility, environment, initialization and binding failures follow the shared definition/Session rules. Sources: [Agent schemas and operations](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts), [routes and role checks](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts).  Next: [template workflow](/en/build/agent-templates), [HTTP overview](/en/reference/http).

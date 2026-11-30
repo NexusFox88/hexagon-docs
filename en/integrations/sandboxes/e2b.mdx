@@ -3,7 +3,7 @@ title: "Connect E2B"
 description: "Run a Harness in E2B while Hexagon manages tasks, private previews, and resource lifecycle."
 ---
 
-Run a Harness in E2B while Hexagon manages tasks, private previews, and resource lifecycle. This page describes the current E2B connector. Use an account credential authorized to create and delete the target Sandboxes; the OCI path also needs Template build and deletion permissions.
+This page describes the current E2B connector. Use an account credential authorized to create and delete the target Sandboxes; the OCI path also needs Template build and deletion permissions.
 
 ## Template and connection
 
@@ -86,11 +86,7 @@ Close is terminal; pause is not deletion. E2B also reports provider runtime expi
 
 The E2B SDK owns its dispatcher; the connector explicitly selects environment proxy settings. `NODE_USE_ENV_PROXY=0` disables that selection. Diagnose control-plane outbound connectivity as well as Sandbox network policy.
 
-This page is implementation-reviewed; cloud tasks were not rerun. Historical built-in dual-SDK results are in the [execution matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md), with idle branches in the [serverless ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json). Do not extend built-in success to a new OCI image.
-
 Sources: [E2B connector](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/e2b.ts), [image contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/harness-images.md). Next: [first task](/en/start/first-session), [idle and wake](/en/build/idle-and-wake), [cleanup reconciliation](/en/operate/reconciliation).
-
-Later evidence: the [E2B OCI increment](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-e2b-oci-preparation.md) records independent OpenCode Python/Chat and TypeScript/Messages journeys, byte-level recovery and template cleanup. It does not cover every SDK/protocol intersection; failed attempts remain recorded. See [reading combination evidence](/en/integrations/verified-combinations).
 
 ## Keep three template/resource identities separate
 

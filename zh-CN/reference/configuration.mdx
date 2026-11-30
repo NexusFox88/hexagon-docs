@@ -1,6 +1,7 @@
 ---
 title: "配置与环境变量"
 description: "配置分为控制平面进程、local 保存的部署设置、Session 行为与 guest 环境、各 Connection 的 Provider 配置。"
+sidebarTitle: "配置参考（旧版）"
 ---
 
 > 迁移提示：本页仍保留旧参考资料。凭据监听器、反向入口和 Session access-grant API 属于 external-v1，已从当前固定版本移除。direct-v1 请使用[当前网络要求](/zh-CN/operate/networking)与[版本范围](/zh-CN/start/version)，不要执行旧隧道或授权接口步骤。
@@ -137,4 +138,4 @@ SDK 的 URL/Token 构造参数属于客户端。示例中的 `HEXAGON_API_URL`�
 
 各 Provider 配置位于 Connection 的 `config`，凭据由受管 Secret 或 OAuth 保存。字段、默认值和权限验证范围见[集成目录](/zh-CN/integrations/choose)，不能把它们作为全局部署环境变量。测试专用 `TEST_DATABASE_URL` 不选择普通服务数据库。
 
-本页核对当前读取逻辑，未更改运行实例或重新启动服务。下一步：[安装](/zh-CN/start/install)、[自托管](/zh-CN/operate/self-host)、[网络](/zh-CN/operate/networking)。
+下一步：[安装](/zh-CN/start/install)、[自托管](/zh-CN/operate/self-host)、[网络](/zh-CN/operate/networking)。

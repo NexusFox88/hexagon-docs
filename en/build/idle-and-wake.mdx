@@ -1,11 +1,12 @@
 ---
 title: "Let idle Sessions sleep and wake automatically"
 description: "Between Runs, a Session can use an idle strategy and prepare execution automatically on the next submission."
+sidebarTitle: "Sleep and wake Sessions"
 ---
 
-Between Runs, a Session can use an idle strategy and prepare execution automatically on the next submission. Keep the same Session ID; an explicit resume call is not required before each submit.
+Keep the same Session ID; an explicit resume call is not required before each submit.
 
-Select a compatible Sandbox/Harness lifecycle combination. A single successful turn does not establish recovery coverage. Check the exact combination and SDK in the [Harness serverless ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json).
+Choose a Sandbox and Harness that can restore the workspace and conversation your application needs. Compare [recovery strategies](/en/integrations/sandboxes) before enabling idle sleep.
 
 ## Configure idle policy
 
@@ -43,7 +44,6 @@ def request_session_pause(client, session_id, scope):
     observed = client.session(session_id)
     return {'transition': transition, 'observed_session': observed}
 
-
 def request_session_resume(client, session_id):
     transition = client.resume(session_id)
     observed = client.session(session_id)
@@ -68,7 +68,6 @@ async function requestSessionResume(client: Hexagon, sessionId: string) {
   return { transition, observed_session: observed };
 }
 ```
-
 
 Choose `session` for the logical pause scope or `sandbox` only when native compute suspension is supported and intended. The helper deliberately requires scope rather than silently treating logical pause as stopped billing. The server remains authoritative for capability, ownership and active-Run checks. Pause cannot settle a pending authorization/approval Run; finish or deliberately cancel that work through its own flow first.
 
@@ -121,7 +120,5 @@ For example, a 60-second effective interval makes the Session eligible only afte
 | Process or memory | Explicit before/after process and in-memory-state probes | A provider strategy label or retained native ID does not prove arbitrary process survival. |
 | Compute identity | Original and current resource IDs plus restore/checkpoint operation | Stable Session ID does not mean the same VM. |
 | Cleanup | Confirmed compute and owned checkpoint/image disposition | Successful follow-up or paused state does not prove deletion. |
-
-The [November 19 serverless record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-ui.md) explains real idle/wake attempts, independent file/native-session checks and failures. Its linked matrix records per-SDK results; it does not contain a universal arbitrary-process or memory-retention assertion. Record those unmeasured properties as unverified for an exercise instead of adding them to a “passed” claim. The later [E2B OCI preparation record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-e2b-oci-preparation.md) adds scoped evidence after that matrix snapshot; do not rewrite an earlier unsupported cell as a test that happened then.
 
 Sources: [idle eligibility](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts), [worker restoration](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts). Next: [Serverless lifecycle](/en/concepts/serverless-lifecycle), [Sandbox capabilities](/en/integrations/sandboxes), [capacity and cost](/en/operate/capacity-and-cost).

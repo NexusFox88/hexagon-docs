@@ -1,11 +1,10 @@
 ---
 title: "让空闲 Session 休眠并自动唤醒"
 description: "Session 可以在两次 Run 之间进入空闲策略，并在下一次提交时自动准备执行环境。 应用继续使用同一个 Session ID，无需在每次 submit 之前先调用 resume。"
+sidebarTitle: "Session 休眠与唤醒"
 ---
 
-Session 可以在两次 Run 之间进入空闲策略，并在下一次提交时自动准备执行环境。应用继续使用同一个 Session ID，无需在每次 submit 之前先调用 resume。
-
-需要支持对应生命周期的 Sandbox / Harness 组合。单轮成功不证明休眠后可继续，查看[Harness serverless 验证记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json)中的具体组合与 SDK。
+启用闲置休眠前，选择能恢复应用所需工作区和对话的 Sandbox 与 Harness，并比较它们的[恢复方式](/zh-CN/integrations/sandboxes)。
 
 ## 配置空闲时间
 
@@ -45,7 +44,6 @@ def request_session_pause(client, session_id, scope):
     observed = client.session(session_id)
     return {'transition': transition, 'observed_session': observed}
 
-
 def request_session_resume(client, session_id):
     transition = client.resume(session_id)
     observed = client.session(session_id)
@@ -70,7 +68,6 @@ async function requestSessionResume(client: Hexagon, sessionId: string) {
   return { transition, observed_session: observed };
 }
 ```
-
 
 逻辑暂停选择 `session`；只有支持且确实需要原生计算暂停时才选择 `sandbox`。示例要求明确传 scope，避免把逻辑暂停默认为停止计费。能力、归属和活动 Run 检查仍以服务端为准。暂停不能解决等待授权或审批的 Run，应先通过对应流程完成工作，或明确取消。
 
@@ -123,7 +120,5 @@ Session 可能只是逻辑暂停，并不证明云计算停止计费。应核对
 | 进程或内存 | 明确的前后进程与内存状态探针 | 策略名称或原生对话 ID 不证明任意进程存活。 |
 | 计算资源身份 | 原资源与当前资源 ID，以及恢复或 checkpoint 操作 | Session ID 不变不代表同一 VM。 |
 | 清理 | 计算资源及所属 checkpoint/image 的确认处置 | 追问成功或 paused 状态不证明删除。 |
-
-[11 月 19 日 serverless 记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-ui.md)说明真实空闲唤醒尝试、独立文件与原生会话检查以及失败情况。对应矩阵逐 SDK 记录结果，但没有对任意进程或内存保留给出统一断言。练习中未测量的性质应记录为未验证，不追加到“通过”结论。后续 [E2B OCI 准备记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-e2b-oci-preparation.md)在矩阵快照后补充限定证据，不应把旧 unsupported 单元格改写成当时已执行的测试。
 
 依据：[空闲条件](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts)、[worker 恢复](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts)。下一步：[Serverless 生命周期](/zh-CN/concepts/serverless-lifecycle)、[Sandbox 能力](/zh-CN/integrations/sandboxes)、[容量与成本](/zh-CN/operate/capacity-and-cost)。

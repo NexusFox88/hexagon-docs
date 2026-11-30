@@ -3,7 +3,7 @@ title: "Self-host the control plane"
 description: "Run your own control plane, database, and ingress with your own cloud Sandbox/model accounts."
 ---
 
-Run your own control plane, database, and ingress with your own cloud Sandbox/model accounts. The repository provides source startup and local compiled distribution; this guide does not assume published Docker images, Helm charts, or SaaS onboarding.
+The repository provides source startup and local compiled distribution; this guide does not assume published Docker images, Helm charts, or SaaS onboarding.
 
 ## Choose a mode
 
@@ -49,8 +49,6 @@ The foreground dev entry does not provide process management, TLS, or backup. Co
 3. Start the entry under your process supervisor. Check authenticated health for database, worker and credential-backend state, not merely whether a socket listens.
 4. Configure and validate Sandbox/model connections, then run the required cloud task with each SDK. Check required preview behavior and retained artifacts separately.
 5. After settling work and confirming cloud cleanup, restart the same deployment and verify retained records and credential decryption. Keep backup and recovery records before upgrades.
-
-Historical proxy-era evidence: the [local compiled-distribution acceptance](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-local-beta-delivery.md) exercised production-only dependency installation, independent cloud tasks, workspace restore and subsequent tasks. It establishes one concrete local-mode deployment path. It does not establish a hosted identity bootstrap service, hosted production topology, multi-replica operation or a Kubernetes deployment. Hosted prerequisite validation is a narrower configuration contract; obtain deployment-specific evidence before claiming that topology is accepted.
 
 ## Acceptance
 

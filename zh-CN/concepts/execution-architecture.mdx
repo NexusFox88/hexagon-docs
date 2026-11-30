@@ -3,13 +3,10 @@ title: "控制平面、Runtime 与 Harness"
 description: "控制平面、Runtime 与 Harness：当前直接凭据交付版本的职责、配置和安全限制。"
 ---
 
-[版本范围](/zh-CN/start/version)：公开源码 `30900821d88597e9f2da01511a083adc259b573b`，direct-v1。
-
 ## 请求方向与职责
 
 应用后端与 Console 访问已鉴权的控制平面 API。控制平面持有 Session/Run 状态、事件和云资源操作，并主动访问 Sandbox Runtime。Runtime 管理 Harness，Harness 直接调用配置的模型和普通 Sandbox 内 Tool。不需要 Sandbox 回调控制平面的凭据请求、8789 凭据监听器或 Cloudflared。
 
 API/Console 与经过授权的应用预览是不同流量角色。托管 API 需要鉴权和 HTTPS；暴露预览不等于授权管理访问。出站代理和供应商网络白名单应允许实际 Runtime、模型与 Tool 目的地址。检查失败的网络段，不靠打开反向隧道解决。
-
 
 观察者断开不取消执行。Runtime 观察进程状态，控制平面先持久化再流式发送事件，并协调未知云操作。[凭据交付](/zh-CN/operate/credentials)是独立于调度的明确策略。[当前证据](/zh-CN/integrations/verified-combinations)区分进程恢复、工作区恢复和清理。

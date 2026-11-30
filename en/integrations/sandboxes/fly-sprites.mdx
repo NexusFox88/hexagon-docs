@@ -3,7 +3,7 @@ title: "Connect Fly Sprites"
 description: "Sprites provides persistent workspaces, commands, and private access with provider-managed automatic standby."
 ---
 
-Sprites provides persistent workspaces, commands, and private access with provider-managed automatic standby. It is distinct from Fly Machines: the API provider is `sprites`, the resource is a Sprite, and Machines App/image/network configuration does not apply. This connector does not declare OCI or domain allowlists.
+It is distinct from Fly Machines: the API provider is `sprites`, the resource is a Sprite, and Machines App/image/network configuration does not apply. This connector does not declare OCI or domain allowlists.
 
 ## Configure and validate
 
@@ -77,8 +77,6 @@ The control plane enforces durable lifecycle deadlines. A sleeping Sprite is not
 Creation derives its exact name from a persisted operation ID. Find that original name after a lost response. Only provider 404 establishes absence in the connector; transport or authentication failures remain uncertain. If the resource remains queryable after deletion, cleanup is unconfirmed.
 
 For 401/403, check Token permissions. For allocation failures, check resource settings and quota. For nonzero command exits, inspect original output. For unknown background startup, inspect startup markers and Runtime health. For unconfirmed deletion, retain original resource IDs and [reconcile](/en/operate/reconciliation).
-
-This page is implementation-reviewed with no new cloud verification. Historical task/full-journey scope is in the [expanded matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-expanded-harness-matrix.md); recovery scope is in the [Harness serverless ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json). Neither historical unverified status nor historical success should be extended without checking current evidence.
 
 Sources: [Sprites connector](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/sprites.ts), [private transport](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/sprites-transport.ts). Next: [Sandbox comparison](/en/integrations/sandboxes), [persistence boundaries](/en/concepts/persistence).
 

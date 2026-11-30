@@ -3,7 +3,7 @@ title: "Connect a Remote MCP service"
 description: "Remote MCP connects service discovery/calls to Hexagon ToolBroker."
 ---
 
-Remote MCP connects service discovery/calls to Hexagon ToolBroker. Streamable HTTP (default) and legacy SSE use the official MCP SDK for initialization, paginated tools/list, and tools/call. You do not need to turn the server into an HTTP JSON Tool.
+Streamable HTTP (default) and legacy SSE use the official MCP SDK for initialization, paginated tools/list, and tools/call. You do not need to turn the server into an HTTP JSON Tool.
 
 ## Scope and prerequisites
 
@@ -17,12 +17,15 @@ Prepare a tool returning known content in a controlled service and set MCP_TOOL_
 
 The examples use local management clients with private configuration; see [self-hosting](/en/operate/self-host) for hosted initialization. Each execution creates a connection; save/reuse its ID.
 
+The example uses **control-plane execution** so credentials remain on the server and per-call approval is available. Keep the control plane online while the task uses this Tool. For Sandbox execution, follow [Tool execution settings](/en/build/tools).
+
 ```python
 import os
 from hexagon import Hexagon
 client = Hexagon.local()
 connection = client.create_connection(
     kind="tool", provider="mcp-remote", name="Controlled MCP service",
+    execution={"location": "control_plane", "credential_mode": "provider_native"},
     credential=os.environ["MCP_TOKEN"],
     config={"endpoint": os.environ["MCP_ENDPOINT"],
             "transport": "streamable-http", "authentication": "bearer"},
@@ -45,6 +48,7 @@ const client = await Hexagon.local();
 const { MCP_TOKEN: credential, MCP_ENDPOINT: endpoint, MCP_TOOL_NAME: name } = process.env;
 if (!credential || !endpoint || !name) throw new Error('Set MCP configuration');
 let connection = await client.createConnection({
+  execution: { location: 'control_plane', credential_mode: 'provider_native' },
   kind: 'tool', provider: 'mcp-remote', name: 'Controlled MCP service', credential,
   config: { endpoint, transport: 'streamable-http', authentication: 'bearer' },
 });
@@ -111,7 +115,7 @@ The dependency is `@modelcontextprotocol/sdk` 1.32.2 in this repository. A fixtu
 
 The SDK negotiates protocol during initialization; configuration does not expose an arbitrary protocolVersion switch. Record SDK dependency version, negotiated server version, transport, tool/schema, and scenario. Do not claim every protocol version is verified.
 
-The [2026-11-18 acceptance record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-mcp-lark-responses.md) scopes public DeepWiki Streamable HTTP through both SDKs and real cloud Harnesses. Its legacy SSE endpoint returned 410 then; SSE compatibility was separately checked with a deterministic protocol server. Do not present these as equivalent public-service live passes. This page did not revisit that service or rerun cloud tasks.
+The [2026-11-18 acceptance record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-mcp-lark-responses.md) scopes public DeepWiki Streamable HTTP through both SDKs and real cloud Harnesses. Its legacy SSE endpoint returned 410 then; SSE compatibility was separately checked with a deterministic protocol server. Do not present these as equivalent public-service live passes.
 
 Verify your service independently: discovery-to-call, insufficient permissions, expired Token, schema drift, zero calls on rejection, lost write-response reconciliation, and Session cleanup. Sharing a transport with a historically verified service is insufficient.
 

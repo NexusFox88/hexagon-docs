@@ -3,8 +3,6 @@ title: "Security boundaries"
 description: "Separate tenant authorization, business ownership and explicit model or Tool credential delivery."
 ---
 
-[Version scope](/en/start/version): public source `30900821d88597e9f2da01511a083adc259b573b`, direct-v1.
-
 ## Credential policy
 
 | Credential | Boundary |
@@ -17,7 +15,6 @@ description: "Separate tenant authorization, business ownership and explicit mod
 
 There is no silent fallback. E2B's vendor capability alone does not establish native isolation in this adapter. Encryption at rest and masked UI fields do not make guest-delivered keys isolated. Revoke/rotate a copied key at its upstream provider; closing a Session cannot erase copies made elsewhere.
 
-
 See [network operations](/en/operate/networking) for troubleshooting and [credential rotation](/en/operate/credentials) for recovery. Business-user ownership remains your backend’s responsibility; a valid Run ID is not authorization.
 
 ## Identity and approval
@@ -25,7 +22,6 @@ See [network operations](/en/operate/networking) for troubleshooting and [creden
 Behavioral identity/instructions are prompt content, not authentication. Tenant checks protect control-plane ownership. Applications serving multiple business users within one tenant still need business ownership checks.
 
 Authorization supplies usable account credentials; approval permits a specific operation. Ordinary application Tokens cannot decide management approvals. Cancellation, revocation, and connection deletion cannot retroactively undo external writes.
-
 
 ## The current identity model
 

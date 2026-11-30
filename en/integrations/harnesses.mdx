@@ -3,7 +3,7 @@ title: "Choose and configure a Harness"
 description: "A Harness executes Agent logic, model interaction, conversation, and Tools."
 ---
 
-A Harness executes Agent logic, model interaction, conversation, and Tools. Runtime supervises its process; the control plane manages tasks, authorization, and cloud resources.
+Runtime supervises its process; the control plane manages tasks, authorization, and cloud resources.
 
 | Distribution | Selection | Boundary |
 | --- | --- | --- |
@@ -40,25 +40,23 @@ if (!check.ready) throw new Error('Review the preflight diagnostics');
 
 Continue with the tutorial's durable create/submit/observe/close flow. A ready preflight checks configuration compatibility; it does not install the CLI, call the model or prove that a task succeeds. Keep the Harness selector fixed for an existing Session. To compare engines, create separate Sessions and compare actual task results, Tools, artifacts and cleanup.
 
-## Template index
+## Choose an OCI template
 
-See the [image catalog](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/harness-images.md) for source/version and published-image versus recipe status. Names here do not establish complete cloud acceptance.
+Use a built-in Harness for the shortest setup. Choose OCI when you need a particular CLI or an image you control. Your Sandbox must support OCI images; register a published image by digest using the [OCI guide](/en/integrations/harnesses/oci).
 
-The following repository snapshot is dated November 20, 2026. “Adapter contract” means local invocation/result tests, not a container execution pass. “Scoped cloud records” means exact image + command + protocol entries in the [verification registry](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/verification.ts); consult their model, SDK and scenario fields before selecting a combination. An empty entry means no matching catalog evidence, not that the program cannot run.
-
-| Template | Distribution in catalog | Contract evidence | Cloud evidence attached to template |
+| Harness | Image setup | Model protocol | What to consider |
 | --- | --- | --- | --- |
-| [Codex](#codex) 0.169.0 | Pinned community image + recipe | Managed CLI adapter | Scoped Modal / Fly records |
-| [Hermes](#hermes) 2026.9.24 | Pinned upstream image + recipe | Managed CLI adapter | Scoped Modal / Fly records |
-| [OpenClaw](#openclaw) 2026.11.5 | Pinned upstream image + recipe | Managed CLI adapter | Scoped Modal / Fly records |
-| [DeepSeek](#deepseek-harness) 0.2.2-rc.1 | Recipe; no registry image in template | DeepSeek adapter | No matching catalog evidence |
-| [OpenCode](#opencode) 1.2.27 | Pinned upstream image + recipe | Runtime adapter | Scoped Modal / Fly records |
-| [Aider](#aider) 0.86.2 | Pinned upstream image + recipe | Runtime adapter; conversation only | Scoped Modal / Fly records; no connected Tools |
-| [Pi](#pi) 1.5.2 | Recipe; no registry image in template | Runtime adapter | No matching OCI template evidence; built-in evidence is separate |
-| [Claude Code](#claude-code) 2.1.327 | Recipe; no registry image in template | Runtime adapter | No matching catalog evidence |
-| [Python Agent](#python-agent) 1.0.0 | Recipe; no registry image in template | JSON result contract | No matching OCI template evidence; source-package evidence is separate |
+| [Codex](#codex) 0.169.0 | Community image or build recipe | Responses | Tools use the MCP bridge |
+| [Hermes](#hermes) 2026.9.24 | Upstream image or build recipe | Chat Completions | Tools use the MCP bridge |
+| [OpenClaw](#openclaw) 2026.11.5 | Upstream image or build recipe | Chat Completions, Messages, Responses | Match the protocol to your model endpoint |
+| [DeepSeek](#deepseek-harness) 0.2.2-rc.1 | Build and publish the recipe yourself | Messages | The adapter has limited initialization support |
+| [OpenCode](#opencode) 1.2.27 | Upstream image or build recipe | Chat Completions, Messages, Responses | Also available as a built-in Harness |
+| [Aider](#aider) 0.86.2 | Upstream image or build recipe | Messages | Connected Tools and initialization are unavailable |
+| [Pi](#pi) 1.5.2 | Build and publish the recipe yourself | Chat Completions, Messages, Responses | Use built-in Pi to avoid managing an image |
+| [Claude Code](#claude-code) 2.1.327 | Build and publish the recipe yourself | Messages | Configure permissions for the Sandbox user |
+| [Python Agent](#python-agent) 1.0.0 | Build and publish the recipe yourself | Messages | Your code manages conversation persistence |
 
-Contract sources: [Runtime adapter tests](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/runtime-adapter.test.ts), [managed CLI tests](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/managed-cli.test.ts), [package result tests](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.test.ts). These checks are narrower than image build, cloud startup or a complete user journey. Lifecycle behavior also depends on the [Sandbox](/en/integrations/sandboxes): native conversation IDs do not guarantee that arbitrary processes or memory survive idle.
+Find image addresses and build instructions in the [image catalog](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/harness-images.md). Protocol support describes the adapter; use [tested combinations](/en/integrations/verified-combinations) to choose a starting configuration. For idle Sessions, also check your [Sandbox's recovery behavior](/en/integrations/sandboxes).
 
 ### Codex
 

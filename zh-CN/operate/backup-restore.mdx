@@ -3,8 +3,6 @@ title: "备份和恢复控制平面"
 description: "本页描述已有 local 离线备份命令。 备份覆盖一个数据库 schema 和匹配的私有身份 / 密钥，不是运行中云 Sandbox 的完整快照，也不是 hosted 全套基础设施备份方案。"
 ---
 
-本页描述已有 local 离线备份命令。备份覆盖一个数据库 schema 和匹配的私有身份 / 密钥，不是运行中云 Sandbox 的完整快照，也不是 hosted 全套基础设施备份方案。
-
 ## 明确备份能恢复什么
 
 | 组件 | 包含或重建方式 | 边界 |
@@ -68,5 +66,3 @@ hosted 的外部主密钥、身份、TLS 和部署配置需由部署方另行备
 在隔离目标确认历史 Session / Run、初始化、事件和产物可读；凭据可解密；新测试任务可执行并确认清理；没有从旧状态意外复活资源。记录实际恢复命令、schema、验证范围和失败，公开证据不包含备份文件或秘密。
 
 实现依据：[离线备份与恢复](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/backup.ts)。下一步：[对账](/zh-CN/operate/reconciliation)、[升级](/zh-CN/operate/upgrades)、[持久化](/zh-CN/concepts/persistence)。
-
-[11 月 18 日隔离恢复演练](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-local-beta-delivery.md)按排序行哈希比对了当时全部 27 张表，包括 Session、Run、事件、产物、连接与加密凭据，随后在恢复部署上执行了两套 SDK 的云旅程。表数只描述当时检查点，不是当前 schema 清单。这是 local 模式证据，本页未新增恢复执行。

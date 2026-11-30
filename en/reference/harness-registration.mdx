@@ -1,9 +1,10 @@
 ---
 title: "Catalog and Harness registration HTTP contract"
 description: "Catalog discovery is available to owner/application tokens; both registration routes require an owner."
+sidebarTitle: "Catalog and Harness registration"
 ---
 
-Catalog discovery is available to owner/application tokens; both registration routes require an owner. Registrations are tenant-scoped. Registration is not a Sandbox launch, model test or certification of a declared capability.
+Registrations are tenant-scoped. Registration is not a Sandbox launch, model test or certification of a declared capability.
 
 ## Discover catalogs
 
@@ -99,4 +100,4 @@ Both registration operations use the common [error envelope](/en/reference/error
 
 Private registry Secret failures are listed above. Source-package path, entrypoint, file count, encoding-size and strict-schema violations return `400 invalid_request`; a successful package registration does not run the interpreter or validate behavior. Registry reads may retry bounded read failures internally; this does not authorize retrying image publication, cloud allocation or external Tool writes.
 
-Sources: [catalog projection](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/catalog.ts), [OCI registration](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/images.ts), [source packages](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts), [routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts). Examples assume an origin without `/v1`; no registry request, registration or cloud execution was performed in this documentation pass. Next: [HTTP overview](/en/reference/http), [Harness selection](/en/integrations/harnesses).
+Sources: [catalog projection](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/catalog.ts), [OCI registration](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/images.ts), [source packages](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts), [routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts). Examples assume an origin without `/v1`. Next: [HTTP overview](/en/reference/http), [Harness selection](/en/integrations/harnesses).

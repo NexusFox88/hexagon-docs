@@ -3,7 +3,7 @@ title: "Register and run an OCI Harness"
 description: "New Harness integrations use OCI images. Registration resolves metadata and pins a Linux amd64 manifest digest."
 ---
 
-New Harness integrations use OCI images. Registration resolves metadata and pins a Linux amd64 manifest digest. It is not Agent execution or proof of runtime success.
+It is not Agent execution or proof of runtime success.
 
 Use an owner identity, an approved Docker Hub/GHCR reference, and compatible Sandbox/model connections. Arbitrary registry URLs are not supported fetch targets.
 
@@ -51,14 +51,11 @@ For a release, build and verify the image, record its resolved digest, register 
 
 Record three different checkpoints: registration resolved metadata; the Provider prepared and started that image; the Harness completed the required behavior. A registry manifest alone proves only the first. Image preparation can modify Runtime prerequisites, so record runtime identity and behavior separately from the source digest.
 
-
 ## Scope of the pinned example
 
 The image and explicit `opencode` command above match the [November 18 MiniMax matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-minimax-matrix.md). Select a validated Modal or Fly Machines connection and the exact MiniMax-M3 protocol entry in the [verification registry](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/verification.ts). That record covers both SDKs, continuation, remote Tool, environment, artifacts and cleanup; this page does not claim a fresh pull or execution. Registry access and your current account still need verification.
 
 Before creating resources, keep the failed preflight diagnostics if you select a non-OCI Provider; do not remove compatibility checks or substitute another image to conceal the failure. Registering the same definition again should return the same selection. Changing the command under the same id/version should conflict; register a new version for that change. Neither exercise proves a model task succeeded. Follow the complete tutorial for persisted submission, output and artifact verification, then confirm cleanup of compute and any Provider-owned preparation resource.
-
-The [combined Harness evidence review](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-harness-reuse.json) matches this exact digest to independent Python and TypeScript Modal journeys with artifact verification and confirmed cleanup. Current isolated database checks separately reject unsupported image providers before any Session or resource operation is created. These checks do not constitute a new pull or cloud run.
 
 ## Provider boundaries
 

@@ -3,7 +3,7 @@ title: "Write, check, and translate documentation"
 description: "Product content lives in docs/product/zh-CN and docs/product/en."
 ---
 
-Product content lives in docs/product/zh-CN and docs/product/en. Internal design decisions belong in engineering directories such as docs/plans; actual results belong in testing/evidence. Append-only engineering history is not a current tutorial.
+Internal design decisions belong in engineering directories such as docs/plans; actual results belong in testing/evidence. Append-only engineering history is not a current tutorial.
 
 ## Start from a user question
 
@@ -61,7 +61,6 @@ Parsing does not resolve variables/imports, type-check TypeScript, execute setup
 ## Regenerate references instead of patching tables by hand
 
 SDK method navigation is maintained in [sdk-reference-map.json](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/tooling/sdk-reference-map.json). Each exact method name maps to its response/error contract and a contextual example. Both generators reject missing or stale mappings; TypeScript also rejects duplicate mapped names. When adding or renaming a method, update the mapping, review the actual example and regenerate both references. Method-name presence and a working link do not prove that the example is correct or that the method passed a real journey.
-
 
 The repository currently has three source-index generators. After installing repository dependencies, run the affected generators from the repository root. They update files; they are not read-only checks:
 

@@ -3,7 +3,7 @@ title: "Upgrade code and migrate data"
 description: "An upgrade involves control-plane code, database schema, SDKs, and execution protocols."
 ---
 
-An upgrade involves control-plane code, database schema, SDKs, and execution protocols. Identify the target source, retain the old distribution, and create a matching recoverable backup before replacing the environment.
+Identify the target source, retain the old distribution, and create a matching recoverable backup before replacing the environment.
 
 ## Before upgrading
 
@@ -36,8 +36,6 @@ Type checking alone does not prove migration or cloud recovery. Record actual co
 ## Preserve an exact upgrade pair
 
 Record both source and destination distribution fingerprints, their `release.json` metadata when available, lockfile hashes, applied migration names/checksums, SDK package versions and the backup manifest. A content fingerprint is not a Git revision or a signed release. Keep the old artifact itself; a directory name alone cannot reproduce it.
-
-The [November 18 local distribution drill](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-local-beta-delivery.md) documents a restored database started with a newer compiled distribution, retained history/decryption and subsequent independent cloud tasks. It does not define a universal supported release-to-release upgrade matrix. Until the running source/destination build pair is tied to its verification results, use this as a scoped process example and record your own pair.
 
 The retained build manifests identify the following **unpublished build fingerprints** in that drill:
 

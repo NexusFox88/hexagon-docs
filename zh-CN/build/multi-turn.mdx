@@ -3,7 +3,7 @@ title: "在同一个 Session 中连续工作"
 description: "继续已有项目时，复用 Session；每个被接受的新提交意图创建一个 Run。 同一意图使用同一 key 重试时，返回已有 Run。"
 ---
 
-继续已有项目时，复用 Session；每个被接受的新提交意图创建一个 Run。同一意图使用同一 key 重试时，返回已有 Run。Session 保存工作上下文，Run 保存这次执行的输入、事件和结果。
+Session 保存工作上下文，Run 保存这次执行的输入、事件和结果。
 
 准备一个尚未关闭、没有活动 Run 的 Session。首个 Session 教程会主动关闭资源，因此不能直接复用那个已关闭的 Session。
 
@@ -111,12 +111,5 @@ Session 可由另一语言的 SDK 继续，前提是连接同一控制平面并�
 第一轮失败时先调查文件是否部分修改；重提完整任务可能重复操作。Runtime 中断或远程结果未知时，不承诺自动安全重放。完成最后一轮后显式 close，并确认资源清理。
 
 需要已有的两轮修改程序时，使用[项目任务教程](/zh-CN/start/project-task)：`start` → `observe` → 检查结果 → `followup` → `observe` → 检查结果 → `close`。预览与浏览器检查仍属于该教程完整旅程。本地 journal 面向对应语言的程序，不要交换 Python 与 TypeScript 的 journal 文件来模拟跨语言交接。
-
-
-## 按范围理解验证记录
-
-[11 月 20 日项目教程记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-project-docs-cloud.json)验证两种 SDK 各自 Session 中的两个不同 Run、未改变的固定测试、第一轮筛选与第二轮重置、导出留存和清理，组合为 Vercel/Pi/已配置 Messages。它是实际多轮项目证据，不是本页 `notes.txt` 说明性练习的执行记录，也不证明跨语言交接。
-
-[11 月 16 日旅程记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-16-current-dual-sdk-journey.md)单独记录 Instabox/Pi/SiliconFlow 上 Python 与 TypeScript 双向接续。它对应当时的组合与源码状态，不是所有当前组合的新一次验证。[HTTP/SDK 互操作测试](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/sdk-interoperability.test.ts)使用真实客户端和 PostgreSQL 展示交接契约，但本身不执行云 Harness。为部署决定重测范围时，应分别看待这些证据。
 
 依据：[架构](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/architecture.md)、[SDK 契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md)、[提交与活动 Run 检查](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)、[生命周期](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md)。下一步：[空闲与唤醒](/zh-CN/build/idle-and-wake)、[恢复](/zh-CN/build/recovery)、[Session 与 Run 概念](/zh-CN/concepts/sessions-runs-agents)。

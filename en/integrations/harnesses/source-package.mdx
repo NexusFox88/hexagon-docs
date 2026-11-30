@@ -1,6 +1,7 @@
 ---
 title: "Register a compatibility source Harness package"
 description: "Use this page to maintain a source Harness using hexagon-json-v1."
+sidebarTitle: "Source package registration"
 ---
 
 Use this page to maintain a source Harness using `hexagon-json-v1`. Prefer [OCI images](/en/integrations/harnesses/oci) for new integrations so the interpreter and dependencies have an explicit environment. Registration stores tenant-owned data; the control plane never imports or executes your source. Installation and execution happen in the cloud Sandbox.
@@ -102,14 +103,10 @@ When the program fails, return the contract's supported failure fields and a non
 | Success-shaped record but nonzero process exit | Execution failed; do not promote the record |
 | One valid successful record, exit 0 | Parser success only; still verify actual work and artifact export |
 
-These cases exercise the result contract, not the model. The local package tests also corrupt uploaded bytes and require installation to fail. The database-backed version test covers identical-content registration, changed-content conflicts, registry reconstruction and tenant isolation; it must actually run against a test database before claiming those persistence checks passed. The initial review ran local result/integrity checks and skipped the unconfigured database case. The later [combined evidence review](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-harness-reuse.json) records isolated PostgreSQL execution: all four selected files and 16 tests passed, including package-version persistence checks; the temporary schema was removed. The compatibility API remains supported; this page assigns no deprecation or removal date.
+The package API checks uploaded bytes and keeps registered versions immutable. Reuse the same version only for identical content; register a new version when the package changes.
 
 ## Completion checks
 
 Verify two conversation turns, an actual Tool, initialization if declared, artifacts, failed results, cancellation, and confirmed cloud cleanup. Run the whole journey independently with Python and TypeScript clients; a Harness written in Python does not replace Python SDK validation. Retain exact versions, digest, combination, and scope.
-
-This page was reviewed against the registration schema, SDK methods, delegated worker credential path, and sample source. No cloud task was rerun for this documentation change; a newly registered package is not thereby accepted.
-
-The [combined Harness evidence review](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-harness-reuse.json) separates the historical full custom-package journey from current immutable-version and strict-result checks. The current Python example adds optional initialization context/system handling to the retained source; older cloud evidence is reused only for the unchanged path without those options. It does not certify the new package digest or optional initialization behavior as freshly cloud-tested.
 
 Sources: [source-package contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/custom-harnesses.md), [package implementation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts), [worker](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts). Next: [Harness adapters](/en/contribute/harness-adapters), [OCI registration](/en/integrations/harnesses/oci), [HTTP API](/en/reference/http).

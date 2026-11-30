@@ -7,13 +7,13 @@ description: "管理 API 位于控制平面 origin 下的 /v1。 缺省本地地
 
 ## 按资源查找接口
 
-当前服务器中的每条字面量管理路由均已关联操作契约草稿。对应关系只检查路由和页面存在，不证明字段穷尽准确或运行验收通过。请求与响应行为见下表，路由权限见生成清单。
+按下表选择资源，查看请求字段、响应示例和错误。后面的路由清单列出了哪些操作允许使用应用 Token。
 
 | 资源 | 契约 |
 | --- | --- |
 | Runs、事件与取消 | [Runs、事件与取消](/zh-CN/reference/runs) |
 | Session 创建、文件和生命周期 | [Session 创建、文件和生命周期](/zh-CN/reference/sessions) |
-| Session 环境、授权与访问凭据 | [Session 环境、授权与访问凭据](/zh-CN/reference/session-access) |
+| Session 环境、授权与访问凭据 | [Session 环境、授权与访问凭据（旧版）](/zh-CN/reference/session-access) |
 | 产物内容与私有预览 | [产物内容与私有预览](/zh-CN/reference/artifacts-previews) |
 | 审批与 Tool 恢复 | [审批与 Tool 恢复](/zh-CN/reference/approvals-tools) |
 | 连接、验证与使用记录 | [连接、验证与使用记录](/zh-CN/reference/connections) |
@@ -24,7 +24,7 @@ description: "管理 API 位于控制平面 origin 下的 /v1。 缺省本地地
 | 目录与 Harness 注册 | [目录与 Harness 注册](/zh-CN/reference/harness-registration) |
 | 资源操作对账 | [资源操作对账](/zh-CN/reference/resource-operations) |
 | 监控与集合查询 | [监控与集合查询](/zh-CN/reference/monitoring) |
-| 本地部署配置 | [本地部署配置](/zh-CN/reference/deployment) |
+| 本地部署配置 | [本地部署配置（旧版）](/zh-CN/reference/deployment) |
 
 ## 认证与通用约定
 
@@ -45,8 +45,6 @@ curl --fail-with-body --silent --show-error \
 ## 管理路由清单
 
 表格从 [server.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)中明确的 api.get/post/put/patch/delete 注册生成，Application Token 分类调用真实[权限函数](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts)。路由可能依赖启动时注入的服务；hosted 不保证提供 local 部署配置路由。“允许”仅代表角色检查，仍需通过所有权、状态、能力与请求体验证。
-
-
 
 | 方法 | 路径 | Application Token |
 | --- | --- | --- |
@@ -130,8 +128,6 @@ curl --fail-with-body --silent --show-error \
 | GET | `/v1/runs/:id/approvals` | Allowed / 允许 |
 | POST | `/v1/approvals/:id/decision` | Owner required / 要求 owner |
 
-
-
 使用 `npx tsx tooling/generate-http-doc-index.ts` 重新生成，不向服务器、Provider 或模型发请求。逐接口字段、效果与 curl 工作流位于上方参考页；Provider 专有配置与可执行端到端示例仍需分别审阅。生成器也写入[路由覆盖记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/product/http-operation-coverage.json)，已关联不等于完成。
 
 ## 资源契约与影响
@@ -164,5 +160,3 @@ SSE `/runs/:id/stream` 接受 after 或 Last-Event-ID，显式 after 优先。�
 ## 其他 HTTP 入口
 
 `GET /health/live` 是无认证存活探测，不是就绪证明。`/local/connect` 是有独立保护条件的本地引导，不是 hosted 登录。OAuth callback、预览 grant、凭据访问分别有独立处理和认证，不能当作匿名管理 API。Sandbox 内 Runtime 端点属于内部执行协议，不应传 owner Token。
-
-本页不宣称存在 OpenAPI 下载或通用部署 API。链接的逐操作页面说明 schema、错误、副作用和示例，已在[第一批收尾](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-closeout-batch1.json)中对照实现审阅。生成清单本身只证明路由归属；HTTP 执行与实云验收需要各自有明确范围的证据。

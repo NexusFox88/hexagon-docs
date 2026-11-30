@@ -1,6 +1,7 @@
 ---
 title: "监控与集合查询 HTTP 契约"
 description: "这些读取模型反映持久化控制平面状态，不是直接 Provider 检查、账单测量或模型执行成功证明。 全部 /v1 路由要求认证和租户归属。"
+sidebarTitle: "监控查询"
 ---
 
 这些读取模型反映持久化控制平面状态，不是直接 Provider 检查、账单测量或模型执行成功证明。全部 `/v1` 路由要求认证和租户归属。Health、Run 集合与 Session 列表/活动允许应用 Token；overview、pending、Fleet 要求 owner。
@@ -89,7 +90,7 @@ curl --fail-with-body --silent --show-error \
 
 Closed Session 的 runtime_state 显示 stopped，其他使用持久绑定状态。Latest_run 含 id/state/updated_at，按创建时间倒序选取。资源操作包含 id、kind、state、provider_resource_id、reason（仅 unknown/rejected 时填入）、updated_at，按创建时间/ID 排列，无记录为空数组。它不是实时 Provider 轮询，不能证明所有远端资源不存在；200 个 Session 的上限也不能用于确认全局清理。
 
-查询值不合法返回 `400 invalid_request`；应用 Token 访问 owner 路由返回 `403 owner_token_required`；未认证返回 401。具体调查使用[资源操作](/zh-CN/reference/resource-operations)与 [Runs](/zh-CN/reference/runs)。来源：[查询实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/queries.ts)、[Fleet 投影](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts)、[HTTP 路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。[监控契约审阅](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-monitoring-http-contract-review.json)通过当前处理器和真实 PostgreSQL，在新建并迁移的隔离 schema 中完成 36 项检查，覆盖角色、租户隔离、分页、search/state 语义、pending 分类、活动重叠、Fleet 上限与就绪响应。测试后已删除 schema。这些是受控的持久状态 fixture，不是云监控或网络传输验收。
+查询值不合法返回 `400 invalid_request`；应用 Token 访问 owner 路由返回 `403 owner_token_required`；未认证返回 401。具体调查使用[资源操作](/zh-CN/reference/resource-operations)与 [Runs](/zh-CN/reference/runs)。来源：[查询实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/queries.ts)、[Fleet 投影](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts)、[HTTP 路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。
 
 ## SDK 示例：分别读取运维视图
 
@@ -103,7 +104,6 @@ def read_operations_page(client, session_offset=0, pending_offset=0):
         'pending': client.pending(limit=25, offset=pending_offset),
         'activity': client.session_activity('24h'),
     }
-
 
 def read_authenticated_health(client):
     return client.request('GET', '/health')
@@ -126,13 +126,11 @@ async function readAuthenticatedHealth(client: Hexagon) {
 }
 ```
 
-
 `read_operations_page` / `readOperationsPage` 返回四次独立查询的观察，不是一个一致快照。Session 页的 `next_offset` 用作下一次 `session_offset` / `sessionOffset`，pending 页的游标则单独用作 `pending_offset` / `pendingOffset`。null 表示对应集合已到本次观察的末尾；不要把 Session offset 用于 pending，也不要由单页推断租户总量。并发变化可能移动 offset 分页。
 
 示例只选 open Session，不包含所有未关闭 Session。overview 的未知操作计数可能包含已 acknowledged、因而不在 pending 队列中的操作；activity 类别也可能重叠，不能直接相加得到总资源数。pending 行用于提示调查：行动前读取对应审批、Tool 调用或资源操作，并重新核对当前状态。不要把这个只读函数扩展为自动批准循环。
 
 通用 `request` 接收 `/health`，SDK 会补 `/v1`；传 `/v1/health` 会重复前缀。成功时返回 JSON，health 的 503 会成为 SDK 异常，不会由该函数作为普通状态对象返回。200 中仍可能有降级的执行或访问状态。读取结果不证明实时 Provider 状态或全局资源清理。鉴权、角色、校验、网络和解码错误向调用方传播；组合函数在首次失败时停止，没有内置部分结果恢复。
-
 
 ## 比较不同视图，不拼出虚假的总数
 

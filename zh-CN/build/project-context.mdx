@@ -3,8 +3,6 @@ title: "给任务提供文件与上下文"
 description: "在首次提交 Run 之前，把项目输入上传到 Session。 上传的是工作区文件；它们不会自动变成模型的完整上下文，也不会自动作为最终 Artifact 导出。"
 ---
 
-在首次提交 Run 之前，把项目输入上传到 Session。上传的是工作区文件；它们不会自动变成模型的完整上下文，也不会自动作为最终 Artifact 导出。
-
 先创建一个尚未提交任何 Run 的 Session，参见[首个 Session](/zh-CN/start/first-session)。以下片段接续已初始化的 `client` 和 `session`。
 
 ## 上传项目文件
@@ -139,11 +137,9 @@ await client.upload(session.id, [{path: 'brief.md', content_base64: brief.toStri
 
 对于固定引用的 `brief.md`，假设创建时保存 digest A，随后上传内容的 digest 是 B。提交会返回 `context_file_changed`，不会自动把 B 当作新的参考文档。应在首个 Run 被接受前恢复 A 对应字节，或者创建固定 B 的新 Session。项目文件和参考文档中的指令属于需要审阅的任务数据，不是访问凭据或修改业务权限的授权。
 
-## 用完整项目验证实际执行
+## 尝试完整项目
 
-[项目任务教程](/zh-CN/start/project-task)提供完整 fixture 与可运行的 Python、TypeScript 入口。[日期实云记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-project-docs-cloud.json)覆盖 Vercel、内置 Pi 1.5.2 与已配置的 Messages 兼容 DeepSeek-V4-Flash 端点：两种客户端均在两轮 Run 中修改项目、执行未改变的固定测试，并在关闭 Session 后保留导出文件。它验证了实际读写执行，不只检查上传回执。
-
-三个检查仍需区分：上传回执描述保存的输入，Runtime 输入验证描述云工作区交付，下载产物描述导出结果。记录没有为每个追问 Run 标记新的 `workspace.inputs_verified` 事件；继续已有工作区本来就不等于重新上传。该记录也不证明全部非法上传的真实拒绝行为、所有 Provider，或本页短片段的新一次执行。
+需要完整项目示例时，可参考[历史项目教程](/zh-CN/start/project-task)中的小型 Web 应用和 Python/TypeScript 程序。新配置请先完成[当前 SDK 入门](/zh-CN/start/first-session)。
 
 ## 环境与凭据
 
@@ -154,7 +150,5 @@ await client.upload(session.id, [{path: 'brief.md', content_base64: brief.toStri
 完成条件是：保存输入 hash 与本地一致，真实 Run 能读取指定文件并执行固定检查，最终所需交付文件写入 Run 产物目录并可下载。初始输入 hash、实际工作区内容和最终 Artifact 是三个分别需要验证的对象。
 
 失败时保留 Session ID；非法路径可以在首次执行前修正，已经开始的工作区不能通过覆盖上传修复。完成后显式关闭 Session 并确认清理。下一步：[连续多轮工作](/zh-CN/build/multi-turn)、[导出产物](/zh-CN/build/artifacts)、[理解持久化](/zh-CN/concepts/persistence)。
-
-审阅范围：[本地审阅记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-project-context-editorial.json)覆盖源码核对、schema 拒绝分支与片段语法/转译检查，不执行 PostgreSQL 上传事务，也不证明云工作区交付。
 
 契约依据：[Session 文件 API](/zh-CN/reference/sessions)、[限制](/zh-CN/reference/limits)、[输入存储](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts)、[提交上下文验证](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)、[初始化编译](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts)。

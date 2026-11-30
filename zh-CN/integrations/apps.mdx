@@ -3,11 +3,13 @@ title: "连接你的应用账户"
 description: "应用连接器把固定的第三方操作接入 ToolBroker。 一个 Connection 表示一个租户所属账户和所选操作，不是应用的全部 API。"
 ---
 
-应用连接器把固定的第三方操作接入 ToolBroker。一个 Connection 表示一个租户所属账户和所选操作，不是应用的全部 API。应用凭据留在控制平面，Session 只绑定使用权限。
+连接应用账户，选择允许 Agent 使用的操作。每个连接归属于一个租户并绑定具体账户。添加到 Session 前，先选择执行位置和凭据策略。
 
 ## 创建连接并选择操作
 
 下面以 Notion 只读配置为例。先把专用测试页面分享给 integration，并开放所需评论读取权限。这里创建连接不执行搜索或读取；验证会请求账户身份。环境变量来自私有配置，hosted 初始化见[自托管](/zh-CN/operate/self-host)。保存返回 ID 后复用。
+
+本例使用**控制平面执行**，让凭据保留在服务端，并支持逐次审批。任务调用此 Tool 时需要控制平面在线。需要在 Sandbox 内执行时，参考 [Tool 执行设置](/zh-CN/build/tools)。
 
 ```python
 import os
@@ -15,6 +17,7 @@ from hexagon import Hexagon
 client = Hexagon.local()
 connection = client.create_connection(
     kind="tool", provider="notion", name="Project notes",
+    execution={"location": "control_plane", "credential_mode": "provider_native"},
     credential=os.environ["NOTION_TOKEN"],
     config={"authentication":"api_key", "operations":["search","read_blocks","read_comments"]},
 )
@@ -30,6 +33,7 @@ const client = await Hexagon.local();
 const credential = process.env.NOTION_TOKEN;
 if (!credential) throw new Error('Set NOTION_TOKEN');
 const connection = await client.createConnection({
+  execution: { location: 'control_plane', credential_mode: 'provider_native' },
   kind: 'tool', provider: 'notion', name: 'Project notes', credential,
   config: { authentication: 'api_key', operations: ['search','read_blocks','read_comments'] },
 });
@@ -42,7 +46,7 @@ await client.updateConnection(connection.id, { enabled: true });
 
 操作默认选择非写项；显式 operations 只能选本页列出的 ID。所有写操作必须审批，replay=never；读操作也可能计费。授权、操作选择、第三方 scope 和具体资源分享是不同条件，任何一个缺失都可能拒绝调用。
 
-## OAuth 与权限证据
+## OAuth 与账户权限
 
 有 OAuth 的应用先注册部署/租户自己的 OAuth client，设置精确 callback URL，再从 Console 授权账户。没有内置共享授权 SaaS。Google 服务是独立连接与 consent，Microsoft 使用 delegated 权限。凭据通道的 HTTPS 入口不是 OAuth 管理 callback 的替代。
 

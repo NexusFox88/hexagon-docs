@@ -1,9 +1,8 @@
 ---
 title: "获取、保留和交付任务产物"
 description: "Artifact 是从 Run 工作区导出的文件快照。 它归控制平面存储管理，能够在 Session 的云资源关闭后继续下载。"
+sidebarTitle: "交付产物"
 ---
-
-Artifact 是从 Run 工作区导出的文件快照。它归控制平面存储管理，能够在 Session 的云资源关闭后继续下载。
 
 本页接续[首个 Session](/zh-CN/start/first-session)。你需要已授权的 Run ID 和客户端。
 
@@ -78,9 +77,9 @@ console.log(output);
 
 ## 判断交付是否完整
 
-hash 一致证明下载字节与导出快照一致，不证明代码正确、报告准确或 Agent 实际执行了要求的测试。执行前定义必需产物名称和任务专有检查；即使 Run 为 completed，空列表也不满足这些要求。最终回答、Run 结果和产物验证应分别记录。
+向用户提供下载前，确认所需文件齐全且可用。例如，报告任务应包含 `report.md`，打开后能看到要求的主题；代码任务应检查修改后的文件并运行项目测试。SHA-256 用于检查下载是否损坏，应用根据自己的交付要求决定何时显示“结果已就绪”。
 
-worker 对未中断的终态 invocation 尝试导出，包括失败或取消的执行。这些文件可能只是有用的部分结果，不应直接作为已验收交付。Runtime 中断会跳过该导出路径，不能假定未导出的工作区已经成为 Artifact。导出错误也可能使 Harness 本身成功的任务最终失败。决定是否重做前，先检查 Run 错误和时间线。
+worker 对未中断的终态 invocation 尝试导出，包括失败或取消的执行。可以把这些文件作为部分结果展示，并同时说明任务错误。Runtime 中断会跳过该导出路径，不能假定未导出的工作区已经成为 Artifact。导出错误也可能使 Harness 本身成功的任务最终失败。决定是否重做前，先检查 Run 错误和时间线。
 
 通过应用交付时，先认证请求者，再通过其业务任务定位 Artifact ID，由后端下载并核对字节，再返回下载响应。使用受控文件名和 `Content-Disposition: attachment`；不要在应用可信 origin 上直接渲染生成的 HTML。运行生成页面应使用独立的私有预览机制。
 
@@ -88,9 +87,9 @@ worker 对未中断的终态 invocation 尝试导出，包括失败或取消的�
 
 当前每个 Run 最多 64 个文件，每文件 4 MiB，总计 8 MiB。导出不接受符号链接或非普通文件。具体校验见[产物实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts)与 Runtime 导出逻辑。
 
-导出内容存储于 PostgreSQL，Session close 不删除这些内容。后续 Run 修改同名工作区文件不会覆盖前一 Run 的快照。这不是无限容量或永久归档保证：数据库备份、存储容量和你部署的保留政策仍需管理。
+导出内容存储于 PostgreSQL，Session close 不删除这些内容。后续 Run 修改同名工作区文件不会覆盖前一 Run 的快照。按部署需求管理数据库备份、可用容量和保留期限。
 
-## 常见问题与验收
+## 文件缺失或下载失败
 
 空列表时先看 Run 是否终态、文件是否写在正确目录、Harness 是否实际执行、导出是否失败。不要为了查文件重新提交任务。跨租户的 Artifact ID 不应可读；业务应用也必须验证接收者。
 
@@ -100,7 +99,7 @@ worker 对未中断的终态 invocation 尝试导出，包括失败或取消的�
 
 使用专用 Session 提交任务：在提供的本轮产物目录生成 `message.txt`，内容精确为 `Hello from Hexagon` 加换行；另生成 `status.json`，内容精确为 `{"ok":true}` 加换行。按[后端接入](/zh-CN/build/backend-integration)保存提交意图与 Run ID。等待 Run 终态；本成功练习要求 `completed`，其他结果应先检查错误。
 
-使用上文下载循环，并额外核对必需文件名及预期字节。如果任务合理地导出了其他文件，不必要求列表只能包含这两个文件。保存两个 Artifact ID 与 hash，显式关闭 Session 并确认资源清理，再用相同 ID 下载。字节应与关闭前一致；下载成功证明留存，不证明资源删除已经完成。
+使用上文下载循环，并额外核对必需文件名及预期字节。如果任务合理地导出了其他文件，不必要求列表只能包含这两个文件。保存两个 Artifact ID 与 hash，显式关闭 Session 并确认资源清理，再用相同 ID 下载。字节应与关闭前一致；资源删除状态在 Console 中另行确认。
 
 从仓库根目录运行完整的 [Python 程序](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/artifact-retention.py)或 [TypeScript 程序](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/artifact-retention.ts)。先完成[首个 Session 指南](/zh-CN/start/first-session)中的 SDK 安装，设置已启用的连接 ID。两个程序分别创建独立云 Session，会消耗 Provider 和模型资源：
 
@@ -116,8 +115,6 @@ npm --prefix sdk/typescript run build
 每个程序要求两个精确文件名与精确字节，核对全部导出文件的大小和 hash，等待 `completed`，显式关闭 Session，再用每个原 Artifact ID 重新下载比较字节。允许额外产物，但同样检查。下载文件使用生成的本地名称；原始元数据与 ID 保存在私有日志中。本练习使用日志作为下载记录，上文可复用片段则独立写出 `manifest.json`。
 
 Python 记录在 `.local/docs-artifacts-python/`，TypeScript 记录在 `.local/docs-artifacts-typescript/`。成功时日志阶段为 `closed_and_retention_checked`。十分钟观察超时不会取消任务；出错后保留日志，检查原 Session、Run 和资源操作，按首个 Session 的恢复表继续。程序拒绝覆盖现有日志，不要删除日志重试；确认清理后，先归档目录再开始独立实验。
-
-2026-11-20，两个程序分别通过 Vercel、内置 Pi 1.5.2 与配置的 Messages 端点（`deepseek-ai/DeepSeek-V4-Flash`）真实云执行。[两个文件的执行记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-artifact-retention-docs-cloud.json)确认了两个文件的精确字节与 hash、Run 完成、Session 关闭、资源删除记录完成以及关闭后下载字节一致。这不证明其他组合、无限留存，也不代表本轮进行了超限云测试。可运行的[项目教程](/zh-CN/start/project-task)提供更完整的实现：[带日期的双 SDK 记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-project-docs-cloud.json)核对每轮六个必需导出文件，包括代码与固定测试结果，并在所记载 Vercel/Pi/Messages 组合关闭后检查留存字节一致。
 
 ## 理解导出失败
 

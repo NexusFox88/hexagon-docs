@@ -3,8 +3,6 @@ title: "注册并运行 OCI Harness"
 description: "新 Harness 集成使用 OCI 镜像。 注册解析镜像元数据并固定 Linux amd64 manifest digest；它不是一次 Agent 任务，也不证明运行成功。"
 ---
 
-新 Harness 集成使用 OCI 镜像。注册解析镜像元数据并固定 Linux amd64 manifest digest；它不是一次 Agent 任务，也不证明运行成功。
-
 需要 owner 身份、允许的 registry 镜像，以及兼容 Sandbox 和模型连接。当前 registry 为 Docker Hub / GHCR；其他来源不能当任意 URL 拉取。
 
 ## 注册并预检
@@ -51,14 +49,11 @@ const session = await client.createSession(definition);
 
 分别记录三个检查点：注册成功解析元数据；Provider 准备并启动该镜像；Harness 完成所需行为。registry manifest 只证明第一项。镜像准备可能改变 Runtime 前提，因此运行身份和行为需要与源码镜像 digest 分开记录。
 
-
 ## 固定镜像示例的验证范围
 
-上面的镜像与显式 `opencode` 命令对应[11 月 18 日 MiniMax 矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-minimax-matrix.md)。选择已验证的 Modal 或 Fly Machines 连接，并按[验证注册表](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/verification.ts)使用精确的 MiniMax-M3 协议条目。该记录覆盖双 SDK、对话继续、远程 Tool、环境、产物与清理；本页不宣称本次重新拉取或执行了镜像。registry 可访问性与当前账户仍需验证。
+上面的镜像与显式 `opencode` 命令对应[11 月 18 日 MiniMax 矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-minimax-matrix.md)。选择已验证的 Modal 或 Fly Machines 连接，并按[验证注册表](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/verification.ts)使用精确的 MiniMax-M3 协议条目。该记录覆盖双 SDK、对话继续、远程 Tool、环境、产物与清理；registry 可访问性与当前账户仍需验证。
 
 如果选择不支持 OCI 的 Provider，在创建资源前保留失败预检的诊断，不删除兼容性检查，也不偷偷替换镜像掩盖失败。重复注册相同定义应返回相同选择；在相同 id/version 下改变 command 应产生版本冲突，变更应注册新版本。这两项都不能证明模型任务成功。随后按完整教程持久保存提交记录、验证输出与产物，最后确认计算资源及 Provider 所有的准备资源均已清理。
-
-[合并 Harness 证据复核](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-harness-reuse.json)将这里的精确 digest 匹配到 Python 与 TypeScript 独立 Modal 旅程，均验证产物并确认清理。当前隔离数据库检查另外证明，不支持镜像的 Provider 在创建 Session 或资源操作前被拒绝。这些检查不是新一轮镜像拉取或实云执行。
 
 ## Provider 与身份边界
 

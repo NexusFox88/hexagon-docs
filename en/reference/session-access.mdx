@@ -1,6 +1,7 @@
 ---
 title: "Session environment, authorization and access grants"
 description: "Use these operations to inspect effective environment values, compare pinned and current connection authorization, revoke a binding within one Session, or issue a scoped proxy credential."
+sidebarTitle: "Session access grants (legacy)"
 ---
 
 > Migration notice: this page retains legacy reference material. Credential listeners, reverse ingress and Session access-grant APIs belong to external-v1 and are removed in the current pinned version. Use [current network requirements](/en/operate/networking) and [version scope](/en/start/version); do not follow legacy tunnel or grant instructions for direct-v1.
@@ -122,18 +123,14 @@ def inspect_session_access(client, session_id):
     grants = client.list_access(session_id)['grants']
     return {'authorization': authorization, 'grants': grants}
 
-
 def read_private_process_environment(client, session_id):
     return client.session_environment(session_id)
-
 
 def issue_private_access(client, session_id, connection_id):
     return client.create_access(session_id, connection_id)
 
-
 def revoke_one_access_grant(client, grant_id):
     client.revoke_access(grant_id)  # HTTP 204 -> None
-
 
 def revoke_session_binding(client, session_id, connection_id):
     updated = client.revoke_session_connection(session_id, connection_id)
@@ -165,7 +162,6 @@ async function revokeSessionBinding(client: Hexagon, sessionId: string, connecti
 }
 ```
 
-
 The inspection helper makes two separate reads, not an atomic snapshot. It never requests environment plaintext or an access token. Returned account names and resource IDs can still be private. Expired/revoked grants remain in the list; do not treat its length as the number of usable grants. A local `ready` authorization observation does not verify provider access.
 
 Use the environment helper only when you deliberately need the immutable Agent-process values. It returns `{env, scope, mutable}` with plaintext `env`; keep it out of normal diagnostics, UI state and logs. For names only, use the redacted initialization endpoint. Environment inspection neither retrieves protected Provider credentials nor changes the running process.
@@ -181,6 +177,6 @@ The issue helper returns `{id, base_url, token, expires_at, implementation}`. Pe
 
 These helpers propagate errors without retries. Treat `session_connection_changed` as a pinned-version mismatch to investigate, not permission to modify an existing Session's bindings. `connection_not_bound` means the requested kind/binding is not eligible; `access_denied` can reflect Session revocation. A 404 on grant issuance can also mean the Session is no longer open. Check the operation-specific error table above before acting. Use the [protected HTTP guide](/en/integrations/http-tools) for proxy requests and [Tool authorization](/en/build/tool-authorization) for broker-managed calls.
 
-Local syntax/type checks do not verify a live environment read, proxy request or revocation. The example definitions themselves do not retrieve any secret or issue credentials.
+ The example definitions themselves do not retrieve any secret or issue credentials.
 
-Sources: [Session configuration](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/session-configuration.ts), [access issuance and authorization](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/access/access.ts), [HTTP routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts). This page is source-reviewed; no environment values were retrieved and no grants were issued/revoked in this documentation pass.
+Sources: [Session configuration](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/session-configuration.ts), [access issuance and authorization](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/access/access.ts), [HTTP routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts).

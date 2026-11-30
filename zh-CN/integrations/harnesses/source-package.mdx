@@ -1,6 +1,7 @@
 ---
 title: "注册兼容 source Harness 包"
 description: "当你需要维护已有的 hexagon-json-v1 源码 Harness 时使用本页。 新集成优先采用 OCI 镜像，以明确解释器和依赖环境。"
+sidebarTitle: "源码包注册"
 ---
 
 当你需要维护已有的 `hexagon-json-v1` 源码 Harness 时使用本页。新集成优先采用 [OCI 镜像](/zh-CN/integrations/harnesses/oci)，以明确解释器和依赖环境。源码包注册只存储租户所属的数据，控制平面不会导入或执行这些代码；实际安装和执行发生在云 Sandbox。
@@ -102,14 +103,10 @@ package API 验证源码布局与内容大小，不验证依赖是否存在或�
 | 看似成功的记录，但进程非零退出 | 执行失败，不能把记录提升为成功 |
 | 一条有效成功记录，退出码 0 | 仅代表解析成功；仍须检查实际工作与产物导出 |
 
-这些场景检查结果契约，不调用模型。本地源码包测试还会损坏上传字节，要求安装失败。数据库版本测试覆盖相同内容注册、内容变化冲突、注册表重建与租户隔离；必须实际连接测试数据库执行，才能宣称持久化检查通过。早期审阅执行了本地结果与完整性检查，数据库用例因缺少配置而跳过。后续[合并证据复核](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-harness-reuse.json)记录了隔离 PostgreSQL 执行：所选四个文件、16 项测试均通过，其中包含包版本持久化检查，临时 schema 已删除。兼容 API 仍受支持，本页不设定弃用或删除日期。
+源码包 API 检查上传字节并固定已注册版本。同一版本只能对应相同内容；修改包后请注册新版本。
 
 ## 验证完成条件
 
 至少验证两轮对话、一个实际 Tool、初始化（如声明）、产物、失败结果、取消和最终云资源清理。Python 与 TypeScript 客户端分别走完整旅程；自定义 Harness 使用 Python 并不能替代 Python SDK 的独立验证。保留准确版本、digest、组合与验证范围。
-
-本页核对了注册 schema、SDK 方法、worker 委托凭据路径和示例源码；本次文档编写未重新运行实云任务，不能由此宣称新包已验收。
-
-[合并 Harness 证据复核](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-harness-reuse.json)将历史自定义包完整旅程与当前版本不可变、严格结果解析检查分开记录。当前 Python 示例在留存源码上增加了可选 initialization context/system 处理；旧实云证据仅复用于未配置这些选项的未变路径，不声称新包 digest 或可选初始化行为已重新通过实云。
 
 依据：[源码包契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/custom-harnesses.md)、[源码包实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts)、[worker](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts)。下一步：[Harness 适配器](/zh-CN/contribute/harness-adapters)、[OCI 注册](/zh-CN/integrations/harnesses/oci)、[HTTP API](/zh-CN/reference/http)。

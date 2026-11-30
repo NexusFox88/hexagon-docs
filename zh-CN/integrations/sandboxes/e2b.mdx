@@ -3,8 +3,6 @@ title: "接入 E2B"
 description: "使用 E2B 运行云端 Harness，并通过 Hexagon 管理任务、私有预览和资源生命周期。 本页针对当前 E2B 连接器；凭据必须属于允许创建和删除目标 Sandbox 的账户，OCI 路线还需要 Template 构建和删除权限。"
 ---
 
-使用 E2B 运行云端 Harness，并通过 Hexagon 管理任务、私有预览和资源生命周期。本页针对当前 E2B 连接器；凭据必须属于允许创建和删除目标 Sandbox 的账户，OCI 路线还需要 Template 构建和删除权限。
-
 ## 模板与连接
 
 准备 E2B API key 和一个实际可用的模板标识。控制平面连接 schema 只有 `template`，默认值为 `base`；不要给 config 添加 CPU、内存等未定义字段。内置 Harness 使用该模板，资源规格由模板决定。
@@ -86,11 +84,7 @@ E2B 声明 network_allowlist。限制作用于 Sandbox 出站网络；允许名�
 
 E2B SDK 使用自己的 dispatcher；当前连接器显式选择环境代理，`NODE_USE_ENV_PROXY=0` 会关闭这项选择。排查连接失败时需同时考虑控制平面出站网络，不能只检查 Sandbox 网络策略。
 
-本页根据当前实现核对，未重新执行云任务。历史内置 Harness 双 SDK 结果见[执行矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md)，休眠分支见[serverless 证据](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json)。不要将历史内置成功外推到新 OCI 镜像。
-
 依据：[E2B 连接器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/e2b.ts)、[Harness 镜像契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/harness-images.md)。下一步：[首次任务](/zh-CN/start/first-session)、[空闲与唤醒](/zh-CN/build/idle-and-wake)、[清理对账](/zh-CN/operate/reconciliation)。
-
-后续证据：[E2B OCI 专项](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-e2b-oci-preparation.md)记录了 OpenCode 的 Python/Chat 与 TypeScript/Messages 独立旅程、文件字节恢复及模板清理。该范围不覆盖所有 SDK/协议组合；历史失败仍保留。见[组合证据阅读指南](/zh-CN/integrations/verified-combinations)。
 
 ## 区分三种模板与资源身份
 

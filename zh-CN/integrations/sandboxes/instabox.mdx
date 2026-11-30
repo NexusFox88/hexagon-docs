@@ -3,7 +3,7 @@ title: "接入 Instabox"
 description: "Instabox 提供文件、命令、私有访问和原生 suspend/resume。 当前不声明 OCI、网络 allowlist 或原生 Org Secret 集成。"
 ---
 
-Instabox 提供文件、命令、私有访问和原生 suspend/resume。当前不声明 OCI、网络 allowlist 或原生 Org Secret 集成。账户验证、真实创建、任务执行和最终清理是独立检查，不能由其中一项成功推断其他项。
+账户验证、真实创建、任务执行和最终清理是独立检查，不能由其中一项成功推断其他项。
 
 ## 主机与账户前提
 
@@ -90,6 +90,6 @@ suspend/resume/create/delete 均有 Provider operation。只有目标机器、�
 | 私有访问失败 | 证书目标、信任、有效期、SSH 网络、应用端口 |
 | instabox_deletion_unconfirmed | 原删除操作与 machine 查询 |
 
-额度较小时串行验证两套 SDK，不删减任何 SDK 的旅程。完成条件包括实际任务、文件完整性、私有访问、两轮恢复、删除确认与产物留存。本页核对实现，没有新运行云任务；参阅[执行矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md)与[serverless 证据](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json)。
+额度较小时串行验证两套 SDK，不删减任何 SDK 的旅程。完成条件包括实际任务、文件完整性、私有访问、两轮恢复、删除确认与产物留存。参阅[执行矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md)与[serverless 证据](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json)。
 
 依据：[Instabox 工程指南](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/instabox.md)、[连接器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/instabox.ts)、[SSH 传输](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/instabox-transport.ts)。下一步：[对账](/zh-CN/operate/reconciliation)、[故障排查](/zh-CN/operate/troubleshooting)、[已验证组合](/zh-CN/integrations/verified-combinations)。

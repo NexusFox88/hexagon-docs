@@ -1,9 +1,10 @@
 ---
 title: "Recover from disconnects, retries, cancellation, and unknown outcomes"
 description: "Identify whether you lost observation, a request response, the execution process, or an external operation result."
+sidebarTitle: "Recover and retry tasks"
 ---
 
-Identify whether you lost observation, a request response, the execution process, or an external operation result. A timeout is not proof of failure; reconnecting is not resubmitting work.
+A timeout is not proof of failure; reconnecting is not resubmitting work.
 
 | Observation | Retain and inspect | Next action |
 | --- | --- | --- |
@@ -64,7 +65,6 @@ const current = await client.run(runId);
 Cancellation prevents new Tool dispatch, but dispatched requests can complete or become unknown. Late approvals cannot revive execution. Cancelling a Run and cleaning up a Session are separate; close unused Sessions and confirm deletion.
 
 An AbortSignal or stopped Python stream stops observation, not execution. Do not map leaving a page to cancellation unless that is an explicit, communicated product behavior.
-
 
 Cancellation can immediately settle a queued Run as cancelled, while executing work enters cancelling first. Poll the durable Run state until terminal; a successful cancel response alone is not proof that in-flight work has stopped. Explicit Session close can return session_busy while work remains active. Settle or cancel that work, then close and verify cloud cleanup as a separate outcome.
 

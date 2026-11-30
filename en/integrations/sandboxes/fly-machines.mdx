@@ -3,7 +3,7 @@ title: "Connect Fly Machines"
 description: "Fly Machines and Fly Sprites are independent providers."
 ---
 
-Fly Machines and Fly Sprites are independent providers. Use `fly-machines` here: each Session owns a dedicated App, private network, and Machine. The durable resource ID is the App ID. An App created before a lost Machine response must still be retained and reconciled.
+Use `fly-machines` here: each Session owns a dedicated App, private network, and Machine. The durable resource ID is the App ID. An App created before a lost Machine response must still be retained and reconciled.
 
 ## Configuration and permissions
 
@@ -100,6 +100,6 @@ Partial creation can leave an empty App; absent compute does not establish App c
 
 For fly_machine_not_ready, inspect unique Machine/state/ownership. For fly_resume_state_pending, inspect the original state. For harness_runtime_prerequisites_unavailable, inspect image preparation. For fly_app_deletion_unconfirmed, inspect original App deletion.
 
-This page is source-reviewed without new cloud execution. Historical scope is in the [execution matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md) and [serverless ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json).
+ Historical scope is in the [execution matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md) and [serverless ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json).
 
 Sources: [image lifecycle](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/harness-images.md), [connector](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/fly-machines.ts), [private proxy](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/fly-machines-proxy.ts). Next: [OCI Harness](/en/integrations/harnesses/oci), [idle and wake](/en/build/idle-and-wake), [reconciliation](/en/operate/reconciliation).

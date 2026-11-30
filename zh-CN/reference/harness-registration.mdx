@@ -1,9 +1,8 @@
 ---
 title: "Catalog 与 Harness 注册 HTTP 契约"
 description: "Owner 和应用 Token 均可发现目录，两种注册接口要求 owner。 注册按租户隔离，不等于启动 Sandbox、测试模型或证明声明能力。"
+sidebarTitle: "目录与 Harness 注册"
 ---
-
-Owner 和应用 Token 均可发现目录，两种注册接口要求 owner。注册按租户隔离，不等于启动 Sandbox、测试模型或证明声明能力。
 
 ## 发现目录
 
@@ -99,4 +98,4 @@ curl --fail-with-body --silent --show-error \
 
 私有 registry Secret 错误见上文。source package 的路径、入口文件、文件数、编码后大小和严格 schema 违规返回 `400 invalid_request`；成功注册包不会运行解释器或验证执行行为。registry 内部可对有界读取失败重试，这不授权重试镜像发布、云资源分配或外部 Tool 写入。
 
-来源：[目录投影](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/catalog.ts)、[OCI 注册](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/images.ts)、[源码包](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts)、[路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。示例 origin 不带 `/v1`；本轮没有访问 registry、执行注册或云任务。下一步：[HTTP 总览](/zh-CN/reference/http)、[Harness 选择](/zh-CN/integrations/harnesses)。
+来源：[目录投影](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/catalog.ts)、[OCI 注册](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/images.ts)、[源码包](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts)、[路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。示例 origin 不带 `/v1`；下一步：[HTTP 总览](/zh-CN/reference/http)、[Harness 选择](/zh-CN/integrations/harnesses)。

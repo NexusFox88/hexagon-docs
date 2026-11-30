@@ -1,9 +1,10 @@
 ---
 title: "资源操作审阅 HTTP 契约"
 description: "这些 owner 专用接口用于调查结果可能不确定的云资源操作，只有配置 lifecycle 服务时才可用。 所有查询均检查租户归属。"
+sidebarTitle: "资源操作"
 ---
 
-这些 owner 专用接口用于调查结果可能不确定的云资源操作，只有配置 lifecycle 服务时才可用。所有查询均检查租户归属。Acknowledge 记录审阅决定，不证明云资源不存在或清理成功。
+Acknowledge 记录审阅决定，不证明云资源不存在或清理成功。
 
 示例使用 HEXAGON_API_TOKEN 中的 owner Token，HEXAGON_API_URL 为不含 `/v1` 的控制平面 origin。资源 ID 应保存在私有恢复记录中，不进入公共报告。未认证返回 401，应用 Token 返回 `403 owner_token_required`。
 
@@ -86,7 +87,7 @@ curl --fail-with-body --silent --show-error \
 
 Acknowledge 不会将 unknown 改为 completed/deleted，reopen 不保证自动尝试已执行。确认实际清理前保留未解决资源 ID。Provider 调查与核对见[对账流程](/zh-CN/operate/reconciliation)。
 
-来源：[操作查询与审阅派发](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/operations.ts)、[路由参数](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)、[生命周期对账](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts)。源码和 schema 审阅不证明本轮真实云恢复验收通过。
+来源：[操作查询与审阅派发](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/operations.ts)、[路由参数](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)、[生命周期对账](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts)。
 
 ## 跟踪同一未解决操作的审阅过程
 
@@ -112,7 +113,5 @@ Acknowledge 不会将 unknown 改为 completed/deleted，reopen 不保证自动�
 | 响应丢失 | 无法确认响应，也不能据此判断服务端是否已提交 | 恢复查询同一操作记录，不从传输失败推断没有资源或没有审阅 |
 
 SDK 对非成功 HTTP 响应抛出异常，但 `200` 中包含 `reconciliation_error` 时仍正常返回对象。SDK 调用后必须检查该字段与 `state`。运维判断路径见[应用对账流程](/zh-CN/operate/reconciliation)。
-
-[路由与事务审阅](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-resource-review-http-contract-review.json)在隔离 schema 中使用真实 PostgreSQL，通过了当前源码处理器的 30 项检查，包含八次受控生命周期派发。验证范围包括分页/投影、租户/角色拒绝、可审阅状态、重复审阅、提交先于派发、派发优先级、错误响应及 50 条历史上限。生命周期回调使用 stub，不代表实际云对账成功。临时 schema 已删除。
 
 下一步：[HTTP 总览](/zh-CN/reference/http)、[Session 生命周期](/zh-CN/reference/sessions)。

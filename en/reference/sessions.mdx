@@ -1,9 +1,10 @@
 ---
 title: "Sessions HTTP contract"
 description: "A Session pins a working configuration and holds successive Runs."
+sidebarTitle: "Sessions"
 ---
 
-A Session pins a working configuration and holds successive Runs. Creating one does not submit a task or prove that a cloud Sandbox can execute it. This page describes the source contract for creation, inspection, initial files and lifecycle operations. Paths include `/v1`; examples assume an authenticated backend and an origin in `HEXAGON_API_URL` without that prefix.
+Create a Session to hold the configuration and workspace for successive Runs, then submit a Run to start a task. This reference covers creation, initial files, inspection and lifecycle operations. Paths include `/v1`; set `HEXAGON_API_URL` to your control-plane origin without that prefix.
 
 ## Create and preflight
 
@@ -190,7 +191,7 @@ Malformed strict schemas return `400 invalid_request`. Common domain failures in
 
 This page does not substitute for the remaining operation references: tenant-wide Session lists/activity, sensitive environment retrieval, current authorization, per-Session connection revocation and access/preview grants. Their route permissions remain in the [HTTP inventory](/en/reference/http); their behavior is described in [connection lifecycle](/en/build/connection-lifecycle), [private previews](/en/build/private-preview) and [initialization](/en/concepts/initialization).
 
-Sources: [Session schemas and operations](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts), [initialization](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts), [environment](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/environment.ts), [file inputs](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts), [lifecycle](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts), [HTTP routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts). These are source-reviewed examples; no HTTP or cloud execution is claimed by this reference.
+Sources: [Session schemas and operations](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts), [initialization](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts), [environment](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/environment.ts), [file inputs](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts), [lifecycle](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts), [HTTP routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts).
 
 Related endpoint contracts: [Session collections and activity](/en/reference/monitoring), [environment, authorization and proxy grants](/en/reference/session-access), [artifacts and browser preview grants](/en/reference/artifacts-previews). These routes return distinct projections and have separate permissions; do not reuse a single Session response schema for all of them.
 

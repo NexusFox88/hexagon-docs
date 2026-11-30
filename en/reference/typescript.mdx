@@ -31,8 +31,6 @@ node --input-type=module -e 'import { Hexagon } from "@hexagon/agent-sdk"; conso
 
 The last command should print `function`. Use the filename printed by `npm pack` if the version changes. `--ignore-scripts` skips the package's prepack build, so the explicit build must succeed first. Packing writes a local archive; it does not publish to npm. Keep the archive with the source revision for reproducibility. The package exports ESM and TypeScript declarations from `dist`; a CommonJS `require` entry is not declared.
 
-The local tarball path has been checked by installing into a temporary application outside the checkout. A loopback simulated HTTP service verified authenticated Run retrieval, a decimal event cursor above JavaScript's safe integer range, and `HexagonError` status/code conversion. This proves package consumption and those client behaviors, not actual server authorization or cloud execution. See the [installation evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-typescript-installed-package.json).
-
 ## Initialize a client
 
 ```typescript
@@ -50,8 +48,6 @@ Never embed control-plane Tokens in frontend bundles. Authenticate business user
 ## Public methods and actual return types
 
 This inventory is generated with the installed TypeScript compiler from the source declarations and inferred return types. Initializers show real defaults; `Promise<any>` is preserved rather than replaced with an invented response model. JSON responses are not runtime-validated by these types. Generic request returns `undefined` for HTTP 204 even when a caller supplies an incompatible generic type.
-
-
 
 | Declaration | Inferred return | Call context |
 | --- | --- | --- |
@@ -132,8 +128,6 @@ This inventory is generated with the installed TypeScript compiler from the sour
 | &lt;code>async downloadArtifact(id: string): Promise&lt;Uint8Array&gt;&lt;/code> | &lt;code>Promise&lt;Uint8Array&lt;ArrayBufferLike&gt;&gt;&lt;/code> | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/artifacts) |
 | &lt;code>async *stream(run: string, after = '0', signal?: AbortSignal): AsyncGenerator&lt;RunEvent&gt;&lt;/code> | &lt;code>AsyncGenerator&lt;RunEvent, any, any&gt;&lt;/code> | [Contract/errors](/en/reference/runs) · [Example](/en/build/stream-events) |
 
-
-
 Regenerate using `node tooling/generate-typescript-doc-index.mjs`. Server schemas still validate `unknown`, input objects and query values. Optional query fields should be omitted rather than explicitly set to undefined: list methods stringify supplied entries. Pagination is explicit; events and artifacts retain their collection envelopes.
 
 ## Exported types
@@ -202,8 +196,6 @@ Ordinary JSON request errors become HexagonError with server code or `http_error
 Use [connections](/en/build/connection-lifecycle) for CRUD and validation; [applications](/en/integrations/apps) and [MCP](/en/integrations/mcp) for operation selection; [Agent templates](/en/build/agent-templates) for revisions; [approvals](/en/build/approvals) and [reconciliation](/en/operate/reconciliation) for decisions. Secret, Token, OAuth and deployment methods require the appropriate management role. Their presence in the class does not authorize the caller. Keep grants and returned credentials out of logs.
 
 Generic `request<T>(method, path, ...)` can reach implemented JSON endpoints without a convenience method, such as a Session-scoped Run list. It cannot invent endpoints, perform browser OAuth interaction or proxy arbitrary binary responses. The generic type parameter is a compile-time assertion, not a schema check. There is no built-in durable journal, universal pagination loop or safe automatic retry for side effects.
-
-The source-derived inventory, linked example callsites and return/error contract mapping have been reviewed for every public method. Linked examples share setup and normative HTTP contracts; their presence is not proof that every operation has been executed. Installed-package tests and cloud journeys retain their recorded scope and date. See [testing](/en/contribute/testing) for the distinction between source, type, deterministic and cloud evidence.
 
 ## Managed Secret and application Token calls
 
@@ -338,7 +330,7 @@ Validation can contact providers, refresh OAuth credentials and incur model usag
 
 Updating `config` replaces the whole config object. Credential/config changes reset readiness, so do not combine them with `enabled: true`. Even repeated disablement, disconnect or an empty PATCH can advance versions. The snippets propagate HTTP/network errors without retrying; after a lost response, inspect the original ID and state. The inspect helper may return private account metadata and is not a logging payload.
 
-See [connection response contracts](/en/reference/connections) for exact fields/errors, [connection changes](/en/build/connection-lifecycle) for existing Session handling, and [OAuth](/en/reference/oauth) for consent. These examples have local syntax/type verification, not fresh provider-validation or cloud-execution evidence.
+See [connection response contracts](/en/reference/connections) for exact fields/errors, [connection changes](/en/build/connection-lifecycle) for existing Session handling, and [OAuth](/en/reference/oauth) for consent.
 
 ## Catalogs and OAuth consent calls
 
@@ -442,7 +434,7 @@ npm --prefix sdk/typescript run build
 
 It checks Run/Session association, reads bounded event pages, queries current Run state and lists artifact IDs/sizes/digests. It omits task/event/output content and artifact names; resource IDs still require private handling. It never submits, approves, cancels or closes work. Decimal-string cursors use BigInt comparisons rather than lossy JavaScript numbers.
 
-`last_observed_cursor` is diagnostic, not an application-consumer checkpoint: this program counts events instead of persistently storing their payloads. `reached_empty_event_page` describes one query, not Run completion. Separate state/event/artifact reads are not an atomic snapshot. Continue diagnostics from that cursor when bounded, but do not use it to skip unprocessed application events. Type checking and fake-client checks do not certify real API or cloud behavior. See [Run contracts](/en/reference/runs) and [recovery](/en/build/recovery).
+`last_observed_cursor` is diagnostic, not an application-consumer checkpoint: this program counts events instead of persistently storing their payloads. `reached_empty_event_page` describes one query, not Run completion. Separate state/event/artifact reads are not an atomic snapshot. Continue diagnostics from that cursor when bounded, but do not use it to skip unprocessed application events.  See [Run contracts](/en/reference/runs) and [recovery](/en/build/recovery).
 
 [Example setup, stages and recovery](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/README.md).
 

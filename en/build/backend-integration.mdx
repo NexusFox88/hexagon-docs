@@ -1,11 +1,10 @@
 ---
 title: "Integrate an Agent into your backend"
 description: "Keep the Hexagon client in your backend. Authenticate business users there, persist Session and Run identifiers, and return authorized results to the frontend."
+sidebarTitle: "Backend integration"
 ---
 
-> Current public evaluation: `30900821d88597e9f2da01511a083adc259b573b`. [Version, credentials and evidence scope](/en/start/version).
-
-Keep the Hexagon client in your backend. Authenticate business users there, persist Session and Run identifiers, and return authorized results to the frontend. The browser should not hold control-plane administration credentials.
+The browser should not hold control-plane administration credentials.
 
 This guide assumes the [first Session tutorial](/en/start/first-session), verified Sandbox/model connections, and a durable application database. Code snippets illustrate SDK calls; authentication, business authorization, and application transactions remain your responsibility.
 
@@ -149,8 +148,6 @@ Prepare commits the local intent without calling Hexagon. Submit sends that save
 
 The CLI user argument is demonstration input, **not authentication**. A real HTTP handler obtains the principal from its authenticated session. Bind belongs only in the trusted Session-creation response handler, never an endpoint allowing users to claim arbitrary Sessions. The example includes durable submission, verified artifact delivery and explicit cleanup steps. It does not implement Session-creation reconciliation, frontend event delivery, task queues or a background cleanup scheduler; follow the corresponding procedures on this page. The database contains original inputs and must be treated as sensitive application data, not uploaded or dumped to logs.
 
-The [check record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-backend-intents-example.json) uses real SQLite and a fake SDK to verify lost responses, restart, identical resubmission, known-Run querying, cross-user denial and intent conflicts. It does not contact a real control plane or prove dual-SDK cloud acceptance. Equivalent TypeScript SDK calls appear above; application database transactions remain the integrator's responsibility.
-
 Run the offline persistence checks without SDK installation or cloud credentials:
 
 ```sh
@@ -174,8 +171,6 @@ The method checks business ownership before remote calls, verifies that the save
 An active Run is rejected by this example’s delivery policy, although the underlying API can list exports during execution. Keep progress events separate from settled-result delivery. An unknown artifact, wrong association or integrity failure must not become a successful empty download. Map these failures to your application’s response contract and retain enough private context for diagnosis.
 
 Return bytes as an attachment using an application-chosen safe filename and `application/octet-stream`; do not render generated HTML on your application origin. Recheck the authenticated user on each download and event-subscription request. If your product supports sharing or ownership transfers, implement that authorization policy explicitly rather than treating possession of a Run/artifact ID as permission.
-
-The [delivery check record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-backend-artifact-delivery-review.json) uses real temporary SQLite and a fake SDK. It checks restart-safe delivery, cross-user and unrelated-artifact denial, wrong remote associations, active-Run refusal and corrupted bytes, alongside submission recovery. It does not implement login, a production HTTP download endpoint, streaming large responses or the equivalent TypeScript database integration.
 
 ## Handle concurrency and cleanup
 
@@ -206,10 +201,8 @@ The runnable example stores cleanup separately from submissions. After deciding 
 
 This command is an observable cleanup step, not a background scheduler. A production worker needs bounded backoff, monitoring and ownership of each pending record. Serialize submission admission and close intent across workers; the example’s local check is not a distributed lock and cannot eliminate races with already in-flight submissions. Hexagon’s active-Run check remains necessary.
 
-The [cleanup example checks](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-backend-cleanup-review.json) use real SQLite and a fake SDK to verify restart persistence, blocking subsequent new work, lost-close-response recovery, failure retention and cross-user denial. They do not establish real cloud deletion or a concurrent production scheduler. Keep your application cleanup record alongside the control plane’s resource-operation evidence.
-
 ## Verify the integration
 
-Test cross-user denial, lost-response recovery returning the same Run, backend restart without creating new work, frontend reconnect without duplicated events, and confirmed closure with retained artifacts. These are acceptance requirements, not claims that the snippets have passed a fresh cloud journey.
+Test cross-user denial, lost-response recovery returning the same Run, backend restart without creating new work, frontend reconnect without duplicated events, and confirmed closure with retained artifacts.
 
 Sources: [Run submission implementation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts), [Token authentication](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/api-auth.ts), [SDK guide](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md), [HTTP contracts](/en/reference/http). Next: [Continue in a Session](/en/build/multi-turn), [stream events](/en/build/stream-events), [recover interrupted requests](/en/build/recovery).

@@ -3,7 +3,7 @@ title: "Limits and configurable boundaries"
 description: "This page lists API and execution bounds from the current source, not provider account quotas."
 ---
 
-This page lists API and execution bounds from the current source, not provider account quotas. MiB means 1048576 bytes; KiB means 1024 bytes. JS code units are JavaScript string-length units, not UTF-8 bytes; non-ASCII text may hit byte limits earlier. These values describe this source snapshot; check implementation when upgrading.
+MiB means 1048576 bytes; KiB means 1024 bytes. JS code units are JavaScript string-length units, not UTF-8 bytes; non-ASCII text may hit byte limits earlier. These values describe this source snapshot; check implementation when upgrading.
 
 ## Requests and execution
 
@@ -63,7 +63,6 @@ Primary source: [modules/execution/inputs.ts](https://github.com/NexusFox88/hexa
 
 Primary source: [modules/sandboxes/previews.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts).
 
-
 ## Cross-check the sources
 
 The tables also use [Run input/events](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts), [initialization](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts), [environment](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/environment.ts), [artifacts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts), [OCI registration](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/images.ts), [image resolution](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/registry.ts) and [source packages](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts). Most schema bounds have no separate administration setting. Configurable Session timeouts do not make every implementation limit adjustable.
@@ -110,7 +109,7 @@ Distinguish schema rejection from domain errors. Combined input/background overf
 
 Reduce input, batch uploads, export only needed files or select a suitable execution combination. Batching does not bypass per-file bounds. Do not change a required allowlist to unrestricted merely to pass validation. Network faults and provider quota refusals are separate from Hexagon input limits; reconcile an unknown create outcome before attempting another allocation.
 
-Values were source-reviewed; focused local encoding/schema evaluations are recorded in the [limits review](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-limits-reference-review.json). This is not exhaustive boundary coverage or cloud load testing. Unlisted account capacity, total throughput or price is not unlimited and does not imply a service-level guarantee.
+Provider account quotas and pricing are separate from these API limits. Check your account plan before increasing concurrency or storage use.
 
 Next: [project context](/en/build/project-context), [artifacts](/en/build/artifacts), [troubleshooting](/en/operate/troubleshooting).
 

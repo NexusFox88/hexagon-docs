@@ -7,13 +7,13 @@ The management API is served under `/v1` at your control-plane origin. For a def
 
 ## Find an operation
 
-Every literal management route in the current server has a draft operation-page assignment. The mapping checks route/page presence, not exhaustive schema accuracy or runtime acceptance. Use the contracts below for request/response behavior and the generated inventory for route permissions.
+Choose a resource below for request fields, response examples and errors. The route inventory lists which operations accept application tokens.
 
 | Resource | Contract |
 | --- | --- |
 | Runs, events and cancellation | [Runs, events and cancellation](/en/reference/runs) |
 | Session creation, files and lifecycle | [Session creation, files and lifecycle](/en/reference/sessions) |
-| Session environment, authorization and grants | [Session environment, authorization and grants](/en/reference/session-access) |
+| Session environment, authorization and grants | [Session environment, authorization and grants (legacy)](/en/reference/session-access) |
 | Artifact bytes and private previews | [Artifact bytes and private previews](/en/reference/artifacts-previews) |
 | Approvals and Tool recovery | [Approvals and Tool recovery](/en/reference/approvals-tools) |
 | Connections, validation and usage | [Connections, validation and usage](/en/reference/connections) |
@@ -24,7 +24,7 @@ Every literal management route in the current server has a draft operation-page 
 | Catalog and Harness registration | [Catalog and Harness registration](/en/reference/harness-registration) |
 | Resource operation reconciliation | [Resource operation reconciliation](/en/reference/resource-operations) |
 | Monitoring and collection queries | [Monitoring and collection queries](/en/reference/monitoring) |
-| Local deployment configuration | [Local deployment configuration](/en/reference/deployment) |
+| Local deployment configuration | [Local deployment configuration (legacy)](/en/reference/deployment) |
 
 ## Authentication and common conventions
 
@@ -46,91 +46,87 @@ Keep Tokens out of terminal recordings and public evidence. `HEXAGON_API_URL` he
 
 This table is generated from literal `api.get/post/put/patch/delete` registrations in [server.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts). Application-token classification calls the actual [policy](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts). Route presence is conditional on services supplied at startup; local deployment settings routes are not promised on hosted deployments. “Allowed” is the role check, not a waiver of ownership, state, capability or body validation.
 
-
-
 | Method | Path | Application token |
 | --- | --- | --- |
-| GET | `/v1/tokens` | Owner required / 要求 owner |
-| POST | `/v1/tokens` | Owner required / 要求 owner |
-| POST | `/v1/tokens/:id/rotate` | Owner required / 要求 owner |
-| DELETE | `/v1/tokens/:id` | Owner required / 要求 owner |
-| GET | `/v1/health` | Allowed / 允许 |
-| GET | `/v1/deployment` | Owner required / 要求 owner |
-| PUT | `/v1/deployment` | Owner required / 要求 owner |
-| POST | `/v1/deployment/ingress/retry` | Owner required / 要求 owner |
-| POST | `/v1/deployment/ingress/stop` | Owner required / 要求 owner |
-| GET | `/v1/secrets` | Owner required / 要求 owner |
-| POST | `/v1/secrets` | Owner required / 要求 owner |
-| GET | `/v1/secrets/:id` | Owner required / 要求 owner |
-| PATCH | `/v1/secrets/:id` | Owner required / 要求 owner |
-| DELETE | `/v1/secrets/:id` | Owner required / 要求 owner |
-| GET | `/v1/applications` | Owner required / 要求 owner |
-| PUT | `/v1/applications/:provider/oauth-client` | Owner required / 要求 owner |
-| POST | `/v1/connections/:id/authorize` | Owner required / 要求 owner |
-| GET | `/v1/authorization-flows/:id` | Owner required / 要求 owner |
-| DELETE | `/v1/authorization-flows/:id` | Owner required / 要求 owner |
-| GET | `/v1/catalog` | Allowed / 允许 |
-| POST | `/v1/harnesses` | Owner required / 要求 owner |
-| POST | `/v1/harness-packages` | Owner required / 要求 owner |
-| GET | `/v1/connections` | Allowed / 允许 |
-| POST | `/v1/connections` | Owner required / 要求 owner |
-| GET | `/v1/connections/:id/usage` | Owner required / 要求 owner |
-| GET | `/v1/connections/:id/dependencies` | Owner required / 要求 owner |
-| GET | `/v1/connections/:id` | Allowed / 允许 |
-| PATCH | `/v1/connections/:id` | Owner required / 要求 owner |
-| POST | `/v1/connections/:id/discover-mcp` | Owner required / 要求 owner |
-| GET | `/v1/connections/:id/authorization` | Owner required / 要求 owner |
-| POST | `/v1/connections/:id/disconnect` | Owner required / 要求 owner |
-| POST | `/v1/connections/:id/validate` | Owner required / 要求 owner |
-| DELETE | `/v1/connections/:id` | Owner required / 要求 owner |
-| GET | `/v1/agents` | Allowed / 允许 |
-| POST | `/v1/agents` | Allowed / 允许 |
-| GET | `/v1/agents/:id` | Allowed / 允许 |
-| PUT | `/v1/agents/:id` | Owner required / 要求 owner |
-| POST | `/v1/agents/:id/archive` | Owner required / 要求 owner |
-| POST | `/v1/agents/:id/copy` | Owner required / 要求 owner |
-| POST | `/v1/agents/preflight` | Allowed / 允许 |
-| GET | `/v1/overview` | Owner required / 要求 owner |
-| GET | `/v1/pending` | Owner required / 要求 owner |
-| GET | `/v1/runs` | Allowed / 允许 |
-| GET | `/v1/sessions` | Allowed / 允许 |
-| GET | `/v1/sessions/activity` | Allowed / 允许 |
-| GET | `/v1/fleet` | Owner required / 要求 owner |
-| POST | `/v1/sessions/preflight` | Allowed / 允许 |
-| POST | `/v1/sessions` | Allowed / 允许 |
-| GET | `/v1/sessions/:id/access` | Allowed / 允许 |
-| POST | `/v1/sessions/:id/access` | Allowed / 允许 |
-| DELETE | `/v1/access/:id` | Allowed / 允许 |
-| GET | `/v1/sessions/:id/environment` | Owner required / 要求 owner |
-| GET | `/v1/sessions/:id/authorization` | Owner required / 要求 owner |
-| DELETE | `/v1/sessions/:id/connections/:connection` | Owner required / 要求 owner |
-| GET | `/v1/sessions/:id/initialization` | Allowed / 允许 |
-| GET | `/v1/sessions/:id` | Allowed / 允许 |
-| GET | `/v1/sessions/:id/files` | Allowed / 允许 |
-| POST | `/v1/sessions/:id/files` | Allowed / 允许 |
-| GET | `/v1/resource-operations` | Owner required / 要求 owner |
-| GET | `/v1/resource-operations/:id` | Owner required / 要求 owner |
-| POST | `/v1/resource-operations/:id/review` | Owner required / 要求 owner |
-| POST | `/v1/sessions/:id/pause` | Owner required / 要求 owner |
-| POST | `/v1/sessions/:id/resume` | Owner required / 要求 owner |
-| POST | `/v1/sessions/:id/close` | Allowed / 允许 |
-| POST | `/v1/sessions/:id/previews` | Allowed / 允许 |
-| DELETE | `/v1/previews/:id` | Allowed / 允许 |
-| POST | `/v1/sessions/:id/runs` | Allowed / 允许 |
-| GET | `/v1/sessions/:id/runs` | Allowed / 允许 |
-| GET | `/v1/runs/:id` | Allowed / 允许 |
-| GET | `/v1/runs/:id/artifacts` | Allowed / 允许 |
-| GET | `/v1/artifacts/:id/content` | Allowed / 允许 |
-| GET | `/v1/runs/:id/events` | Allowed / 允许 |
-| GET | `/v1/runs/:id/stream` | Allowed / 允许 |
-| GET | `/v1/runs/:id/tool-calls` | Allowed / 允许 |
-| POST | `/v1/runs/:id/tool-calls/:call/resolve` | Owner required / 要求 owner |
-| POST | `/v1/runs/:id/tool-calls/:call/deny-authorization` | Owner required / 要求 owner |
-| POST | `/v1/runs/:id/cancel` | Allowed / 允许 |
-| GET | `/v1/runs/:id/approvals` | Allowed / 允许 |
-| POST | `/v1/approvals/:id/decision` | Owner required / 要求 owner |
-
-
+| GET | `/v1/tokens` | Owner required |
+| POST | `/v1/tokens` | Owner required |
+| POST | `/v1/tokens/:id/rotate` | Owner required |
+| DELETE | `/v1/tokens/:id` | Owner required |
+| GET | `/v1/health` | Allowed |
+| GET | `/v1/deployment` | Owner required |
+| PUT | `/v1/deployment` | Owner required |
+| POST | `/v1/deployment/ingress/retry` | Owner required |
+| POST | `/v1/deployment/ingress/stop` | Owner required |
+| GET | `/v1/secrets` | Owner required |
+| POST | `/v1/secrets` | Owner required |
+| GET | `/v1/secrets/:id` | Owner required |
+| PATCH | `/v1/secrets/:id` | Owner required |
+| DELETE | `/v1/secrets/:id` | Owner required |
+| GET | `/v1/applications` | Owner required |
+| PUT | `/v1/applications/:provider/oauth-client` | Owner required |
+| POST | `/v1/connections/:id/authorize` | Owner required |
+| GET | `/v1/authorization-flows/:id` | Owner required |
+| DELETE | `/v1/authorization-flows/:id` | Owner required |
+| GET | `/v1/catalog` | Allowed |
+| POST | `/v1/harnesses` | Owner required |
+| POST | `/v1/harness-packages` | Owner required |
+| GET | `/v1/connections` | Allowed |
+| POST | `/v1/connections` | Owner required |
+| GET | `/v1/connections/:id/usage` | Owner required |
+| GET | `/v1/connections/:id/dependencies` | Owner required |
+| GET | `/v1/connections/:id` | Allowed |
+| PATCH | `/v1/connections/:id` | Owner required |
+| POST | `/v1/connections/:id/discover-mcp` | Owner required |
+| GET | `/v1/connections/:id/authorization` | Owner required |
+| POST | `/v1/connections/:id/disconnect` | Owner required |
+| POST | `/v1/connections/:id/validate` | Owner required |
+| DELETE | `/v1/connections/:id` | Owner required |
+| GET | `/v1/agents` | Allowed |
+| POST | `/v1/agents` | Allowed |
+| GET | `/v1/agents/:id` | Allowed |
+| PUT | `/v1/agents/:id` | Owner required |
+| POST | `/v1/agents/:id/archive` | Owner required |
+| POST | `/v1/agents/:id/copy` | Owner required |
+| POST | `/v1/agents/preflight` | Allowed |
+| GET | `/v1/overview` | Owner required |
+| GET | `/v1/pending` | Owner required |
+| GET | `/v1/runs` | Allowed |
+| GET | `/v1/sessions` | Allowed |
+| GET | `/v1/sessions/activity` | Allowed |
+| GET | `/v1/fleet` | Owner required |
+| POST | `/v1/sessions/preflight` | Allowed |
+| POST | `/v1/sessions` | Allowed |
+| GET | `/v1/sessions/:id/access` | Allowed |
+| POST | `/v1/sessions/:id/access` | Allowed |
+| DELETE | `/v1/access/:id` | Allowed |
+| GET | `/v1/sessions/:id/environment` | Owner required |
+| GET | `/v1/sessions/:id/authorization` | Owner required |
+| DELETE | `/v1/sessions/:id/connections/:connection` | Owner required |
+| GET | `/v1/sessions/:id/initialization` | Allowed |
+| GET | `/v1/sessions/:id` | Allowed |
+| GET | `/v1/sessions/:id/files` | Allowed |
+| POST | `/v1/sessions/:id/files` | Allowed |
+| GET | `/v1/resource-operations` | Owner required |
+| GET | `/v1/resource-operations/:id` | Owner required |
+| POST | `/v1/resource-operations/:id/review` | Owner required |
+| POST | `/v1/sessions/:id/pause` | Owner required |
+| POST | `/v1/sessions/:id/resume` | Owner required |
+| POST | `/v1/sessions/:id/close` | Allowed |
+| POST | `/v1/sessions/:id/previews` | Allowed |
+| DELETE | `/v1/previews/:id` | Allowed |
+| POST | `/v1/sessions/:id/runs` | Allowed |
+| GET | `/v1/sessions/:id/runs` | Allowed |
+| GET | `/v1/runs/:id` | Allowed |
+| GET | `/v1/runs/:id/artifacts` | Allowed |
+| GET | `/v1/artifacts/:id/content` | Allowed |
+| GET | `/v1/runs/:id/events` | Allowed |
+| GET | `/v1/runs/:id/stream` | Allowed |
+| GET | `/v1/runs/:id/tool-calls` | Allowed |
+| POST | `/v1/runs/:id/tool-calls/:call/resolve` | Owner required |
+| POST | `/v1/runs/:id/tool-calls/:call/deny-authorization` | Owner required |
+| POST | `/v1/runs/:id/cancel` | Allowed |
+| GET | `/v1/runs/:id/approvals` | Allowed |
+| POST | `/v1/approvals/:id/decision` | Owner required |
 
 Regenerate with `npx tsx tooling/generate-http-doc-index.ts`. No server, provider or model request is made by the generator. Operation-specific schemas, effects and curl workflows live in the linked reference pages. Provider-specific config details and executable end-to-end examples still require their own review. The generator also writes the [route coverage ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/product/http-operation-coverage.json); assignment is not completion.
 
@@ -164,5 +160,3 @@ SSE `/runs/:id/stream` accepts `after` or Last-Event-ID, with explicit after tak
 ## Other HTTP surfaces
 
 `GET /health/live` is a non-authenticated liveness probe, not readiness. `/local/connect` is a conditional local bootstrap with its own protections, not hosted login. OAuth callbacks, preview grants and credential-access traffic have separate handlers and authentication; they are not anonymous alternatives to `/v1` management routes. Runtime endpoints inside the Sandbox are internal execution protocol and must not be used with owner tokens.
-
-This reference does not advertise a nonexistent OpenAPI download or a generic deployment API. The linked operation pages describe schemas, errors, effects and examples, reviewed against implementation in the [first closeout batch](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-closeout-batch1.json). The generated inventory itself proves route assignment only; HTTP execution and cloud acceptance require their separately scoped evidence.

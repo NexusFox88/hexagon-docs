@@ -3,7 +3,7 @@ title: "编写、校验和翻译文档"
 description: "产品文档放在 docs/product/zh-CN 与 docs/product/en，内部设计决策保留在 docs/plans 等工程目录，真实结果放在 testing/evidence。"
 ---
 
-产品文档放在 docs/product/zh-CN 与 docs/product/en，内部设计决策保留在 docs/plans 等工程目录，真实结果放在 testing/evidence。不要把追加式工程日志直接当作当前使用教程。
+不要把追加式工程日志直接当作当前使用教程。
 
 ## 从用户问题开始
 
@@ -61,7 +61,6 @@ Markdown 解析器识别 `python`/`py`、`typescript`/`ts` 代码块，包括嵌
 ## 更新生成参考，而不是手工修补表格
 
 SDK 方法导航维护在 [sdk-reference-map.json](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/tooling/sdk-reference-map.json)。每个准确方法名对应响应/错误契约与上下文示例。两套生成脚本会拒绝遗漏或过时的映射，TypeScript 还会拒绝重复映射名。新增或重命名方法时，同步映射、审阅实际示例，再生成参考页。方法名出现且链接有效，不证明示例正确或该方法通过真实旅程。
-
 
 当前仓库有三项源码索引生成器。安装仓库依赖后，在仓库根目录运行受影响的生成器；它们会更新文件，不是只读检查：
 

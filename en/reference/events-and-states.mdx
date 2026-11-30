@@ -3,7 +3,7 @@ title: "Events, states and transitions"
 description: "State belongs to a specific object. A Run can be completed while its Session remains open; a Sandbox can be running while a Run waits for approval."
 ---
 
-State belongs to a specific object. A Run can be completed while its Session remains open; a Sandbox can be running while a Run waits for approval. Runtime unreachable does not prove compute absence. Track client connectivity separately.
+Runtime unreachable does not prove compute absence. Track client connectivity separately.
 
 ## Session
 
@@ -308,7 +308,5 @@ New rows start as Session `open`, Run `queued`, Runtime binding `reserved` and r
 | Review scheduling | `acknowledged` stays acknowledged; repeated uncertain attempts can become `needs_review`; otherwise automatic; explicit review actions use the table above |
 
 Close reconciliation differs from adoption for continued execution. Provision/restore requires a unique matching resource. Close can retain multiple exact operation matches in `reconciled_ids` and attempt to clean all of those owned resources; zero matches still leaves creation unconfirmed. Marking the original create operation `completed` during this cleanup reconciliation does not prove a successful Agent invocation, nor does it complete the separate delete operations. Source: [closeSession](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts).
-
-The [source-write inventory](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-state-write-sites.json) records 45 insert/state-write query sites for these four tables across the current non-test TypeScript application/modules/integrations. Dynamic query expressions are listed separately for review. This inventory is source coverage, not evidence that all transitions were executed against a database or Provider.
 
 Next: [streaming guide](/en/build/stream-events), [recovery](/en/build/recovery), [reconciliation](/en/operate/reconciliation).

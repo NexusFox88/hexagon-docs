@@ -3,7 +3,7 @@ title: "Connect your own model endpoint"
 description: "A model connection specifies wire protocol, base URL, exact model ID, and credential."
 ---
 
-A model connection specifies wire protocol, base URL, exact model ID, and credential. A vendor name is not a protocol; one vendor may expose multiple interfaces.
+A vendor name is not a protocol; one vendor may expose multiple interfaces.
 
 Use a management identity and an endpoint/model you are authorized to access. Console Infrastructure → LLM offers the same configure/verify/enable flow. The examples read deployment-specific values from private environment configuration.
 
@@ -58,29 +58,26 @@ For an illustrative base `https://model.example/service/v1/`, Chat Completions t
 
 The creation snippets create a new connection every time. Persist the returned connection ID and use update/validate/enable for later changes. If creation's response is lost, inspect existing records before rerunning the create snippet. A friendly display name is not a unique request key.
 
-## Complete a task with a recorded endpoint
+## Use the model in a Session
 
-For a concrete Chat Completions starting point, the [November 18 matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-minimax-matrix.md) records `https://api.minimaxi.com/v1`, model `MiniMax-M3`, and built-in Pi 1.5.2 / OpenCode 1.2.27 through independent Python and TypeScript tasks. Supply your own authorized credential and these values to the configuration example only if this is your intended service. This is historical evidence, not a current account check.
+Save the enabled connection ID and select it as `model_connection_id` in [your first SDK Session](/en/start/first-session). Pair it with a Harness that supports the selected protocol.
 
-Save the enabled model connection ID, choose the exact Harness and a verified Sandbox combination, then use the [first Session programs](/en/start/first-session) with that selection. Keep their persistent journal, artifact-content checks, close and retention checks intact. Run both clients independently. The November 20 first-Session evidence uses a different configured Messages endpoint and does not prove this Chat configuration was rerun by that tutorial.
+Choose the model credential mode explicitly:
 
-| Failure observed | Inspect next | Avoid concluding |
-| --- | --- | --- |
-| DNS, TLS or request timeout | Control-plane route to the configured API root | The API key is necessarily wrong |
-| `model_validation_failed` | Account permissions, quota, exact model ID and provider diagnostics | This generic error uniquely identifies 401 or a missing model |
-| `model_response_invalid` after HTTP success | Protocol response shape and chosen operation | HTTP 200 proves compatibility |
-| `incompatible_model` at preflight | Selected Harness registration and wire protocol | Credential rotation will convert the protocol |
-| Validation passes but Run cannot reach model | Sandbox-to-credential ingress, then upstream network | Control-plane validation proves both network legs |
-| Text works but Tool/continuation fails | Exact Harness/model feature behavior and task evidence | A greeting test proves the full Agent journey |
+- `sandbox`: deliver the key to the Harness. Code inside the Sandbox can read it.
+- `provider_native`: keep the key outside guest code through a supported provider adapter. Vercel supports this path; E2B rejects it. There is no automatic fallback.
 
-## Use and verify
+Sandbox account credentials remain in the control plane. Keep model keys out of prompts and project files; use the connection's credential field and the Session's delivery setting.
 
-Pass the connection ID as model_connection_id with a compatible Harness. Verification sends a bounded model request and can consume usage. It does not establish complete Agent Tool or continuation behavior.
+## Troubleshooting
 
-Original keys remain in the control plane. Guests receive bounded grants or native placeholders through protected access, not account keys in ordinary environment. Do not repair networking by putting the original key into prompts.
+| Symptom | Action |
+| --- | --- |
+| DNS, TLS or timeout during validation | Check control-plane outbound access to the configured API root |
+| `model_validation_failed` | Check account permissions, quota, exact model ID and provider diagnostics |
+| `model_response_invalid` | Check the selected protocol and returned response format |
+| `incompatible_model` | Select a matching Harness/protocol pair |
+| Validation succeeds but the task cannot reach the model | Check Sandbox outbound access and credential mode |
+| Text works but Tool calls fail | Check Harness support, Tool bindings and the model's Tool-call behavior |
 
-Check URL, protocol, model ID, account permissions, and quota, then distinguish control-plane upstream access from Sandbox credential ingress. model_response_invalid means an unexpected validation response shape; HTTP 200 alone does not establish compatibility. Revalidate/re-enable after edits and account for pinned Session configuration.
-
-Complete a real task, required Tools/continuation/streaming, and cleanup. Historical [model evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md) helps select a starting combination but does not replace fresh evidence.
-
-Sources: [Chat Completions adapter](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/models/openai-compatible.ts), [Responses](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/models/openai-responses.ts). Next: [protocol compatibility](/en/integrations/model-protocols), [choose a combination](/en/integrations/choose), [network ingress](/en/operate/networking).
+After changing configuration, validate and enable the connection again. Existing Sessions retain their pinned configuration; see [connection changes](/en/build/connection-lifecycle). For a starting configuration, use [Choose your first setup](/en/start/setup).

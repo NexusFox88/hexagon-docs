@@ -16,294 +16,608 @@
     "languages": [
       {
         "language": "en",
-        "groups": [
+        "tabs": [
           {
-            "group": "Get started",
-            "pages": [
-              "en/index",
-              "en/start/setup",
-              "en/start/install",
-              "en/start/ui-quickstart"
+            "tab": "Guides",
+            "groups": [
+              {
+                "group": "Get started",
+                "pages": [
+                  "en/index",
+                  "en/start/setup",
+                  "en/start/install",
+                  "en/start/ui-quickstart"
+                ]
+              },
+              {
+                "group": "Build your application",
+                "pages": [
+                  {
+                    "group": "Integrate your backend",
+                    "pages": [
+                      "en/start/first-session",
+                      "en/start/embed",
+                      "en/build/backend-integration"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Manage Sessions",
+                    "pages": [
+                      "en/build/project-context",
+                      "en/build/multi-turn",
+                      "en/build/agent-templates",
+                      "en/build/idle-and-wake",
+                      "en/build/recovery"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Display results",
+                    "pages": [
+                      "en/build/stream-events",
+                      "en/build/artifacts",
+                      "en/build/private-preview"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Add Tools and approvals",
+                    "pages": [
+                      "en/build/tools",
+                      "en/build/tool-authorization",
+                      "en/build/approvals"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Manage runtime configuration",
+                    "pages": [
+                      "en/build/connection-lifecycle",
+                      "en/build/sandbox-policy"
+                    ],
+                    "expanded": false
+                  },
+                  "en/start/use-cases"
+                ]
+              },
+              {
+                "group": "Understand Hexagon",
+                "pages": [
+                  {
+                    "group": "Core model",
+                    "pages": [
+                      "en/start/what-happened",
+                      "en/concepts/sessions-runs-agents",
+                      "en/concepts/execution-architecture"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Lifecycle and durability",
+                    "pages": [
+                      "en/concepts/initialization",
+                      "en/concepts/serverless-lifecycle",
+                      "en/concepts/events-and-recovery",
+                      "en/concepts/persistence"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Boundaries and guarantees",
+                    "pages": [
+                      "en/concepts/security-boundaries",
+                      "en/concepts/capabilities-and-evidence",
+                      "en/reference/glossary"
+                    ],
+                    "expanded": false
+                  }
+                ]
+              }
             ]
           },
           {
-            "group": "Build your application",
-            "pages": [
-              "en/start/first-session",
-              "en/start/embed",
-              "en/build/backend-integration",
-              "en/build/project-context",
-              "en/build/multi-turn",
-              "en/build/stream-events",
-              "en/build/artifacts",
-              "en/build/private-preview",
-              "en/build/tools",
-              "en/build/tool-authorization",
-              "en/build/approvals",
-              "en/build/idle-and-wake",
-              "en/build/recovery",
-              "en/build/agent-templates",
-              "en/build/connection-lifecycle",
-              "en/build/sandbox-policy",
-              "en/start/use-cases"
+            "tab": "Integrations",
+            "groups": [
+              {
+                "group": "Choose a combination",
+                "pages": [
+                  "en/integrations/choose",
+                  "en/integrations/verified-combinations"
+                ]
+              },
+              {
+                "group": "Configure providers",
+                "pages": [
+                  {
+                    "group": "Models",
+                    "pages": [
+                      "en/integrations/models",
+                      "en/integrations/model-protocols"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Harnesses",
+                    "pages": [
+                      "en/integrations/harnesses",
+                      "en/integrations/harnesses/oci",
+                      "en/integrations/harnesses/source-package"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Sandboxes",
+                    "pages": [
+                      "en/integrations/sandboxes",
+                      "en/integrations/sandboxes/agent37",
+                      "en/integrations/sandboxes/blaxel",
+                      "en/integrations/sandboxes/boat",
+                      "en/integrations/sandboxes/e2b",
+                      "en/integrations/sandboxes/fly-machines",
+                      "en/integrations/sandboxes/fly-sprites",
+                      "en/integrations/sandboxes/freestyle",
+                      "en/integrations/sandboxes/instabox",
+                      "en/integrations/sandboxes/modal",
+                      "en/integrations/sandboxes/upstash-box",
+                      "en/integrations/sandboxes/vercel"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Tools and applications",
+                    "pages": [
+                      "en/integrations/http-tools",
+                      "en/integrations/mcp",
+                      "en/integrations/apps"
+                    ],
+                    "expanded": false
+                  }
+                ]
+              }
             ]
           },
           {
-            "group": "Concepts",
-            "pages": [
-              "en/start/what-happened",
-              "en/concepts/sessions-runs-agents",
-              "en/concepts/execution-architecture",
-              "en/concepts/initialization",
-              "en/concepts/events-and-recovery",
-              "en/concepts/persistence",
-              "en/concepts/security-boundaries",
-              "en/concepts/capabilities-and-evidence",
-              "en/concepts/serverless-lifecycle"
+            "tab": "Operations",
+            "groups": [
+              {
+                "group": "Deploy your control plane",
+                "pages": [
+                  "en/operate/self-host",
+                  "en/operate/networking",
+                  "en/reference/cli"
+                ]
+              },
+              {
+                "group": "Secure access",
+                "pages": [
+                  "en/operate/access-control",
+                  "en/operate/credentials"
+                ]
+              },
+              {
+                "group": "Keep it running",
+                "pages": [
+                  "en/operate/observability",
+                  "en/operate/reconciliation",
+                  "en/operate/capacity-and-cost"
+                ]
+              },
+              {
+                "group": "Maintain your deployment",
+                "pages": [
+                  "en/operate/upgrades",
+                  "en/operate/backup-restore"
+                ]
+              }
             ]
           },
           {
-            "group": "Deploy and operate",
-            "pages": [
-              "en/operate/local-workspace",
-              "en/operate/self-host",
-              "en/operate/networking",
-              "en/operate/access-control",
-              "en/operate/credentials",
-              "en/operate/observability",
-              "en/operate/reconciliation",
-              "en/operate/upgrades",
-              "en/operate/backup-restore",
-              "en/operate/capacity-and-cost",
-              "en/operate/troubleshooting"
+            "tab": "API & SDK",
+            "groups": [
+              {
+                "group": "API essentials",
+                "pages": [
+                  "en/reference/http",
+                  "en/reference/events-and-states",
+                  "en/reference/errors",
+                  "en/reference/limits"
+                ]
+              },
+              {
+                "group": "SDKs",
+                "pages": [
+                  "en/reference/typescript",
+                  "en/reference/python"
+                ]
+              },
+              {
+                "group": "HTTP resources",
+                "pages": [
+                  {
+                    "group": "Sessions and Runs",
+                    "pages": [
+                      "en/reference/sessions",
+                      "en/reference/runs",
+                      "en/reference/artifacts-previews",
+                      "en/reference/approvals-tools"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Connections and credentials",
+                    "pages": [
+                      "en/reference/connections",
+                      "en/reference/secrets",
+                      "en/reference/oauth",
+                      "en/reference/tokens"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Agent configuration",
+                    "pages": [
+                      "en/reference/agents",
+                      "en/reference/harness-registration"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Control-plane operations",
+                    "pages": [
+                      "en/reference/resource-operations",
+                      "en/reference/monitoring"
+                    ],
+                    "expanded": false
+                  }
+                ]
+              },
+              {
+                "group": "Versions and migration",
+                "pages": [
+                  "en/start/version",
+                  "en/changelog",
+                  {
+                    "group": "Legacy material",
+                    "pages": [
+                      "en/operate/local-workspace",
+                      "en/reference/configuration",
+                      "en/operate/troubleshooting",
+                      "en/reference/deployment",
+                      "en/reference/session-access",
+                      "en/start/project-task"
+                    ],
+                    "expanded": false
+                  }
+                ]
+              }
             ]
           },
           {
-            "group": "Connections and compatibility",
-            "pages": [
-              "en/integrations/choose",
-              "en/integrations/models",
-              "en/integrations/model-protocols",
-              "en/integrations/harnesses",
-              "en/integrations/harnesses/oci",
-              "en/integrations/harnesses/source-package",
-              "en/integrations/sandboxes",
-              "en/integrations/sandboxes/e2b",
-              "en/integrations/sandboxes/modal",
-              "en/integrations/sandboxes/blaxel",
-              "en/integrations/sandboxes/fly-sprites",
-              "en/integrations/sandboxes/upstash-box",
-              "en/integrations/sandboxes/vercel",
-              "en/integrations/sandboxes/agent37",
-              "en/integrations/sandboxes/boat",
-              "en/integrations/sandboxes/freestyle",
-              "en/integrations/sandboxes/fly-machines",
-              "en/integrations/sandboxes/instabox",
-              "en/integrations/http-tools",
-              "en/integrations/mcp",
-              "en/integrations/verified-combinations",
-              "en/integrations/apps"
-            ]
-          },
-          {
-            "group": "Reference",
-            "pages": [
-              "en/reference/http",
-              "en/reference/events-and-states",
-              "en/reference/typescript",
-              "en/reference/python",
-              "en/reference/configuration",
-              "en/reference/errors",
-              "en/reference/limits",
-              "en/reference/glossary",
-              "en/reference/cli",
-              "en/start/version"
-            ]
-          },
-          {
-            "group": "Historical examples",
-            "pages": [
-              "en/start/project-task"
-            ]
-          },
-          {
-            "group": "Contribute",
-            "pages": [
-              "en/contribute/codebase",
-              "en/contribute/documentation",
-              "en/contribute/proposals-and-prs",
-              "en/contribute/development",
-              "en/contribute/testing",
-              "en/contribute/sandbox-connectors",
-              "en/contribute/harness-adapters",
-              "en/contribute/tool-connectors",
-              "en/changelog"
-            ]
-          },
-          {
-            "group": "More",
-            "pages": [
-              "en/reference/agents",
-              "en/reference/approvals-tools",
-              "en/reference/artifacts-previews",
-              "en/reference/connections",
-              "en/reference/deployment",
-              "en/reference/harness-registration",
-              "en/reference/monitoring",
-              "en/reference/oauth",
-              "en/reference/resource-operations",
-              "en/reference/runs",
-              "en/reference/secrets",
-              "en/reference/session-access",
-              "en/reference/sessions",
-              "en/reference/tokens"
+            "tab": "Contribute",
+            "groups": [
+              {
+                "group": "Work on Hexagon",
+                "pages": [
+                  "en/contribute/codebase",
+                  "en/contribute/development",
+                  "en/contribute/testing",
+                  "en/contribute/proposals-and-prs",
+                  "en/contribute/documentation"
+                ]
+              },
+              {
+                "group": "Extend Hexagon",
+                "pages": [
+                  "en/contribute/sandbox-connectors",
+                  "en/contribute/harness-adapters",
+                  "en/contribute/tool-connectors"
+                ]
+              }
             ]
           }
         ]
       },
       {
         "language": "cn",
-        "groups": [
+        "tabs": [
           {
-            "group": "开始使用",
-            "pages": [
-              "zh-CN/index",
-              "zh-CN/start/setup",
-              "zh-CN/start/install",
-              "zh-CN/start/ui-quickstart"
+            "tab": "使用指南",
+            "groups": [
+              {
+                "group": "开始使用",
+                "pages": [
+                  "zh-CN/index",
+                  "zh-CN/start/setup",
+                  "zh-CN/start/install",
+                  "zh-CN/start/ui-quickstart"
+                ]
+              },
+              {
+                "group": "构建应用",
+                "pages": [
+                  {
+                    "group": "接入后端",
+                    "pages": [
+                      "zh-CN/start/first-session",
+                      "zh-CN/start/embed",
+                      "zh-CN/build/backend-integration"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "管理 Session",
+                    "pages": [
+                      "zh-CN/build/project-context",
+                      "zh-CN/build/multi-turn",
+                      "zh-CN/build/agent-templates",
+                      "zh-CN/build/idle-and-wake",
+                      "zh-CN/build/recovery"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "呈现结果",
+                    "pages": [
+                      "zh-CN/build/stream-events",
+                      "zh-CN/build/artifacts",
+                      "zh-CN/build/private-preview"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "接入 Tool 与审批",
+                    "pages": [
+                      "zh-CN/build/tools",
+                      "zh-CN/build/tool-authorization",
+                      "zh-CN/build/approvals"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "管理运行配置",
+                    "pages": [
+                      "zh-CN/build/connection-lifecycle",
+                      "zh-CN/build/sandbox-policy"
+                    ],
+                    "expanded": false
+                  },
+                  "zh-CN/start/use-cases"
+                ]
+              },
+              {
+                "group": "理解 Hexagon",
+                "pages": [
+                  {
+                    "group": "核心模型",
+                    "pages": [
+                      "zh-CN/start/what-happened",
+                      "zh-CN/concepts/sessions-runs-agents",
+                      "zh-CN/concepts/execution-architecture"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "生命周期与持久性",
+                    "pages": [
+                      "zh-CN/concepts/initialization",
+                      "zh-CN/concepts/serverless-lifecycle",
+                      "zh-CN/concepts/events-and-recovery",
+                      "zh-CN/concepts/persistence"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "边界与保证",
+                    "pages": [
+                      "zh-CN/concepts/security-boundaries",
+                      "zh-CN/concepts/capabilities-and-evidence",
+                      "zh-CN/reference/glossary"
+                    ],
+                    "expanded": false
+                  }
+                ]
+              }
             ]
           },
           {
-            "group": "构建应用",
-            "pages": [
-              "zh-CN/start/first-session",
-              "zh-CN/start/embed",
-              "zh-CN/build/backend-integration",
-              "zh-CN/build/project-context",
-              "zh-CN/build/multi-turn",
-              "zh-CN/build/stream-events",
-              "zh-CN/build/artifacts",
-              "zh-CN/build/private-preview",
-              "zh-CN/build/tools",
-              "zh-CN/build/tool-authorization",
-              "zh-CN/build/approvals",
-              "zh-CN/build/idle-and-wake",
-              "zh-CN/build/recovery",
-              "zh-CN/build/agent-templates",
-              "zh-CN/build/connection-lifecycle",
-              "zh-CN/build/sandbox-policy",
-              "zh-CN/start/use-cases"
+            "tab": "集成",
+            "groups": [
+              {
+                "group": "选择组合",
+                "pages": [
+                  "zh-CN/integrations/choose",
+                  "zh-CN/integrations/verified-combinations"
+                ]
+              },
+              {
+                "group": "配置服务",
+                "pages": [
+                  {
+                    "group": "模型",
+                    "pages": [
+                      "zh-CN/integrations/models",
+                      "zh-CN/integrations/model-protocols"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Harness",
+                    "pages": [
+                      "zh-CN/integrations/harnesses",
+                      "zh-CN/integrations/harnesses/oci",
+                      "zh-CN/integrations/harnesses/source-package"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Sandbox",
+                    "pages": [
+                      "zh-CN/integrations/sandboxes",
+                      "zh-CN/integrations/sandboxes/agent37",
+                      "zh-CN/integrations/sandboxes/blaxel",
+                      "zh-CN/integrations/sandboxes/boat",
+                      "zh-CN/integrations/sandboxes/e2b",
+                      "zh-CN/integrations/sandboxes/fly-machines",
+                      "zh-CN/integrations/sandboxes/fly-sprites",
+                      "zh-CN/integrations/sandboxes/freestyle",
+                      "zh-CN/integrations/sandboxes/instabox",
+                      "zh-CN/integrations/sandboxes/modal",
+                      "zh-CN/integrations/sandboxes/upstash-box",
+                      "zh-CN/integrations/sandboxes/vercel"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Tool 与应用",
+                    "pages": [
+                      "zh-CN/integrations/http-tools",
+                      "zh-CN/integrations/mcp",
+                      "zh-CN/integrations/apps"
+                    ],
+                    "expanded": false
+                  }
+                ]
+              }
             ]
           },
           {
-            "group": "概念",
-            "pages": [
-              "zh-CN/start/what-happened",
-              "zh-CN/concepts/sessions-runs-agents",
-              "zh-CN/concepts/execution-architecture",
-              "zh-CN/concepts/initialization",
-              "zh-CN/concepts/events-and-recovery",
-              "zh-CN/concepts/persistence",
-              "zh-CN/concepts/security-boundaries",
-              "zh-CN/concepts/capabilities-and-evidence",
-              "zh-CN/concepts/serverless-lifecycle"
+            "tab": "部署与运维",
+            "groups": [
+              {
+                "group": "部署控制平面",
+                "pages": [
+                  "zh-CN/operate/self-host",
+                  "zh-CN/operate/networking",
+                  "zh-CN/reference/cli"
+                ]
+              },
+              {
+                "group": "访问与凭据安全",
+                "pages": [
+                  "zh-CN/operate/access-control",
+                  "zh-CN/operate/credentials"
+                ]
+              },
+              {
+                "group": "运行与恢复",
+                "pages": [
+                  "zh-CN/operate/observability",
+                  "zh-CN/operate/reconciliation",
+                  "zh-CN/operate/capacity-and-cost"
+                ]
+              },
+              {
+                "group": "维护部署",
+                "pages": [
+                  "zh-CN/operate/upgrades",
+                  "zh-CN/operate/backup-restore"
+                ]
+              }
             ]
           },
           {
-            "group": "部署与运维",
-            "pages": [
-              "zh-CN/operate/local-workspace",
-              "zh-CN/operate/self-host",
-              "zh-CN/operate/networking",
-              "zh-CN/operate/access-control",
-              "zh-CN/operate/credentials",
-              "zh-CN/operate/observability",
-              "zh-CN/operate/reconciliation",
-              "zh-CN/operate/upgrades",
-              "zh-CN/operate/backup-restore",
-              "zh-CN/operate/capacity-and-cost",
-              "zh-CN/operate/troubleshooting"
+            "tab": "API 与 SDK",
+            "groups": [
+              {
+                "group": "API 基础",
+                "pages": [
+                  "zh-CN/reference/http",
+                  "zh-CN/reference/events-and-states",
+                  "zh-CN/reference/errors",
+                  "zh-CN/reference/limits"
+                ]
+              },
+              {
+                "group": "SDK",
+                "pages": [
+                  "zh-CN/reference/typescript",
+                  "zh-CN/reference/python"
+                ]
+              },
+              {
+                "group": "HTTP 资源",
+                "pages": [
+                  {
+                    "group": "Session 与 Run",
+                    "pages": [
+                      "zh-CN/reference/sessions",
+                      "zh-CN/reference/runs",
+                      "zh-CN/reference/artifacts-previews",
+                      "zh-CN/reference/approvals-tools"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "连接与凭据",
+                    "pages": [
+                      "zh-CN/reference/connections",
+                      "zh-CN/reference/secrets",
+                      "zh-CN/reference/oauth",
+                      "zh-CN/reference/tokens"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "Agent 配置",
+                    "pages": [
+                      "zh-CN/reference/agents",
+                      "zh-CN/reference/harness-registration"
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "group": "控制平面操作",
+                    "pages": [
+                      "zh-CN/reference/resource-operations",
+                      "zh-CN/reference/monitoring"
+                    ],
+                    "expanded": false
+                  }
+                ]
+              },
+              {
+                "group": "版本与迁移",
+                "pages": [
+                  "zh-CN/start/version",
+                  "zh-CN/changelog",
+                  {
+                    "group": "历史资料",
+                    "pages": [
+                      "zh-CN/operate/local-workspace",
+                      "zh-CN/reference/configuration",
+                      "zh-CN/operate/troubleshooting",
+                      "zh-CN/reference/deployment",
+                      "zh-CN/reference/session-access",
+                      "zh-CN/start/project-task"
+                    ],
+                    "expanded": false
+                  }
+                ]
+              }
             ]
           },
           {
-            "group": "连接与兼容性",
-            "pages": [
-              "zh-CN/integrations/choose",
-              "zh-CN/integrations/models",
-              "zh-CN/integrations/model-protocols",
-              "zh-CN/integrations/harnesses",
-              "zh-CN/integrations/harnesses/oci",
-              "zh-CN/integrations/harnesses/source-package",
-              "zh-CN/integrations/sandboxes",
-              "zh-CN/integrations/sandboxes/e2b",
-              "zh-CN/integrations/sandboxes/modal",
-              "zh-CN/integrations/sandboxes/blaxel",
-              "zh-CN/integrations/sandboxes/fly-sprites",
-              "zh-CN/integrations/sandboxes/upstash-box",
-              "zh-CN/integrations/sandboxes/vercel",
-              "zh-CN/integrations/sandboxes/agent37",
-              "zh-CN/integrations/sandboxes/boat",
-              "zh-CN/integrations/sandboxes/freestyle",
-              "zh-CN/integrations/sandboxes/fly-machines",
-              "zh-CN/integrations/sandboxes/instabox",
-              "zh-CN/integrations/http-tools",
-              "zh-CN/integrations/mcp",
-              "zh-CN/integrations/verified-combinations",
-              "zh-CN/integrations/apps"
-            ]
-          },
-          {
-            "group": "参考",
-            "pages": [
-              "zh-CN/reference/http",
-              "zh-CN/reference/events-and-states",
-              "zh-CN/reference/typescript",
-              "zh-CN/reference/python",
-              "zh-CN/reference/configuration",
-              "zh-CN/reference/errors",
-              "zh-CN/reference/limits",
-              "zh-CN/reference/glossary",
-              "zh-CN/reference/cli",
-              "zh-CN/start/version"
-            ]
-          },
-          {
-            "group": "历史示例",
-            "pages": [
-              "zh-CN/start/project-task"
-            ]
-          },
-          {
-            "group": "贡献",
-            "pages": [
-              "zh-CN/contribute/codebase",
-              "zh-CN/contribute/documentation",
-              "zh-CN/contribute/proposals-and-prs",
-              "zh-CN/contribute/development",
-              "zh-CN/contribute/testing",
-              "zh-CN/contribute/sandbox-connectors",
-              "zh-CN/contribute/harness-adapters",
-              "zh-CN/contribute/tool-connectors",
-              "zh-CN/changelog"
-            ]
-          },
-          {
-            "group": "更多",
-            "pages": [
-              "zh-CN/reference/agents",
-              "zh-CN/reference/approvals-tools",
-              "zh-CN/reference/artifacts-previews",
-              "zh-CN/reference/connections",
-              "zh-CN/reference/deployment",
-              "zh-CN/reference/harness-registration",
-              "zh-CN/reference/monitoring",
-              "zh-CN/reference/oauth",
-              "zh-CN/reference/resource-operations",
-              "zh-CN/reference/runs",
-              "zh-CN/reference/secrets",
-              "zh-CN/reference/session-access",
-              "zh-CN/reference/sessions",
-              "zh-CN/reference/tokens"
+            "tab": "参与贡献",
+            "groups": [
+              {
+                "group": "参与项目",
+                "pages": [
+                  "zh-CN/contribute/codebase",
+                  "zh-CN/contribute/development",
+                  "zh-CN/contribute/testing",
+                  "zh-CN/contribute/proposals-and-prs",
+                  "zh-CN/contribute/documentation"
+                ]
+              },
+              {
+                "group": "扩展 Hexagon",
+                "pages": [
+                  "zh-CN/contribute/sandbox-connectors",
+                  "zh-CN/contribute/harness-adapters",
+                  "zh-CN/contribute/tool-connectors"
+                ]
+              }
             ]
           }
         ]

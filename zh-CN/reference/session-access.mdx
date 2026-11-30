@@ -1,6 +1,7 @@
 ---
 title: "Session 环境、授权与访问凭据"
 description: "这些操作读取有效环境值、比较固定配置和当前连接授权、撤销单个 Session 的绑定授权，或签发限定范围的代理凭据。"
+sidebarTitle: "Session 访问授权（旧版）"
 ---
 
 > 迁移提示：本页仍保留旧参考资料。凭据监听器、反向入口和 Session access-grant API 属于 external-v1，已从当前固定版本移除。direct-v1 请使用[当前网络要求](/zh-CN/operate/networking)与[版本范围](/zh-CN/start/version)，不要执行旧隧道或授权接口步骤。
@@ -122,18 +123,14 @@ def inspect_session_access(client, session_id):
     grants = client.list_access(session_id)['grants']
     return {'authorization': authorization, 'grants': grants}
 
-
 def read_private_process_environment(client, session_id):
     return client.session_environment(session_id)
-
 
 def issue_private_access(client, session_id, connection_id):
     return client.create_access(session_id, connection_id)
 
-
 def revoke_one_access_grant(client, grant_id):
     client.revoke_access(grant_id)  # HTTP 204 -> None
-
 
 def revoke_session_binding(client, session_id, connection_id):
     updated = client.revoke_session_connection(session_id, connection_id)
@@ -165,7 +162,6 @@ async function revokeSessionBinding(client: Hexagon, sessionId: string, connecti
 }
 ```
 
-
 检查函数执行两次独立读取，不是原子快照；它不会请求环境明文或 access token。返回的账户名称和资源 ID 仍可能是私有信息。列表保留已到期、已撤销的 grant，不能把数组长度当作可用 grant 数量。授权状态的本地 `ready` 观察也不证明 Provider 访问成功。
 
 只有明确需要不可变的 Agent 进程环境值时才调用环境函数。它返回 `{env, scope, mutable}`，其中 `env` 是明文，不应进入常规诊断、UI 状态或日志。只需要名称时使用脱敏初始化端点。读取环境不会取出受保护 Provider 凭据，也不会修改运行中的进程。
@@ -181,6 +177,6 @@ async function revokeSessionBinding(client: Hexagon, sessionId: string, connecti
 
 这些函数向调用方传播错误，不自动重试。`session_connection_changed` 表示应调查固定版本差异，不允许据此修改既有 Session 的绑定。`connection_not_bound` 表示目标类型或绑定不满足条件，`access_denied` 可能来自 Session 撤销。签发时的 404 也可能表示 Session 已不再 open。行动前按上文的具体操作错误表判断。代理请求见[受保护 HTTP 指南](/zh-CN/integrations/http-tools)，broker 管理的调用见 [Tool 授权指南](/zh-CN/build/tool-authorization)。
 
-本地语法或类型检查不证明真实环境读取、代理请求或撤销成功。仅定义示例函数不会读取任何秘密或签发凭据。
+仅定义示例函数不会读取任何秘密或签发凭据。
 
-来源：[Session 配置](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/session-configuration.ts)、[访问签发与授权](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/access/access.ts)、[HTTP 路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。本文经过源码审阅，本轮没有读取真实环境值或签发/撤销 grants。
+来源：[Session 配置](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/session-configuration.ts)、[访问签发与授权](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/access/access.ts)、[HTTP 路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。

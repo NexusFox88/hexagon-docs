@@ -1,9 +1,10 @@
 ---
 title: "Runs HTTP 契约"
 description: "使用这些接口向 Session 提交一个任务、恢复查询结果、观察持久事件并请求取消。 以下路径均包含 /v1。"
+sidebarTitle: "Run 与事件"
 ---
 
-使用这些接口向 Session 提交一个任务、恢复查询结果、观察持久事件并请求取消。以下路径均包含 `/v1`。Owner 和应用 Token 可以访问这些路由，但仍须通过租户归属和状态检查。本文描述当前源码契约。下文限定范围的 HTTP 检查使用隔离数据库验证提交、观察与取消接口，不代表完成模型或实云执行验收。
+向 Session 提交任务、查询进度、订阅事件或请求取消。路径包含 `/v1`。Owner 和应用 Token 均可访问这些接口，并受租户归属和状态检查约束。
 
 ## 提交 Run
 
@@ -48,10 +49,7 @@ curl --fail-with-body --silent --show-error \
 
 新键允许的 Session 状态是 `open`、`paused`、`pausing`、`resuming`，由 worker 执行唤醒或对账。同一 Session 只允许一个非终态 Run，繁忙时拒绝提交，不会自动排到当前任务之后。Sandbox 和模型连接仍需启用、ready 且未删除；引用的上下文文件在接受任务前核对上传内容。Run 与初始 `run.queued` 事件在同一事务提交。
 
-[提交接口 HTTP 记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-run-submission-http-review.json)包含真实本机 HTTP 与 PostgreSQL 上的 27 项检查。两个并发相同提交返回同一 Run，且只产生一条 queued 事件；两个不同键竞争空闲 Session 时，一个被接受，另一个返回 `session_busy`。Session 关闭且连接禁用后，匹配的重放仍以 HTTP 202 返回原已完成 Run。这些观察验证提交事务，不证明 worker 执行或全部并发交错情况。
-
 输入同时受两层限制。例如，40,001 个 `界` 符合 100,000 个 JavaScript 码元的限制，但占 120,003 个 UTF-8 字节，即使没有额外上下文也会返回 `413 input_too_large`。提交记录应保留精确的目标文本，不能在重试时静默截断。上下文文件与编译后上下文分支仍须满足上述独立要求，不在这份 HTTP 记录的验证范围内。
-
 
 | 失败 | 状态码 | 处理动作 |
 | --- | --- | --- |
@@ -248,10 +246,4 @@ queued Run 变为 `cancelled`，其他非终态 Run 变为 `cancelling`。待处
 
 对 `cancelling` 或终态 Run 重复取消不会追加另一个取消事件；这条直接返回路径也不会重新执行待处理审批清理。审批过期、进程收尾、外部写入对账和 Session 关闭各有自己的契约，不能仅凭取消的 HTTP 状态推断它们全部完成。
 
-## 验证范围
-
-[Run 观察接口 HTTP 检查记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-run-observation-http-contract-review.json) 包含 40 项检查：使用当前服务端、本机 HTTP、真实 PostgreSQL 和已迁移的隔离 schema，覆盖两个列表接口、单 Run 查询、JSON 事件、SSE 与取消。检查包括租户边界、应用 Token 访问、分页、游标优先级、真实客户端断开与重连，以及取消的状态、事件和审批事务。检查结束后已移除临时 schema。
-
-该检查中的 Run 完成由受控数据库状态变更产生，没有运行模型、Harness 或取消 worker，没有验证浏览器与代理，也没有提交真实任务。单独的实云执行旅程见[首个 Session 教程](/zh-CN/start/first-session)；上述 HTTP 检查不会扩大教程中已验证的 Provider 和模型范围。
-
-来源：[HTTP 路由与公开投影](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)、[提交、事件和取消](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)、[集合查询](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/queries.ts)。下一步：[HTTP 总览](/zh-CN/reference/http)、[事件参考](/zh-CN/reference/events-and-states)、[故障恢复](/zh-CN/build/recovery)。
+下一步：[HTTP 总览](/zh-CN/reference/http)、[事件参考](/zh-CN/reference/events-and-states)、[故障恢复](/zh-CN/build/recovery)。

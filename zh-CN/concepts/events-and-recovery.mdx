@@ -3,8 +3,6 @@ title: "持久事件与故障恢复"
 description: "Hexagon 的运行状态和事件保存在控制平面数据库中。 客户端读取的是持久执行记录，而不是依赖一条永远在线的连接来维持任务。"
 ---
 
-Hexagon 的运行状态和事件保存在控制平面数据库中。客户端读取的是持久执行记录，而不是依赖一条永远在线的连接来维持任务。
-
 ## 写入顺序为什么重要
 
 状态变更与相关事件在事务中保存，然后供流式或分页接口读取。这样客户端断线不会让已经提交的状态变化消失。服务端在观察到终态后再次补读事件，避免最后一个事件在空页与终态查询之间被遗漏。
@@ -115,7 +113,7 @@ sequenceDiagram
 
 一个具体例子：应用已收到事件 `104`，但数据库事务尚未提交就崩溃。恢复后仍从已提交的 `103` 读取，让 `104` 再次到达并按 Run/event ID 去重。如果先把游标写成 `104` 再保存内容，崩溃可能让内容永远被跳过。若处理事件还会发送邮件等外部操作，本地事件去重也不能保证该外部操作 exactly-once；需要该操作自己的幂等或对账机制。
 
-能区分“继续观察原 Run”“接管原 invocation”“核对已发生的副作用”，就具备了选择恢复路径所需的概念基础。实际操作见[恢复指南](/zh-CN/build/recovery)、[远程结果对账](/zh-CN/operate/reconciliation)和[事件与状态参考](/zh-CN/reference/events-and-states)。以上时序来自实现审阅，不代表本轮进行了真实故障注入。补充依据：[worker 恢复](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts)、[Runtime 监督进程](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/runtime/server.py)。
+能区分“继续观察原 Run”“接管原 invocation”“核对已发生的副作用”，就具备了选择恢复路径所需的概念基础。实际操作见[恢复指南](/zh-CN/build/recovery)、[远程结果对账](/zh-CN/operate/reconciliation)和[事件与状态参考](/zh-CN/reference/events-and-states)。补充依据：[worker 恢复](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts)、[Runtime 监督进程](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/runtime/server.py)。
 
 ## unknown 不是失败证明
 

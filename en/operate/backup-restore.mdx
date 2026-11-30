@@ -3,8 +3,6 @@ title: "Back up and restore the control plane"
 description: "This page covers existing local offline commands. A bundle contains one database schema and matching private identity/key material, not a complete live Sandbox snapshot or hosted infrastructure backup."
 ---
 
-This page covers existing local offline commands. A bundle contains one database schema and matching private identity/key material, not a complete live Sandbox snapshot or hosted infrastructure backup.
-
 ## Know what the bundle can recover
 
 | Component | Included or reconstructed | Boundary |
@@ -68,5 +66,3 @@ Hosted external key storage, identity, TLS, and deployment configuration need th
 In an isolated target, read history, initialization, events, and artifacts; verify decryption; run a fresh task and confirm cleanup; ensure old state did not unexpectedly recreate resources. Record commands, schema, scope, and failures without publishing backup files or secrets.
 
 Implementation: [offline backup/restore](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/backup.ts). Next: [reconciliation](/en/operate/reconciliation), [upgrades](/en/operate/upgrades), [persistence](/en/concepts/persistence).
-
-The [November 18 isolated restore drill](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-local-beta-delivery.md) compared all 27 then-existing tables by sorted-row hash, including Sessions, Runs, events, artifacts, connections and encrypted secrets, and subsequently ran both SDK cloud journeys from the restored deployment. These counts describe that checkpoint, not today’s schema inventory. It is local-mode evidence; no new restore was performed for this page.

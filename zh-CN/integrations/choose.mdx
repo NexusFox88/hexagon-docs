@@ -1,62 +1,52 @@
 ---
 title: "选择执行组合"
-description: "从任务需要的能力选择 Sandbox、Harness、模型协议和 Tools，再用预检检查结构兼容，最后用真实旅程验证。"
+description: "根据应用需要，选择 Sandbox、Agent 引擎、模型和 Tools。"
 ---
 
-> 当前公开评估版本：`30900821d88597e9f2da01511a083adc259b573b`。[版本、凭据与证据边界](/zh-CN/start/version)。
+一个 Session 由负责执行的 **Sandbox**、运行 Agent 的 **Harness**、**模型端点**和可选的 **Tools** 组成。这些组件需要配套选择：Harness 要支持模型协议，Sandbox 要支持 Harness 的安装方式。
 
-从任务需要的能力选择 Sandbox、Harness、模型协议和 Tools，再用预检检查结构兼容，最后用真实旅程验证。不要先按 Logo 随意组合，再把失败当作网络问题。
+首次体验请按[选择首次运行配置](/zh-CN/start/setup)操作。需要为自己的应用调整配置时，再使用本页。
 
-## 选择顺序
+## 按需求选择
 
-1. 明确任务：是否需要工具、对话继续、文件、预览、网络限制或休眠恢复。
-2. 选择 Harness 的准确 id/version，确认工具、初始化和模型协议支持。
-3. 确认你的模型端点提供所需协议及目标模型，配置并验证连接。
-4. 选择能运行该 Harness 的 Sandbox；OCI、私有镜像、网络 allowlist 都有独立能力要求。
-5. 绑定获准 Tools，明确必需 / 可选与审批策略。
-6. 预检后创建 Session，执行任务、结果和清理验证。
-
-可从 `client.catalog()` 读取当前注册项；Python 与 TypeScript 方法同名，TypeScript 需 await。目录是能力声明，不是实时账户健康或实云认证。
-
-## 从任务要求开始，不按矩阵总数选型
-
-当前首个 Session 和项目教程已有 Vercel、内置 Pi 1.5.2、已配置 Messages/DeepSeek-V4-Flash 端点的[双 SDK 新实测](/zh-CN/integrations/verified-combinations)。可以将它作为有范围的参考，再验证自己的连接。若需要不同模型协议、OCI 分发、外部 Tool 审批或网络 allowlist，必须单独核对相应证据；教程通过不补足这些范围。
-
-比较替代方案前，写出所需行为，例如“两轮项目任务、私有 HTTP 预览、产物留存、不用外部 Tools”。一条能证明这些要求的记录，比大量无关的通过组合更有用。要求不被支持时，应保留要求、选择另一组合或明确报告缺口。
-
-## 起步与替代路线
-
-已有历史完整旅程包括 E2B / Pi 1.5.2 / SiliconFlow，以及 E2B / OpenCode 1.2.27 / SiliconFlow 的双 SDK 验证。参阅[精确历史记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md)，同时核对端点、协议、任务范围和日期。这些是选择试验起点的证据，不代表你的当前账户和模型仍无需验证。
-
-需要 OCI 镜像时，原生路线为 Modal 或 Fly Machines；E2B 另有通过 Session 自有 Template 准备公开 OCI 镜像的路线。构建、运行和模板清理需要分别核验，私有镜像能力另行检查。不要把内置 OpenCode 在某 Provider 成功推断成该 Provider 支持 OCI OpenCode。
-
-需要固定网络 allowlist 时，选择明确声明对应能力的 Provider，并包含凭据通道主机。需要 serverless 时，另外查[休眠恢复矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json)，不能从普通执行成功外推。
-
-## 常见拒绝含义
-
-| 原因 | 修复方向 |
-| --- | --- |
-| unsupported_harness | 使用实际注册的准确版本 |
-| incompatible_model | 更换匹配的协议连接或 Harness，不做隐式协议转换 |
-| harness_tools_unsupported | 选择支持 Tools 的 Harness |
-| sandbox_oci_image_unsupported | 选择有 OCI 能力的 Provider |
-| sandbox_private_image_unsupported | 核对私有镜像路径与权限 |
-| missing_capability | 对照需要的能力与各层声明 |
-| network_policy_unsupported | 保留策略需求，选择能执行它的 Provider |
-| connection_not_ready / tool_not_ready | 正确验证并启用所需连接 |
-
-例如 Codex 的 `codex-v1` 使用 Responses；把它与 Messages 连接配对会被拒绝。不能靠把连接名称改成“OpenAI”来改变实际协议。
-
-预检成功后仍可能遇到配额、实际模型行为、云网络和初始化问题。保留原请求和资源 ID，按[恢复指南](/zh-CN/build/recovery)处理。下一步：[模型配置](/zh-CN/integrations/models)、[协议表](/zh-CN/integrations/model-protocols)。依据：[组合解析](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/compatibility.ts)。
-
-## 比较三条有明确范围的路线
-
-| 路线 | 有证据的起点 | 必须保留的限制 |
+| 你需要什么 | 从哪里开始 | 创建 Session 前确认什么 |
 | --- | --- | --- |
-| 首次任务与两轮项目 | [11 月 20 日教程](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-project-docs-cloud.json)：Vercel + 内置 Pi 1.5.2 + 已配置 Messages/DeepSeek-V4-Flash，Python、TypeScript 独立执行 | 覆盖所记录项目和预览，不覆盖外部 Tool 审批、网络允许列表或所有模型端点。 |
-| 公有 OCI OpenCode | [E2B OCI 增量](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-e2b-oci-preparation.md)：固定 OpenCode digest、Python/Chat 与 TypeScript/Messages | 需要镜像构建与所属模板清理；不证明私有镜像、Responses 或全部 SDK/协议交叉组合。 |
-| 强制域名允许列表 | [E2B API 网络旅程](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-network-api-journey.md)：TypeScript 与已注册确定性探针 Harness | 证明成对允许/拒绝 HTTPS 探测；未调用模型，不证明 Python 或完整 Agent 旅程对等。 |
+| 跑通搜索任务并下载结果 | E2B、内置 Pi、MiniMax-M3 和 Exa | 账户权限、可用模板，以及允许模型和 Tool 密钥进入 Sandbox |
+| 使用已有模型端点 | 支持该协议的 [Harness](/zh-CN/integrations/harnesses) | 模型 ID、端点地址，以及 Chat Completions、Messages 或 Responses 协议 |
+| 使用特定 Agent CLI 或自定义镜像 | [OCI Harness](/zh-CN/integrations/harnesses/oci) | OCI 支持、镜像 digest、启动命令和仓库访问权限 |
+| 限制出站网络 | 支持[网络白名单](/zh-CN/build/sandbox-policy)的 Sandbox | 放行实际的模型、Tool 和安装下载地址 |
+| 闲置后继续任务 | [支持恢复的生命周期配置](/zh-CN/build/idle-and-wake) | 工作区和对话恢复方式，以及后台服务是否需要重启 |
+| 调用外部服务 | [HTTP Tool](/zh-CN/integrations/http-tools)、[MCP 服务](/zh-CN/integrations/mcp)或[应用连接器](/zh-CN/integrations/apps) | 已选操作、账户权限和审批策略 |
 
-三条路线服务不同需求；网络探针是网络要求的证据，不是编码 Agent 的直接替代。选型记录中保留所选 Harness version/digest 和模型协议。矩阵空白或缺少目标场景都表示未验证，不能推断支持。
+## 让模型与 Harness 匹配
 
-依据：[执行组合](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/execution-combinations.md)、[模型协议](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/model-protocols.md)、[已验证组合](/zh-CN/integrations/verified-combinations)。下一步：[Sandbox 能力](/zh-CN/integrations/sandboxes)、[Harness 选择](/zh-CN/integrations/harnesses)、[模型连接](/zh-CN/integrations/models)。
+从当前部署的 `catalog()` 中选择准确的 Harness ID 和版本，再为模型连接设置[对应协议](/zh-CN/integrations/model-protocols)。
+
+例如，Codex 使用 Responses。为它选择 Messages 端点会返回 `incompatible_model`；需要更换端点及协议，或选择其他 Harness。修改连接名称不会转换协议。
+
+## 让 Sandbox 与分发方式匹配
+
+内置 Harness 通过已注册的适配器安装。OCI Harness 则需要镜像执行能力：Modal 和 Fly Machines 原生运行镜像，E2B 从公开镜像准备归属于该 Session 的模板。使用私有镜像时，还需要配置仓库访问权限。
+
+选择 Provider 前比较 [Sandbox 能力](/zh-CN/integrations/sandboxes)。如果缺少必需功能，应更换 Provider 或分发方式，保留应用需要的功能要求。
+
+## 检查配置并运行一个小任务
+
+1. 在 Console 中验证并启用 Sandbox、模型和 Tool 连接。
+2. 使用选定的 Harness、连接和必需能力执行 Session 预检。
+3. 提交一个包含目标功能的小任务，例如调用 Tool、导出文件或继续修改。
+4. 查看结果，然后关闭 Session 并确认资源清理完成。
+
+预检在分配资源前检查配置。配额、镜像拉取和上游请求会在任务运行时使用。起步配置可参考[已测试组合](/zh-CN/integrations/verified-combinations)；请求响应丢失时按[恢复指南](/zh-CN/build/recovery)处理。
+
+## 处理组合错误
+
+| 错误 | 调整方法 |
+| --- | --- |
+| `unsupported_harness` | 选择已注册的 Harness ID 和版本 |
+| `incompatible_model` | 让模型协议与 Harness 匹配 |
+| `harness_tools_unsupported` | 选择支持 Tools 的 Harness |
+| `sandbox_oci_image_unsupported` | 选择支持 OCI 的 Sandbox，或使用内置 Harness |
+| `sandbox_private_image_unsupported` | 配置受支持的私有镜像访问方式，或使用公开镜像 |
+| `missing_capability` / `network_policy_unsupported` | 选择实现所需能力的 Provider |
+| `connection_not_ready` / `tool_not_ready` | 修复、验证并启用对应连接 |

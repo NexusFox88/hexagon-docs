@@ -3,7 +3,7 @@ title: "Configure Sandbox resources and network policy"
 description: "Declare requirements before creating a Session, then preflight the combination."
 ---
 
-Declare requirements before creating a Session, then preflight the combination. Structural compatibility does not prove that a live cloud network policy has been enforced.
+Structural compatibility does not prove that a live cloud network policy has been enforced.
 
 ## Supported resource fields
 
@@ -50,7 +50,7 @@ Unsupported Providers reject `network_policy_unsupported`. Missing credential in
 
 Sandbox egress policy constrains the cloud environment. Tool operation selection constrains business actions. Protected model/HTTP bindings constrain control-plane proxy destinations. Tool requests can originate in the control plane, so Sandbox allowlists do not establish filtering of every Tool destination.
 
-`required_capabilities` requests capabilities; it does not grant new ones to adapters. Preflight also checks Harness/model protocols, Tools, initialization, and OCI compatibility. The combination's `verification.status` is currently unverified: preflight is not a fresh cloud acceptance run.
+`required_capabilities` requests capabilities; it does not grant new ones to adapters. Preflight also checks Harness/model protocols, Tools, initialization, and OCI compatibility. Preflight checks configuration before allocation; test the allowed and blocked destinations after the Sandbox starts.
 
 ## Account for every required destination
 
@@ -70,8 +70,6 @@ Distinguish invalid schema, unsupported capability, blocked ingress, quota, and 
 
 ## Read an actual allowed/denied probe
 
-The [November 15 public API network journey](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-network-api-journey.md) used the TypeScript SDK and normal worker to run a deterministic registered Harness inside real E2B Sandboxes. With unrestricted networking, both `example.com` and `example.org` returned HTTP 200. With the documented allowlist, `example.com` returned 200 while `example.org` returned HTTP 000 and curl exit 35. The unchanged probe bypassed proxy environment variables to measure Sandbox egress; it exported its observations and confirmed both resource deletions.
-
-That paired baseline supports the recorded allow/deny conclusion; exit 35 by itself would only identify a TLS/connect failure. The Harness did not call a model. This record does not prove current Pi model access, Python parity, every hostname/IP/IPv6/wildcard behavior or exhaustive bypass resistance. Use [current Sandbox capabilities](/en/integrations/sandboxes) and the [initialization contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/session-initialization.md) when choosing today's combination; keep unsupported preflight rejection separate from actual network enforcement evidence.
+Use [Sandbox capabilities](/en/integrations/sandboxes) to select an enforcing provider. Keep the model and Tool endpoints reachable while testing the restricted destination.
 
 Next: [Sandbox capabilities](/en/integrations/sandboxes), [capabilities and evidence](/en/concepts/capabilities-and-evidence), [configuration reference](/en/reference/configuration). Provider details: [Sandbox integration contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/sandbox-providers.md).

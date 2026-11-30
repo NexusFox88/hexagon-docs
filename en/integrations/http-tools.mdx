@@ -1,18 +1,17 @@
 ---
 title: "Connect a protected HTTP API"
-description: "Hexagon exposes two distinct paths: named HTTP Tools discovered/called by a Harness, and protected HTTP connections called by Sandbox code through delegated access."
+description: "Expose named HTTP operations to an Agent with explicit authentication and approval policies."
 ---
 
-Hexagon exposes two distinct paths: named HTTP Tools discovered/called by a Harness, and protected HTTP connections called by Sandbox code through delegated access. Select by invocation model; their approval and call-record semantics are different.
+Expose a fixed HTTP operation as a named Tool, such as reading a report or submitting a reviewed update. Create a `kind: tool`, `provider: http-json` connection and bind it through the Session's `tools` field.
 
-| Path | Connection | Session binding | Control |
-| --- | --- | --- | --- |
-| Agent HTTP Tool | kind=tool, provider=http-json | tools | Fixed named operations through ToolBroker, authorization, optional approval |
-| Protected HTTP | kind=http, provider=http | connections | Guest uses delegated URL; exact method/path policy, no automatic Tool approval |
+This example includes a write that requires approval, so it executes in the control plane. Generic protected HTTP bindings through `connections` have been removed; use HTTP Tools for new integrations.
 
 ## Define fixed read/write operations
 
 Prepare a controlled test service: a Bearer-authenticated verification path, a read endpoint returning a known report, and a write endpoint storing reference/text that can be independently looked up by reference. Return JSON. Save this template as http-tool.json, **replace the base_url placeholder and implement the endpoints first**. These are not built-in Hexagon services.
+
+The example uses **control-plane execution** so credentials remain on the server and per-call approval is available. Keep the control plane online while the task uses this Tool. For Sandbox execution, follow [Tool execution settings](/en/build/tools).
 
 ```json
 {
@@ -60,6 +59,7 @@ client = Hexagon.local()
 config = json.loads(Path("http-tool.json").read_text(encoding="utf-8"))
 connection = client.create_connection(
     kind="tool", provider="http-json", name="Test reports",
+    execution={"location": "control_plane", "credential_mode": "provider_native"},
     credential=os.environ["REPORT_SERVICE_KEY"], config=config,
 )
 checked = client.validate_connection(connection["id"])
@@ -76,6 +76,7 @@ const credential = process.env.REPORT_SERVICE_KEY;
 if (!credential) throw new Error('Set REPORT_SERVICE_KEY');
 const config = JSON.parse(await readFile('http-tool.json', 'utf8'));
 const connection = await client.createConnection({
+  execution: { location: 'control_plane', credential_mode: 'provider_native' },
   kind: 'tool', provider: 'http-json', name: 'Test reports', credential, config,
 });
 const checked = await client.validateConnection(connection.id);
@@ -97,7 +98,7 @@ Inspect tool_calls / toolCalls, verify the original reference remotely, then use
 
 ## Test a write by its business reference
 
-Use a dedicated report reference such as `hexagon-acceptance-001`. The reference identifies the business record; the Tool call ID identifies one platform invocation. Preserve both. The following is an acceptance procedure for your controlled service, not an execution result from this documentation update.
+Use a dedicated report reference such as `hexagon-acceptance-001`. The reference identifies the business record; the Tool call ID identifies one platform invocation. Preserve both.
 
 | Step | Observable result required |
 | --- | --- |
@@ -110,20 +111,4 @@ Use a dedicated report reference such as `hexagon-acceptance-001`. The reference
 
 If the service cannot query the reference or distinguish duplicate writes, it cannot support this reconciliation proof yet. Do not infer “not written” from a failed request, and do not reuse this procedure on production data. GET operations have the separate repeat-safe requirement described above. A direct protected HTTP binding bypasses ToolBroker approval, so it cannot substitute for the approved-write test.
 
-## Direct guest HTTP access
-
-Use kind=http/provider=http with endpoint, authentication, and access.rules, for example:
-
-```json
-{"endpoint":"https://YOUR-TEST-SERVICE","authentication":{"type":"header","name":"X-Service-Key"},"access":{"rules":[{"methods":["GET"],"path":"/reports/read"}]}}
-```
-
-This path supports bearer or a named header injected by the trusted backend. Upstreams must be public HTTPS; rules match exact paths/methods. Bind via connections; guest code reads base_url and delegated headers from HEXAGON_CONNECTIONS. Generic HTTP validation checks structure/header safety, not remote authentication. This channel has no automatic ToolBroker approval or per-Tool reconciliation state. Use Agent Tools when a write requires that approval flow.
-
-Original keys do not enter new Harness invocations. Delegated tokens still convey authority: never log them or include them in model context/artifacts. Delegation does not grant the entire upstream API. See [credential boundaries](/en/concepts/security-boundaries) and the [Secret contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/secret-management.md).
-
-This page was reviewed against both adapters and execution contracts without fresh test-service execution. Acceptance must independently prove read content, zero preapproval writes, one approved write, no duplicate after lost response, absence of raw keys in guests, both SDKs, and cleanup. Examples are not evidence those checks passed.
-
-Sources: [HTTP Tool](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/tools/http-json.ts), [protected HTTP policy](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/access/policy.ts), [Tool reconciliation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/tool-reconciliation.md).
-
-Next: [approvals](/en/build/approvals), [reconciliation](/en/operate/reconciliation), [credential boundaries](/en/concepts/security-boundaries).
+Next: [bind Tools](/en/build/tools), [approvals](/en/build/approvals), [recover uncertain writes](/en/operate/reconciliation).

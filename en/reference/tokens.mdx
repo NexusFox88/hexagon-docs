@@ -1,9 +1,10 @@
 ---
 title: "Application Token HTTP contract"
 description: "Use application tokens in trusted application backends to execute configured work."
+sidebarTitle: "Application tokens"
 ---
 
-Use application tokens in trusted application backends to execute configured work. Token administration requires an owner identity. These endpoints do not create tenants, rotate owner credentials or grant arbitrary per-token scopes. The application role uses the server's route allowlist; your application must still authorize its own users and business resources.
+Token administration requires an owner identity. These endpoints do not create tenants, rotate owner credentials or grant arbitrary per-token scopes. The application role uses the server's route allowlist; your application must still authorize its own users and business resources.
 
 All routes below are under `/v1`. Missing, expired or revoked authentication returns `401 unauthorized`; an application identity attempting token administration returns `403 owner_token_required`. Examples use an owner token in `HEXAGON_API_TOKEN` and an origin without `/v1` in `HEXAGON_API_URL`. Do not enable shell tracing or record token-bearing responses in public logs.
 
@@ -79,7 +80,7 @@ Application tokens can use the allowed task routes, including Session creation, 
 
 After installing a replacement credential, verify an allowed read using it, and check that the old credential receives 401 on a new request. Keep owner credentials separate from the application backend's runtime token and browser clients. Rotation is a credential operation, not an application deployment or a guarantee of zero downtime.
 
-Sources: [token operations and role allowlist](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts), [authentication](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/api-auth.ts), [route status and headers](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts). The [credential contract review](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-credential-http-contract-review.json) exercised current handlers with real PostgreSQL and isolated test identities: creation status and no-store headers, metadata redaction, rotation preserving expiry, old-token rejection, replacement-token acceptance, repeated revoke, invalid input and foreign-tenant denial. Test credentials were removed afterward. This used Fastify injection, not a network proxy/TLS test or a cloud task. 
+Sources: [token operations and role allowlist](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts), [authentication](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/api-auth.ts), [route status and headers](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts).
 
 ## Choose recovery by operation
 

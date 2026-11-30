@@ -1,9 +1,10 @@
 ---
 title: "Handle Tool authorization and reauthorization"
 description: "Authorization establishes usable account credentials. Approval permits one specific operation."
+sidebarTitle: "Authorize and reauthorize Tools"
 ---
 
-Authorization establishes usable account credentials. Approval permits one specific operation. They can occur sequentially; successful authorization is not blanket approval for writes.
+They can occur sequentially; successful authorization is not blanket approval for writes.
 
 First [configure and bind a Tool](/en/build/tools). Declare a Tool optional only when deferred authorization is acceptable. Missing required authorization can prevent Session initialization.
 
@@ -83,9 +84,5 @@ const {calls} = await client.toolCalls(originalRunId);
 Continue observing rather than expecting an immediate terminal result. Managed OAuth connectors use their authorization-flow procedure instead of these manual-credential snippets; see [application accounts](/en/integrations/apps). Preserve the original Run and call IDs throughout. If validation reports a different account or the call is already `unknown`, stop and investigate the binding or external outcome before proceeding.
 
 ## Recorded success and refusal cases
-
-The [November 16 cloud journey](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-16-current-dual-sdk-journey.md) records runtime report authorization followed by approval and exactly one fixture report write, through both SDKs on Instabox/Pi/SiliconFlow. The report service was controlled test infrastructure, not a real SaaS account. The [authorization-refusal record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-tool-authorization-denial.md) separately records Console refusal during an E2B/OpenCode/MiniMax task: the original Run completed explaining the refusal, the report connection stayed draft, no approval was created and report writes remained zero.
-
-These are dated acceptance records. [The refusal regression](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/authorization-denial.test.ts) also exercises both real SDK transports, duplicate refusal, hash/tenant/cancellation guards and unchanged credentials against local services. Reading that test is not a new execution; none of these records certifies every account's expiry or refresh flow.
 
 Sources: [connection management](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/connections/connections.ts), [Tool broker](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/broker.ts), [application authorization](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md). Next: [approvals](/en/build/approvals), [credential rotation](/en/operate/credentials), [events and states](/en/reference/events-and-states).

@@ -3,7 +3,7 @@ title: "Connect Boat"
 description: "Boat provides files, commands, private preview, and snapshot-backed stop/resume."
 ---
 
-Boat provides files, commands, private preview, and snapshot-backed stop/resume. The connector currently declares neither OCI nor domain allowlists. Hexagon Runtime/Harness own execution; check provider quota, deadlines, and cleanup separately.
+The connector currently declares neither OCI nor domain allowlists. Hexagon Runtime/Harness own execution; check provider quota, deadlines, and cleanup separately.
 
 ## Configure and run a first task
 
@@ -86,7 +86,5 @@ Creation uses the original operation ID as Idempotency-Key. Exact names and labe
 | boat_file_exceeds_5_mib | Write-byte limit and higher-layer constraints |
 | boat_deletion_blocked | Original deletion operation and target |
 | boat_deletion_operation_missing | Missing receipt; preserve uncertainty |
-
-This page is implementation-reviewed without new cloud execution. Historical journeys are in the [expanded matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-expanded-harness-matrix.md), with recovery scope in the [serverless ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json). Completion requires actual execution, both SDKs, required recovery, and confirmed final deletion.
 
 Source: [Boat connector](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/boat.ts). Next: [reconciliation](/en/operate/reconciliation), [capacity and cost](/en/operate/capacity-and-cost), [verified combinations](/en/integrations/verified-combinations).

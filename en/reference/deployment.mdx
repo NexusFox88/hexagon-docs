@@ -1,6 +1,7 @@
 ---
 title: "Local deployment settings HTTP contract"
 description: "These four routes manage the current local control-plane workspace."
+sidebarTitle: "Deployment API (legacy)"
 ---
 
 > Migration notice: this page retains legacy reference material. Credential listeners, reverse ingress and Session access-grant APIs belong to external-v1 and are removed in the current pinned version. Use [current network requirements](/en/operate/networking) and [version scope](/en/start/version); do not follow legacy tunnel or grant instructions for direct-v1.
@@ -68,7 +69,7 @@ curl --fail-with-body --silent --show-error --request POST \
 
 Retry and stop both reject with `409 active_run` if **any nonterminal Run in the database** exists; the guard is not limited to the current tenant. Stopping ingress can affect credential delivery for later tasks, so verify readiness before resuming work. Neither operation has a request idempotency key or changes the saved configuration revision.
 
-Malformed strict update bodies return `400 invalid_request`. Source: [settings and environment composition](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/settings.ts), [route guards](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts), [ingress lifecycle](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/ingress.ts). Examples assume HEXAGON_API_URL without `/v1` and a local owner token. No settings, processes or tunnels were changed in this documentation pass. 
+Malformed strict update bodies return `400 invalid_request`. Source: [settings and environment composition](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/settings.ts), [route guards](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts), [ingress lifecycle](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/ingress.ts). Examples assume HEXAGON_API_URL without `/v1` and a local owner token.
 
 ## SDK examples: save an intent before changing settings
 
@@ -77,21 +78,17 @@ Use an initialized local-workspace owner client. These independent helpers illus
 ```python
 from copy import deepcopy
 
-
 def prepare_external_ingress(client, https_origin):
     current = client.deployment()
     config = deepcopy(current['config'])
     config['ingress'] = {'mode': 'external', 'url': https_origin}
     return {'config': config, 'expected_revision': current['revision']}
 
-
 def apply_deployment_intent(client, intent):
     return client.update_deployment(intent['config'], intent['expected_revision'])
 
-
 def retry_temporary_ingress(client):
     return client.retry_ingress()
-
 
 def stop_current_ingress(client):
     return client.request('POST', '/deployment/ingress/stop')
@@ -120,13 +117,12 @@ async function stopCurrentIngress(client: Hexagon) {
 }
 ```
 
-
 Preparation reads the current revision and clones the entire config, preserving saved outbound_proxy and no_proxy while replacing ingress. It does not save the file. Review and privately persist this intent before separately applying it. Do not pass the entire deployment GET response as `config`: status, environment_overrides and revision are response metadata, not configuration fields. The server validates the origin and full configuration on update; the helper does not certify them.
 
 The apply helper sends the originally observed revision. `deployment_configuration_changed` requires comparison with the latest saved config, not automatically substituting its revision; a lost successful response may produce the same conflict. On `deployment_configuration_busy`, investigate the writer rather than deleting its lock. Saving returns the new config/revision and `restart_required`; it neither restarts the control plane nor verifies ingress. Explicit process environment can still override saved values after restart.
 
 Retry and stop are separate operational choices, not steps to run after every save. Temporary-ingress retry requires the running cloudflare mode; saving external mode does not convert it into an external-endpoint repair API. A retry response can describe an attempt still in progress. Stop does not change saved ingress config, close Sessions or disable the next startup. Both operations reject if any nonterminal Run exists in the database, not merely a Run belonging to the caller's tenant. A later GET through `deployment` is an observation, not a guarantee of readiness.
 
-The generic stop request uses `/deployment/ingress/stop` without `/v1`; it fills a convenience-method gap without bypassing role or active-Run checks. If the optional ingress service supplies no status body, JSON decoding can fail after an accepted operation: query deployment/health rather than inferring no operation happened. These snippets do not implement a restart, polling deadline or automatic retry. Local syntax/type checks are separate from a real configuration migration and tunnel verification.
+The generic stop request uses `/deployment/ingress/stop` without `/v1`; it fills a convenience-method gap without bypassing role or active-Run checks. If the optional ingress service supplies no status body, JSON decoding can fail after an accepted operation: query deployment/health rather than inferring no operation happened. These snippets do not implement a restart, polling deadline or automatic retry.
 
 Next: [local workspace](/en/operate/local-workspace), [networking](/en/operate/networking), [HTTP overview](/en/reference/http).

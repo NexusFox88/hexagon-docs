@@ -109,13 +109,3 @@ Read the existing mcp-summary.md from this workspace. Keep its source URL and th
 | 关闭长期待处理 | 检查原资源操作和供应商状态，不丢弃 ID |
 
 下一步：[通过 Python 或 TypeScript 提交任务](/zh-CN/start/first-session)，或[把任务生命周期接入应用](/zh-CN/start/embed)。如需理解刚才看到的记录，再阅读 [Session、Run 与结果](/zh-CN/start/what-happened)。
-
-## 当前推荐的依据
-
-推荐的 Chat Completions 配置来自[11 月 30 日接入与恢复记录](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md)，使用 MiniMax-M3、双 SDK 安装和真实 Exa 执行。它与下方旧 UI 观察的提示词及配置不同；上方 MCP 提示词是复现练习，不表示已在推荐配置上重跑。使用供应商文档中的端点和自己账户可用的模板。
-
-## 历史 UI 观察
-
-2026-11-22，通过 UI 完成了两轮真实云 Run，使用已有的 E2B 2 GiB 自定义模板连接、Pi 1.5.2、`https://api.minimaxi.com/anthropic` 上的 `MiniMax-M3` 和 Sandbox 内执行的 Exa 连接。这是已测试示例，不保证每个账户可用该模型，也不代表 E2B 默认模板与测试模板容量相同；使用你自己账户可用的模板和模型。
-
-首轮完成真实搜索，导出 1,112 字节文件；第二轮保留原内容并增加 Next step，导出 1,580 字节文件，未重复搜索。Session 通过 Console 关闭，删除操作完成，两个导出文件关闭后仍可读取。新连接编辑器字段已经核对，但运行复用了已有验证通过的连接，没有重新录入凭据。浏览器下载事件在自动化中超时，文件字节通过已鉴权的产物 API 核验；这不认证全新账户接入或所有浏览器下载路径。

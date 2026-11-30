@@ -3,7 +3,7 @@ title: "Durable events and fault recovery"
 description: "Execution state and events live in the control-plane database."
 ---
 
-Execution state and events live in the control-plane database. A client observes persisted work; an uninterrupted connection is not required to keep the task alive.
+A client observes persisted work; an uninterrupted connection is not required to keep the task alive.
 
 ## Persistence before observation
 
@@ -115,7 +115,7 @@ Reconnect using the original Run ID and the last public event ID whose processin
 
 For example, an application receives event `104` but crashes before committing its database transaction. It resumes from committed cursor `103`, receives `104` again and deduplicates by Run/event ID. Saving cursor `104` before saving its contents could instead skip those contents forever after a crash. If event processing sends email or performs another external write, local event deduplication still does not guarantee exactly-once external effects; that operation needs its own idempotency or reconciliation mechanism.
 
-Distinguishing observation of the original Run, takeover of the original invocation and reconciliation of external effects gives you the basis for choosing a recovery action. Continue with [recovery](/en/build/recovery), [remote-operation reconciliation](/en/operate/reconciliation) and [events and states](/en/reference/events-and-states). These diagrams describe source-reviewed behavior, not a new real fault-injection test. Additional sources: [worker recovery](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts), [Runtime supervisor](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/runtime/server.py).
+Distinguishing observation of the original Run, takeover of the original invocation and reconciliation of external effects gives you the basis for choosing a recovery action. Continue with [recovery](/en/build/recovery), [remote-operation reconciliation](/en/operate/reconciliation) and [events and states](/en/reference/events-and-states). Additional sources: [worker recovery](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts), [Runtime supervisor](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/runtime/server.py).
 
 ## Unknown does not prove failure
 

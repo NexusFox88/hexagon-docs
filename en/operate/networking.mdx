@@ -3,8 +3,6 @@ title: "Network directions and deployment"
 description: "Configure management, preview routing and outbound execution without reverse credential tunnels."
 ---
 
-[Version scope](/en/start/version): public source `30900821d88597e9f2da01511a083adc259b573b`, direct-v1.
-
 ## Request direction and ownership
 
 Your backend and Console call the authenticated control-plane API. The control plane owns Session/Run state, events and cloud-resource operations, and initiates requests to Sandbox Runtime. Runtime supervises the Harness. The Harness calls its configured model endpoint and ordinary Sandbox-local Tools directly. There is no Sandbox-to-control-plane credential callback, public credential listener on 8789, or Cloudflared prerequisite.

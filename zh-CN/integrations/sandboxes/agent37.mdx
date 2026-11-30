@@ -3,7 +3,7 @@ title: "接入 Agent37"
 description: "Agent37 连接器使用云实例执行 Harness，支持文件、命令、私有预览和文件系统级 stop/start 恢复。"
 ---
 
-Agent37 连接器使用云实例执行 Harness，支持文件、命令、私有预览和文件系统级 stop/start 恢复。当前不声明 OCI 镜像或网络 allowlist；如果任务依赖这两项，先看 [Sandbox 能力总览](/zh-CN/integrations/sandboxes)。
+当前不声明 OCI 镜像或网络 allowlist；如果任务依赖这两项，先看 [Sandbox 能力总览](/zh-CN/integrations/sandboxes)。
 
 ## 配置与资源规格
 
@@ -69,8 +69,6 @@ Provider 可能保留 `/health` 路由，不能用它代替 Hexagon Runtime 自�
 
 健康诊断时，Hexagon 使用 `/_hexagon/health` 并检查 Runtime readiness/protocol。11 月 15 日的历史探测发现 Provider `/health` 返回自己的未鉴权 `{ok:true}`，因此该路由成功不能证明 Runtime 鉴权或就绪。不能为了让探测通过而把 Runtime 检查改为这个较短的路由。
 
-[保留的真实供应商记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-provider-recovery-reuse.json)提供了实际反例：早期探针写入 `/tmp/hexagon-cache-probe`，观察暂停与启动后，读取返回“No such file or directory”。该次尝试仍标为**失败**，且已确认清理。后续独立 Python 与 TypeScript OpenCode 空闲／唤醒旅程保留了受管理工作区和原生对话，并完成关闭。这是不同历史观察的组合，不是本次新执行的双路径练习。旧进程探针也丢失了 PID 文件，因此不能据此认定原进程是否存活。
-
 ## 关闭与故障处理
 
 期限由控制平面持久管理；停掉本地服务不会自动证明云实例已清理。close 删除实例并轮询直到确认不存在。仅 stop、暂停状态或删除请求受理都不够。恢复或删除响应不确定时，保留原资源与 operation 记录。
@@ -86,7 +84,5 @@ Provider 可能保留 `/health` 路由，不能用它代替 Hexagon Runtime 自�
 | agent37_file_size_unsupported | 当前读取上限与上层接口限制 |
 | agent37_background_start_unknown | 原进程、Runtime 和端口，避免重复启动 |
 | agent37_deletion_unconfirmed | 原实例删除状态，继续对账 |
-
-本页基于当前实现，未新增云测试。历史 [Agent37 证据](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-agent37.md)与[serverless 矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json)分别说明原始旅程和恢复范围，不能由单轮成功外推所有 Harness 的恢复。
 
 依据：[连接器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/agent37.ts)、[生命周期策略](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md)。下一步：[持久化边界](/zh-CN/concepts/persistence)、[空闲与唤醒](/zh-CN/build/idle-and-wake)、[故障排查](/zh-CN/operate/troubleshooting)。

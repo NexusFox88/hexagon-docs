@@ -3,7 +3,7 @@ title: "Connect Agent37"
 description: "The Agent37 connector executes Harnesses in cloud instances with files, commands, private preview, and filesystem-level stop/start recovery."
 ---
 
-The Agent37 connector executes Harnesses in cloud instances with files, commands, private preview, and filesystem-level stop/start recovery. It declares neither OCI nor network allowlists. Check [Sandbox capabilities](/en/integrations/sandboxes) if either is required.
+It declares neither OCI nor network allowlists. Check [Sandbox capabilities](/en/integrations/sandboxes) if either is required.
 
 ## Configuration and resources
 
@@ -69,8 +69,6 @@ In a disposable Session, ask the first Run to write `retention-check.txt` contai
 
 For health diagnostics, Hexagon uses `/_hexagon/health` and validates Runtime readiness/protocol. The historical November 15 probe found that provider `/health` returned its own unauthenticated `{ok:true}`. A successful response from that route therefore cannot establish Runtime authentication or readiness. Do not change the Runtime check to the shorter route to make a failing probe pass.
 
-The [retained real-provider observations](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-provider-recovery-reuse.json) supply the counterexample: an earlier primitive wrote `/tmp/hexagon-cache-probe`, observed pause/start, then received “No such file or directory”. That attempt remains **failed**, with cleanup confirmed. Later independent Python and TypeScript OpenCode idle/wake journeys preserved the managed workspace and native conversation, then closed. These are separate historical observations, not a newly executed paired-path exercise. The old process probe also lost its PID file, so it cannot establish whether the original process survived.
-
 ## Close and diagnose
 
 The control plane owns durable deadlines. Stopping a local service does not establish cloud cleanup. Close deletes the instance and polls for confirmed absence. Stop, paused state, and accepted deletion are insufficient. Retain original resource/operation records when restoration or deletion is uncertain.
@@ -86,7 +84,5 @@ Creation reconciliation requires both the exact name and metadata.hexagon_operat
 | agent37_file_size_unsupported | Connector read limit and higher-layer constraints |
 | agent37_background_start_unknown | Original process, Runtime, port; avoid duplicate launch |
 | agent37_deletion_unconfirmed | Original instance deletion state and reconciliation |
-
-This page follows current implementation without new cloud tests. Historical [Agent37 evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-agent37.md) and the [serverless ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json) describe original journeys and recovery scope separately. Single-turn success does not prove every Harness recovery path.
 
 Sources: [connector](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/agent37.ts), [lifecycle strategies](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md). Next: [persistence boundaries](/en/concepts/persistence), [idle and wake](/en/build/idle-and-wake), [troubleshooting](/en/operate/troubleshooting).

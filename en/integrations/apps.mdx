@@ -3,11 +3,13 @@ title: "Connect your application accounts"
 description: "Application connectors expose fixed third-party operations through ToolBroker."
 ---
 
-Application connectors expose fixed third-party operations through ToolBroker. Each Connection identifies a tenant-owned account and selected operations, not the entire upstream API. Original credentials stay in the control plane; Sessions bind authority to use them.
+Connect an application account and select the operations your Agent may use. Each connection belongs to one tenant and binds a specific account. Choose its execution location and credential policy before adding it to a Session.
 
 ## Create and select operations
 
 This read-only Notion example requires a dedicated test page shared with the integration and appropriate comment-read capability. Creation does not search/read content; verification requests account identity. Supply private environment configuration; see [self-hosting](/en/operate/self-host) for hosted initialization. Retain/reuse the returned ID.
+
+The example uses **control-plane execution** so credentials remain on the server and per-call approval is available. Keep the control plane online while the task uses this Tool. For Sandbox execution, follow [Tool execution settings](/en/build/tools).
 
 ```python
 import os
@@ -15,6 +17,7 @@ from hexagon import Hexagon
 client = Hexagon.local()
 connection = client.create_connection(
     kind="tool", provider="notion", name="Project notes",
+    execution={"location": "control_plane", "credential_mode": "provider_native"},
     credential=os.environ["NOTION_TOKEN"],
     config={"authentication":"api_key", "operations":["search","read_blocks","read_comments"]},
 )
@@ -30,6 +33,7 @@ const client = await Hexagon.local();
 const credential = process.env.NOTION_TOKEN;
 if (!credential) throw new Error('Set NOTION_TOKEN');
 const connection = await client.createConnection({
+  execution: { location: 'control_plane', credential_mode: 'provider_native' },
   kind: 'tool', provider: 'notion', name: 'Project notes', credential,
   config: { authentication: 'api_key', operations: ['search','read_blocks','read_comments'] },
 });
@@ -42,7 +46,7 @@ Bind connection.id as `tools: {notes: connection_id}` following [Tools](/en/buil
 
 Default selection includes non-write operations. Explicit operations must use listed IDs. All writes require approval and replay=never; reads may still incur usage. Authorization, selected operations, provider scope, and resource sharing are separate requirements.
 
-## OAuth and permission evidence
+## OAuth and account permissions
 
 OAuth-capable apps require your deployment/tenant client registration and exact callback URL before Console account consent. No mandatory shared authorization SaaS is provided. Google services use separate connections/consent; Microsoft uses delegated permissions. Credential HTTPS ingress is not an OAuth management callback.
 
@@ -81,8 +85,6 @@ Operations, required arguments, and write classification below were extracted fr
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="todoist"></a>
 
 ### Todoist (`todoist`)
@@ -106,8 +108,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="google-calendar"></a>
 
 ### Google Calendar (`google-calendar`)
@@ -130,8 +130,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="exa"></a>
 
 ### Exa (`exa`)
@@ -151,8 +149,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** [Historical dual-SDK cloud calls](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-16-applications.md) cover the recorded search/translation operations, not every listed capability.
-
 <a id="tavily"></a>
 
 ### Tavily (`tavily`)
@@ -171,8 +167,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["search"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** [Historical dual-SDK cloud calls](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-16-applications.md) cover the recorded search/translation operations, not every listed capability.
 
 <a id="gmail"></a>
 
@@ -195,8 +189,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="google-drive"></a>
 
 ### Google Drive / Docs (`google-drive`)
@@ -217,8 +209,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["search_files"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 <a id="github"></a>
 
@@ -243,8 +233,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="slack"></a>
 
 ### Slack (`slack`)
@@ -265,8 +253,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["list_channels"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 <a id="linear"></a>
 
@@ -291,8 +277,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="deepl"></a>
 
 ### DeepL (`deepl`)
@@ -310,8 +294,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["translate_text"], "region": "free"}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example. Select paid for a paid API account.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** [Historical dual-SDK cloud calls](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-16-applications.md) cover the recorded search/translation operations, not every listed capability.
 
 <a id="outlook"></a>
 
@@ -334,8 +316,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="outlook-calendar"></a>
 
 ### Microsoft Outlook Calendar (`outlook-calendar`)
@@ -356,8 +336,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["list_calendars"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 <a id="onedrive"></a>
 
@@ -380,8 +358,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="microsoft-todo"></a>
 
 ### Microsoft To Do (`microsoft-todo`)
@@ -402,8 +378,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["list_task_lists"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 <a id="microsoft-teams"></a>
 
@@ -426,8 +400,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["list_teams"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 <a id="google-sheets"></a>
 
@@ -452,8 +424,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="google-tasks"></a>
 
 ### Google Tasks (`google-tasks`)
@@ -475,8 +445,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="google-contacts"></a>
 
 ### Google Contacts (`google-contacts`)
@@ -497,8 +465,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["list_contacts"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 <a id="asana"></a>
 
@@ -524,8 +490,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="airtable"></a>
 
 ### Airtable (`airtable`)
@@ -548,8 +512,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["list_bases"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 <a id="clickup"></a>
 
@@ -575,8 +537,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["list_workspaces"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 <a id="trello"></a>
 
@@ -604,8 +564,6 @@ credential is a JSON string: `{"api_key": "<private value>", "token": "<private 
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="discord"></a>
 
 ### Discord (`discord`)
@@ -628,8 +586,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="telegram"></a>
 
 ### Telegram Bot (`telegram`)
@@ -650,8 +606,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["read_bot"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 <a id="dropbox"></a>
 
@@ -674,8 +628,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["list_files"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 <a id="hubspot"></a>
 
@@ -701,8 +653,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="calendly"></a>
 
 ### Calendly (`calendly`)
@@ -727,8 +677,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="firecrawl"></a>
 
 ### Firecrawl (`firecrawl`)
@@ -748,8 +696,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="brave-search"></a>
 
 ### Brave Search (`brave-search`)
@@ -767,8 +713,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["web_search"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 <a id="apify"></a>
 
@@ -791,8 +735,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="gitlab"></a>
 
 ### GitLab (`gitlab`)
@@ -813,8 +755,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="readwise"></a>
 
 ### Readwise Reader (`readwise`)
@@ -833,8 +773,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["list_documents"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 <a id="feishu"></a>
 
@@ -861,8 +799,6 @@ credential is a JSON string: `{"app_id": "<private value>", "app_secret": "<priv
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="lark"></a>
 
 ### Lark (`lark`)
@@ -887,8 +823,6 @@ credential is a JSON string: `{"app_id": "<private value>", "app_secret": "<priv
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["list_chats"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 <a id="salesforce"></a>
 
@@ -919,8 +853,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
 
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
-
 <a id="attio"></a>
 
 ### Attio (`attio`)
@@ -941,8 +873,6 @@ This is an illustrative request, not a new provider call. Test writes only on ex
 **Minimal Token configuration:** `{"authentication": "api_key", "operations": ["list_records"]}`. Use the credential format above; for managed OAuth, use the deployment consent flow instead of pasting an OAuth token into this example.
 
 This is an illustrative request, not a new provider call. Test writes only on explicitly authorized disposable records, checking zero effects on rejection and the actual result after approval.
-
-**Evidence:** Implementation and deterministic contract records; this page claims no real-account, OAuth consent, or write acceptance. See [implementation/evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
 
 ## Errors, changes, and reconciliation
 

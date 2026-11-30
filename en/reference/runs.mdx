@@ -1,9 +1,10 @@
 ---
 title: "Runs HTTP contract"
 description: "Use these operations to submit one task to a Session, recover its result, observe persisted events and request cancellation."
+sidebarTitle: "Runs and events"
 ---
 
-Use these operations to submit one task to a Session, recover its result, observe persisted events and request cancellation. All paths below include `/v1`. Owner and application tokens may use these routes, subject to tenant ownership and state checks. This reference describes the current source contract. The scoped HTTP reviews below cover submission, observation and cancellation using an isolated database; they do not establish model or cloud execution.
+Submit a task to a Session, query its progress, stream events and request cancellation. Paths include `/v1`. Owner and application tokens can use these routes, subject to tenant ownership and state checks.
 
 ## Submit a Run
 
@@ -48,10 +49,7 @@ The lookup key is tenant + Session + key. The stored request hash covers the sub
 
 For a new key, accepted Session states are `open`, `paused`, `pausing` and `resuming`; the worker handles wake/reconciliation. Only one nonterminal Run may exist per Session. Busy submission is rejected rather than queued behind it. Both bound Sandbox and model connections must still be enabled, ready and not deleted. Context-file references are checked against uploaded bytes before acceptance. The Run and initial `run.queued` event commit together.
 
-The [submission HTTP record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-run-submission-http-review.json) checks 27 cases over real loopback HTTP and PostgreSQL. Two concurrent identical submissions returned one Run with one queued event; two different keys competing for an idle Session produced one accepted Run and one `session_busy`. A matching replay after Session closure and connection disablement still returned the original completed Run with HTTP 202. These observations exercise the submission transaction, not worker execution or all possible concurrency schedules.
-
 Input limits apply at two levels. For example, 40,001 copies of `界` fit the 100,000 JavaScript code-unit limit but occupy 120,003 UTF-8 bytes and fail with `413 input_too_large` even without extra context. Keep the exact intended text in your submission record; do not silently truncate it during retry. Context-file and compiled-context branches have their own requirements above and are outside this particular HTTP record.
-
 
 | Failure | Status | Response action |
 | --- | --- | --- |
@@ -248,10 +246,4 @@ The returned object is the state observed under the Run lock. If completion comm
 
 Repeated cancellation of a `cancelling` or terminal Run does not append another cancellation event. It also does not re-run cleanup of pending approvals on that early-return path. Treat approval expiry, process settlement, external write reconciliation and Session closure as their respective contracts; do not infer them all from the cancellation HTTP status.
 
-## Verification scope
-
-The [Run observation HTTP review](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-run-observation-http-contract-review.json) records 40 checks using the current server over loopback HTTP, real PostgreSQL and an isolated migrated schema. It covers the two list routes, single-Run retrieval, JSON events, SSE and cancellation: tenant boundaries, application-token access, pagination, cursor precedence, a real client disconnect and reconnect, and cancellation state/event/approval transactions. The temporary schema was removed afterward.
-
-Run completion in that review was a controlled database transition. It did not run a model, Harness or cancellation worker, exercise a browser/proxy, or submit a real task. Use the [first Session tutorial](/en/start/first-session) for the separate cloud execution journey; these HTTP checks do not extend its verified provider/model scope.
-
-Sources: [HTTP routes and public projection](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts), [submission/events/cancellation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts), [collection queries](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/queries.ts). Next: [HTTP inventory](/en/reference/http), [events](/en/reference/events-and-states), [recovery](/en/build/recovery).
+Next: [HTTP inventory](/en/reference/http), [events](/en/reference/events-and-states), [recovery](/en/build/recovery).

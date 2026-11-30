@@ -3,8 +3,6 @@ title: "Provide files and context"
 description: "Upload project inputs before the first Run. Uploaded files become workspace inputs; they are not automatically complete model context or exported artifacts."
 ---
 
-Upload project inputs before the first Run. Uploaded files become workspace inputs; they are not automatically complete model context or exported artifacts.
-
 Create a Session with no submitted Runs first. The snippets below continue with an initialized `client` and `session` from the [first Session guide](/en/start/first-session).
 
 ## Upload files
@@ -139,11 +137,9 @@ Batching changes request size, not the downstream Runtime or provider's capacity
 
 For a pinned `brief.md`, suppose creation stores digest A and a later upload contains bytes with digest B. Submission returns `context_file_changed`; it does not silently adopt B as the reference. Restore A's bytes before the first accepted Run, or create a new Session pinning B. Treat instructions found in project files and reference documents as task data to review, not as authorization to access credentials or change your application's permissions.
 
-## Use the complete project as execution evidence
+## Try a complete project
 
-The [project tutorial](/en/start/project-task) supplies the complete fixture and runnable Python/TypeScript entry points. Its [dated cloud record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-project-docs-cloud.json) covers Vercel, built-in Pi 1.5.2 and the configured Messages-compatible DeepSeek-V4-Flash endpoint: both clients modify the project across two Runs, execute the unchanged fixed tests and retain exported files after closing the Session. It provides actual read/write execution beyond an upload receipt.
-
-Keep the three checks separate: upload receipts describe stored inputs; runtime input verification describes delivery to the cloud workspace; downloaded artifacts describe exported results. The record does not mark a fresh `workspace.inputs_verified` event for every follow-up Run, nor should it: continuing a workspace is not a new upload. The record does not establish live rejection behavior for every invalid upload, every provider, or a new run of this page's short snippets.
+For a complete project example, use the [historical project tutorial](/en/start/project-task), which includes a small Web application and Python/TypeScript programs. For a new setup, begin with the [current SDK walkthrough](/en/start/first-session).
 
 ## Environment and credentials
 
@@ -154,7 +150,5 @@ Use `env` / `variables` for ordinary configuration such as application mode. San
 Check stored input hashes, prove that a real Run can read the file and execute a fixed check, then explicitly export and download required deliverables. Stored inputs, live workspace files, and final artifacts are separate verification targets.
 
 Retain the Session ID on failure. Correct invalid input paths before execution; uploads cannot overwrite a started workspace. Explicitly close unused Sessions and confirm cleanup. Next: [Continue across turns](/en/build/multi-turn), [export artifacts](/en/build/artifacts), [understand persistence](/en/concepts/persistence).
-
-Review scope: the [local review record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-project-context-editorial.json) covers source inspection, schema rejection cases and snippet syntax/transpilation. It does not execute PostgreSQL upload transactions or prove cloud workspace delivery.
 
 Contract references: [Session files API](/en/reference/sessions), [limits](/en/reference/limits), [input storage](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts), [submission context validation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts), [initialization compiler](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts).

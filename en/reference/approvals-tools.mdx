@@ -1,9 +1,10 @@
 ---
 title: "Approvals and Tool recovery HTTP contract"
 description: "These operations inspect requested actions, record an approval decision, refuse one invocation's authorization request or record an independently verified remote outcome."
+sidebarTitle: "Approvals and Tool recovery"
 ---
 
-These operations inspect requested actions, record an approval decision, refuse one invocation's authorization request or record an independently verified remote outcome. They are different decisions. An approval does not supply account credentials, an authorization refusal does not revoke an account, and outcome resolution does not retry a remote write.
+They are different decisions. An approval does not supply account credentials, an authorization refusal does not revoke an account, and outcome resolution does not retry a remote write.
 
 All IDs in these route paths must be UUIDs. Reads allow owner/application tokens; the three write operations require an owner token. Tenant ownership applies to the Run, approval and Tool call. Examples assume a backend token and `HEXAGON_API_URL` without `/v1`. Request files must contain real identifiers/hashes and evidence appropriate to the operation; the examples are not execution receipts.
 
@@ -137,7 +138,6 @@ async function recordVerifiedToolOutcome(
 }
 ```
 
-
 Pass `saved_resolution` / `savedResolution` as `{request_hash, outcome, text, evidence}`. `text` is the verified result to deliver to the Harness; `evidence` should describe the correlated external record and verification method, without credentials. The original request hash must come from the invocation being investigated. Do not fetch a different hash merely to make a conflict disappear. If the external outcome remains uncertain, do not call this helper with a guessed `completed` or `failed` value.
 
 Successful resolution returns `{id, state: "completed", resolution}` even when `resolution.outcome` is `failed`. This completes the Tool-call record; it does not assert the external write succeeded or the Run completed. Continue observing the original Run. An HTTP/network error is propagated, not converted into an external failure outcome.
@@ -160,4 +160,4 @@ Malformed bodies/UUIDs return `400 invalid_request`; missing identity returns 40
 
 The advisory lock prevents a resolution from racing an in-flight remote request even when a worker lease has expired. Unknown is a need for evidence, not permission to resend a side effect. See [reconciliation](/en/operate/reconciliation) and [approvals in an application](/en/build/approvals).
 
-Sources: [HTTP projection/validation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts), [approval decision and cancellation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts), [Tool recovery](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/reconciliation.ts). This is source-reviewed reference; no remote effect or fresh approval/recovery acceptance is claimed.
+Sources: [HTTP projection/validation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts), [approval decision and cancellation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts), [Tool recovery](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/reconciliation.ts).

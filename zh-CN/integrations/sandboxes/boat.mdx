@@ -3,7 +3,7 @@ title: "接入 Boat"
 description: "Boat 提供文件、命令、私有预览和快照支持的 stop/resume。 当前连接器不声明 OCI 或域名 allowlist。"
 ---
 
-Boat 提供文件、命令、私有预览和快照支持的 stop/resume。当前连接器不声明 OCI 或域名 allowlist。执行仍由 Hexagon Runtime 与 Harness 管理，Provider 配额、期限和清理状态单独检查。
+执行仍由 Hexagon Runtime 与 Harness 管理，Provider 配额、期限和清理状态单独检查。
 
 ## 配置与首次任务
 
@@ -86,7 +86,5 @@ Boat 的最终删除有独立 operation 回执。平台保存 deletion operation
 | boat_file_exceeds_5_mib | 写入字节限制和上层约束 |
 | boat_deletion_blocked | 原删除 operation 阻塞原因与原资源 |
 | boat_deletion_operation_missing | 缺失回执，保留未知结果 |
-
-本页是配置与实现核对，未重新执行云任务。历史旅程见[扩展矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-expanded-harness-matrix.md)，恢复范围见[serverless 矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json)。成功条件须包含实际任务、双 SDK、所需恢复及最终删除确认。
 
 依据：[Boat 连接器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/boat.ts)。下一步：[清理对账](/zh-CN/operate/reconciliation)、[容量与成本](/zh-CN/operate/capacity-and-cost)、[已验证组合](/zh-CN/integrations/verified-combinations)。

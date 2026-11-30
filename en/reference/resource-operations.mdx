@@ -1,9 +1,10 @@
 ---
 title: "Resource operation review HTTP contract"
 description: "Use these owner-only endpoints to inspect cloud resource operations whose outcome may be uncertain."
+sidebarTitle: "Resource operations"
 ---
 
-Use these owner-only endpoints to inspect cloud resource operations whose outcome may be uncertain. They are available when the lifecycle service is configured. Every lookup is tenant-scoped. An acknowledgement records a review decision; it is not proof that a cloud resource is absent or that cleanup succeeded.
+They are available when the lifecycle service is configured. Every lookup is tenant-scoped. An acknowledgement records a review decision; it is not proof that a cloud resource is absent or that cleanup succeeded.
 
 Examples use an owner token in `HEXAGON_API_TOKEN` and the control-plane origin without `/v1` in `HEXAGON_API_URL`. Resource identifiers belong in private recovery records, not public reports. Missing authentication returns 401; an application token returns `403 owner_token_required`.
 
@@ -86,7 +87,7 @@ Malformed bodies return `400 invalid_request`; unknown/foreign operation returns
 
 Acknowledgement does not change unknown into completed/deleted, and reopening does not guarantee an automatic attempt has already run. Keep unresolved IDs until actual cleanup can be confirmed. See [reconciliation procedure](/en/operate/reconciliation) for investigation and Provider checks.
 
-Sources: [operation queries/review dispatch](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/operations.ts), [route parameters](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts), [lifecycle reconciliation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts). Source and schema review do not establish fresh cloud recovery acceptance. 
+Sources: [operation queries/review dispatch](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/operations.ts), [route parameters](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts), [lifecycle reconciliation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts).
 
 ## Follow one unresolved operation through review
 
@@ -112,7 +113,5 @@ Assume an operation starts with `state: unknown`, `review_state: automatic` and 
 | Lost response | No confirmed response, regardless of whether the server committed | Recover the same operation's records; never infer no resource or no review from a transport failure |
 
 The SDK raises on non-success HTTP responses, but a `200` with `reconciliation_error` is a normal returned object. Inspect that field and `state` after the SDK call. See the [application recovery procedure](/en/operate/reconciliation) for the operational decision path.
-
-The [route/transaction review](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-resource-review-http-contract-review.json) passed 30 current-source handler checks with real PostgreSQL in an isolated schema, including eight controlled lifecycle dispatches. It verified pagination/projections, tenant/role rejection, review eligibility, duplicate review behavior, commit-before-dispatch ordering, dispatch precedence, error responses and the 50-review limit. Lifecycle callbacks were stubs; these results do not claim a successful cloud reconciliation. The temporary schema was removed.
 
 Next: [HTTP inventory](/en/reference/http), [Session lifecycle](/en/reference/sessions).

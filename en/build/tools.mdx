@@ -3,7 +3,16 @@ title: "Bind Tools and MCP services"
 description: "Configure and authorize an external connection in the control plane, then bind it by name when creating a Session."
 ---
 
-Configure and authorize an external connection in the control plane, then bind it by name when creating a Session. Sandbox settings, model endpoints, protected HTTP access, and Agent Tools serve distinct purposes.
+Sandbox, model and Tool connections are configured separately.
+
+## Choose where the Tool runs
+
+| Location | Use when | Credential and approval behavior |
+| --- | --- | --- |
+| Sandbox | The Agent should call ordinary external services directly | Authenticated Tools require explicit `sandbox` credential delivery; guest code can read the key. Per-call approval is unavailable. |
+| Control plane | The endpoint is private, keys must stay server-side, or a person must approve each call | Set `location: control_plane`; the control plane must remain online. |
+
+New Tool connections default to Sandbox execution, but the default `provider_native` mode does not permit exporting a key. For an authenticated Sandbox Tool, explicitly allow guest credential delivery. Anonymous MCP can run without a key. Provider-native Tool credential injection is not implemented.
 
 ## Choose an integration
 
@@ -86,7 +95,7 @@ A Tool alias is not a credential and does not grant extra operations. The Sessio
 
 ## Execute and maintain
 
-Submit a task explicitly reading the test object. Inspect the Tool call record and returned content rather than relying on an assistant claim. Original protected credentials remain in the control plane.
+Submit a task explicitly reading the test object. Inspect the Tool call record and returned content rather than relying on an assistant claim. Credential visibility follows the execution setting above.
 
 MCP names, descriptions, and schemas are rechecked at invocation. Rediscover, review, and create a new Session after relevant changes; existing Sessions do not silently gain operations. Lost responses may become unknown outcomes and must not be blindly replayed.
 

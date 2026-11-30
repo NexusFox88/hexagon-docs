@@ -120,10 +120,4 @@ PostgreSQL 子进程辅助函数的期限为 120 秒，之后发送 SIGTERM，�
 
 build:local 产出的发行目录使用不同的生成 package manifest，只提供 `local`、`start`、`db:migrate`。用 `npm ci --omit=dev` 安装依赖，再执行 `npm run local -- start` 或 `npm start`。不能假设源码验证脚本也存在于发行目录。本地构建成功不代表已有公开软件包或下载渠道。
 
-## 本页验证范围
-
-命令清单通过 `npm run`（退出 0）核对，该命令只列举脚本。随后在临时数据目录中执行了[隔离启动器检查](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-cli-reference-review.json)：stopped 状态、有效配置、服务不可达时导出诊断、拒绝覆盖诊断、未知命令、缺少配置输入、无效配置，共七项。确认了退出码、原文件保留、私有文件权限和锁释放，临时文件已清理。
-
-这些检查不使用数据库，也没有启动或停止服务。迁移、备份恢复、运行实例就绪和云验收未在本检查中执行；上述操作语义依据启动器、配置、备份、诊断与构建实现核对，历史运维证据仍保留自己的范围和日期。
-
 下一步：[安装](/zh-CN/start/install)、[本地工作区](/zh-CN/operate/local-workspace)、[测试指南](/zh-CN/contribute/testing)。

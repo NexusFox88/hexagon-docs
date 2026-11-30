@@ -1,6 +1,7 @@
 ---
 title: "管理本地工作区"
 description: "本地工作区包含控制平面配置、私有身份与加密密钥；数据库保存任务和连接记录。 两者共同构成可恢复的部署，不能只保留其中一份。"
+sidebarTitle: "本地工作区（旧版）"
 ---
 
 > 迁移提示：本页仍保留旧参考资料。凭据监听器、反向入口和 Session access-grant API 属于 external-v1，已从当前固定版本移除。direct-v1 请使用[当前网络要求](/zh-CN/operate/networking)与[版本范围](/zh-CN/start/version)，不要执行旧隧道或授权接口步骤。
@@ -68,5 +69,3 @@ npm run local -- stop
 用同一配置重启后，历史 Session、连接和产物仍可读，凭据可用，新的测试任务能够执行且清理确认。只看到管理端口监听不算云路径健康。备份前同时核对数据库、密钥和部署配置，参阅[现有备份流程](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/local-installation.md#backup-upgrade-and-restore)。
 
 依据：[本地启动器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/tooling/local.ts)、[部署配置](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/settings.ts)。下一步：[网络入口](/zh-CN/operate/networking)、[资源对账](/zh-CN/operate/reconciliation)、[备份恢复](/zh-CN/operate/backup-restore)。
-
-[11 月 18 日本地发行包演练](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-local-beta-delivery.md)记录了独立云任务、停止后的工作区备份恢复、Session/连接留存与解密，以及恢复后的新云任务。这是有日期的 local 模式证据，不是本次重启了你的服务。

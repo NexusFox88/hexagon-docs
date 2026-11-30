@@ -87,8 +87,6 @@ guest root 不等于拥有控制平面账户凭据，也不是同一 Sandbox 内
 | freestyle_tunnel_disconnected | PTY、期限、消费速度、服务与连接状态 |
 | freestyle_deletion_unconfirmed | 原 VM 删除状态 |
 
-本页核对当前 SDK 依赖、连接器和传输实现，未新运行云任务。历史任务范围见[执行矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md)，恢复证据见[serverless 矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json)。
-
 [有明确范围的历史证据复核](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-provider-recovery-reuse.json)串联了实际路径：OpenCode 1.2.27 项目旅程上传七个文件并验证输入回执，产出 `filter.mjs` 与 `test-report.txt`，保留未改动的固定测试，两种 SDK 旅程均通过独立测试并确认删除。另有 OpenCode 双 SDK 空闲／唤醒记录验证工作区与原生对话保留，随后关闭。这支持实测执行用户下的文件路径，不保证任意用户可读，也不证明任意进程或内存保留。
 
 依据：[连接器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/freestyle.ts)、[传输](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/freestyle-transport.ts)。下一步：[项目文件](/zh-CN/build/project-context)、[空闲与唤醒](/zh-CN/build/idle-and-wake)、[故障排查](/zh-CN/operate/troubleshooting)。

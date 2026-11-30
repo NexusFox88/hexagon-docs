@@ -3,8 +3,6 @@ title: "使用可复用的 Agent 配置"
 description: "直接创建 Session 适合显式指定每次任务的执行配置。 当多个 Session 需要复用 Harness、行为和策略时，使用带修订历史的 Agent 模板。"
 ---
 
-直接创建 Session 适合显式指定每次任务的执行配置。当多个 Session 需要复用 Harness、行为和策略时，使用带修订历史的 Agent 模板。
-
 模板保存配置，不是正在运行的进程，也不共享多个 Session 的工作区。先理解[多轮工作](/zh-CN/build/multi-turn)：同一项目继续用 Session，重复使用配置才使用模板。
 
 ## 创建模板并使用
@@ -56,11 +54,9 @@ Python 使用 `revise_agent(agent_id, definition, expected_revision)`，TypeScri
 ```python
 from copy import deepcopy
 
-
 def inspect_templates(client, agent_id):
     return {'agents': client.list_agents()['agents'],
             'selected': client.agent(agent_id)}
-
 
 def prepare_instruction_revision(client, agent_id, instructions, bindings):
     current = client.agent(agent_id)
@@ -75,19 +71,15 @@ def prepare_instruction_revision(client, agent_id, instructions, bindings):
     preflight = client.preflight_agent(definition, bindings)
     return {'intent': intent, 'preflight': preflight}
 
-
 def apply_reviewed_revision(client, intent):
     return client.revise_agent(intent['agent_id'], intent['definition'],
                                intent['expected_revision'])
 
-
 def copy_template(client, agent_id, new_name):
     return client.copy_agent(agent_id, new_name)
 
-
 def archive_template(client, agent_id):
     return client.archive_agent(agent_id)
-
 
 def read_pinned_initialization(client, session_ids):
     return {session_id: client.session_initialization(session_id)
@@ -143,7 +135,6 @@ async function readPinnedInitialization(client: Hexagon, sessionIds: string[]) {
 }
 ```
 
-
 先审阅并私下保存返回的 `intent` 和预检结果，再单独调用提交函数。预检检查候选定义和显式绑定，不预留 revision，也不证明云执行。尤其是，它不会把旧模板的隐藏环境值加载到这个尚未保存的候选中。示例有意同时省略 `env` 和 `variables`，使修订提交时保留已存环境；它不能预览这些值，也不能证明新 instructions 与这些值配合正常。如需替换或清除环境，应明确提供完整映射，并单独审阅该变更。
 
 提交函数使用最初的 `expected_revision`，不会获取新版本后静默覆盖其他编辑者。遇到 `agent_revision_changed` 时重新读取并比较差异，再准备新意图。成功响应丢失后重试也可能出现相同冲突；应将版本历史与已保存意图比较，不直接递增预期版本号。定义内容相同本身不是幂等回执。
@@ -186,8 +177,6 @@ Session 创建时固定所选 revision 和连接配置。更新模板影响后�
 比较每个 Session 的初始化快照，不只看当前模板。[预检回归测试源码](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-preflight.test.ts)检查 revision 递增、旧 expected revision、原 Session 配置不变及归档后拒绝，全程无云操作。该本地回归测试本身不证明工作区实际执行；下方独立云练习另有执行与清理记录。发生失败前保留 A/B/C 标识，归档不负责清理它们。
 
 ## 运行 A/B/C 练习
-
-2026-11-20，下方两个完整程序分别通过了 Vercel、内置 Pi 1.5.2 与配置的 Messages 端点真实云执行。[变更验证记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-template-revisions-docs-cloud.json)覆盖六个不同云资源上的六个已完成 Run、实际成功的工作区标记命令、A/B revision 1 与 C revision 2 快照差异、归档后两个 revision 均被拒绝用于新建、历史快照不变、六个 Session 关闭且删除操作完成，以及证明产物字节留存。这是本例的限定范围证据，不是普遍安全隔离认证，也不代表其他 Provider 的行为。
 
 完成[首个 Session 教程](/zh-CN/start/first-session)中的 SDK 安装并设置已启用连接变量后，从仓库根目录运行 [Python 程序](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/template-revisions.py)或 [TypeScript 程序](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/template-revisions.ts)。每个程序创建一个专用模板和三个独立云 Session；同时运行两种语言会使范围加倍。程序使用内置 Pi 1.5.2，会消耗云与模型资源。
 

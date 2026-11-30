@@ -3,7 +3,7 @@ title: "Reuse Agent configuration"
 description: "Create Sessions directly when each task supplies explicit execution configuration."
 ---
 
-Create Sessions directly when each task supplies explicit execution configuration. Use revisioned Agent templates when multiple Sessions should reuse a Harness, behavior, and policy.
+Use revisioned Agent templates when multiple Sessions should reuse a Harness, behavior, and policy.
 
 A template is configuration, not a running process or shared workspace. Continue a project through its Session; reuse configuration through a template. See [multi-turn work](/en/build/multi-turn).
 
@@ -56,11 +56,9 @@ To change instructions, call the prepare helper with the intended text and expli
 ```python
 from copy import deepcopy
 
-
 def inspect_templates(client, agent_id):
     return {'agents': client.list_agents()['agents'],
             'selected': client.agent(agent_id)}
-
 
 def prepare_instruction_revision(client, agent_id, instructions, bindings):
     current = client.agent(agent_id)
@@ -75,19 +73,15 @@ def prepare_instruction_revision(client, agent_id, instructions, bindings):
     preflight = client.preflight_agent(definition, bindings)
     return {'intent': intent, 'preflight': preflight}
 
-
 def apply_reviewed_revision(client, intent):
     return client.revise_agent(intent['agent_id'], intent['definition'],
                                intent['expected_revision'])
 
-
 def copy_template(client, agent_id, new_name):
     return client.copy_agent(agent_id, new_name)
 
-
 def archive_template(client, agent_id):
     return client.archive_agent(agent_id)
-
 
 def read_pinned_initialization(client, session_ids):
     return {session_id: client.session_initialization(session_id)
@@ -143,7 +137,6 @@ async function readPinnedInitialization(client: Hexagon, sessionIds: string[]) {
 }
 ```
 
-
 Review and privately persist the returned `intent` and preflight result before separately calling the apply helper. Preflight evaluates the proposed definition with explicit bindings; it neither reserves a revision nor proves cloud execution. In particular, it does not load the old template's hidden environment into this unsaved candidate. The omission of both `env` and `variables` is intentional: applying the revision preserves existing stored values. This example cannot preview those values or prove the new instructions work with them. To replace or clear the environment, use a deliberately supplied complete map and review that separate change.
 
 The apply helper sends the original `expected_revision` without fetching a newer revision and silently overwriting another editor. On `agent_revision_changed`, reload and compare changes before preparing a new intent. A lost successful response can produce the same conflict on retry: compare stored revision history with your saved intent, rather than incrementing the expected number. A matching definition alone is not an idempotency receipt.
@@ -186,8 +179,6 @@ Use a dedicated template with revision 1 instructions “Report changed files”
 Compare each Session's initialization snapshot, not just the current template. A source-level [preflight regression](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-preflight.test.ts) checks revision increments, stale expected revisions, unchanged old Session configuration and archived creation rejection with no cloud operations. That local regression alone does not prove workspace execution; the independent cloud exercise below supplies its own execution and cleanup record. Keep A/B/C identifiers before any failure; archive is not their cleanup operation.
 
 ## Run the A/B/C exercise
-
-Both complete programs below passed independent real-cloud execution on 2026-11-20 with Vercel, built-in Pi 1.5.2 and the configured Messages endpoint. The [rollout record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-template-revisions-docs-cloud.json) covers six completed Runs on six distinct cloud resources, actual successful marker commands, A/B revision 1 versus C revision 2 snapshots, rejection of both revisions after archive, unchanged historical snapshots, six closed Sessions with completed delete operations, and retained proof bytes. This is scoped evidence for the documented example, not a general security/isolation certification or a promise about other Providers.
 
 Use the [Python program](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/template-revisions.py) or [TypeScript program](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/template-revisions.ts) from the repository root, after the SDK setup and enabled connection variables in the [first Session tutorial](/en/start/first-session). Each program creates one dedicated template and three independent cloud Sessions; running both doubles that scope. It uses built-in Pi 1.5.2 and consumes cloud/model resources.
 

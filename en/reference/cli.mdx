@@ -3,7 +3,7 @@ title: "CLI and local management commands"
 description: "Hexagon currently exposes npm scripts and a local management launcher."
 ---
 
-Hexagon currently exposes npm scripts and a local management launcher. There is no standalone `hexagon deploy` command. Run source commands from the repository root after `npm ci`. The source of truth is [package.json](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/package.json) and [tooling/local.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/tooling/local.ts).
+There is no standalone `hexagon deploy` command. Run source commands from the repository root after `npm ci`. The source of truth is [package.json](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/package.json) and [tooling/local.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/tooling/local.ts).
 
 ## Invocation and environment
 
@@ -119,11 +119,5 @@ The release checker accepts `--artifact <directory>` after npm's separator to in
 Real-cloud scripts are separate: `verify:cloud -- <private-config> [harness ...]`, `verify:compatibility -- <private-config>` and `verify:serverless -- <provider> <harness-key>`. They may create resources and incur cloud/model charges; their inputs and scope differ. Read [testing](/en/contribute/testing) before use. Internal fault-injection scripts are not installation steps.
 
 A distribution produced by build:local has a different generated package manifest: `local`, `start` and `db:migrate`. Install its dependencies with `npm ci --omit=dev`, then use `npm run local -- start` or `npm start`. Do not expect source verification commands to exist in that distribution. No public package/download availability is implied by a successful local build.
-
-## Verification scope
-
-The command inventory was checked using `npm run` (exit 0), which lists scripts without executing them. A subsequent [isolated launcher check](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-cli-reference-review.json) executed seven cases in a temporary data directory: stopped status, valid configuration, unreachable-service diagnostics, diagnostics overwrite refusal, unknown command, missing configure input and invalid configuration. It confirmed exit codes, preserved existing files, private file modes and lock release; temporary files were removed afterward.
-
-Those checks did not use a database or start/stop a service. Migration, backup/restore, live readiness and cloud acceptance were not executed by this check. Their semantics above were reviewed against the launcher, settings, backup, diagnostics and build implementations; historical operational evidence retains its own scope and date.
 
 Next: [installation](/en/start/install), [local workspace](/en/operate/local-workspace), [testing](/en/contribute/testing).
