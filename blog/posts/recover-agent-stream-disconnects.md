@@ -1,6 +1,18 @@
-## A disconnected stream does not establish task failure
+## Agent stream disconnected: what to check first
 
-When a browser or network connection disappears, first identify what was lost. In Hexagon, disconnecting a client does not cancel a Run. Reconnecting to observe the same Run is different from submitting a new one.
+A disconnected event stream tells you that progress delivery stopped. It does not tell you whether the agent stopped. In Hexagon, read the original Run before deciding what to do next: a client disconnect does not cancel it. Reconnect to that Run with the last event cursor your consumer committed; do not create a replacement task just to restore the progress view.
+
+For a quick transport check, try the [replay demo](https://hexagon.autos/try/event-replay/) or run the [local SSE example](https://hexagon.autos/blog/test-agent-progress-ui-without-model/). Neither requires a model account or cloud sandbox. They test event delivery, not real agent execution.
+
+## Reconnect without submitting again
+
+1. Authenticate the returning user and check ownership of the saved business task. A Run ID supplied by a browser is not proof of access.
+2. Load that task's original Session ID, Run ID and committed consumer cursor from your backend. Do not rely on the returning browser retaining them.
+3. Read the original Run. If it is still active, reconnect observation; if it is terminal, display the recorded result or failure. A failed Run needs diagnosis, not an automatic replacement.
+4. Replay events after the committed cursor, using event IDs to avoid applying a delivered event twice. Persist the cursor only after the consumer has safely applied the event.
+5. Verify exported artifacts through the same ownership boundary. Close the Session when the application no longer needs its workspace, and retain the cleanup record until removal is confirmed.
+
+An SSE connection may close because of a browser, proxy or network timeout. Inspect the HTTP response and application logs to identify that cause. This article does not diagnose a particular provider's `stream disconnected` error from its wording alone.
 
 The [recovery guide](https://docs.hexagon.autos/en/build/recovery) separates observation loss, submission response loss, process interruption, and unknown external operation outcomes. Each needs a different recovery record.
 

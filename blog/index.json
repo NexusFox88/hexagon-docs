@@ -59,7 +59,7 @@
     {
       "slug": "recover-agent-stream-disconnects",
       "title": "Recover an agent task after an event stream disconnects",
-      "summary": "Separate lost observation from lost submission responses and unknown external side effects to avoid duplicate work.",
+      "summary": "Agent stream disconnected? Check the original Run, replay events after your saved cursor, and restore progress without submitting a second task.",
       "date": "2026-11-20",
       "author": "Mikhail",
       "tags": [
