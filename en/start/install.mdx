@@ -1,11 +1,11 @@
 ---
-title: "Self-host Hexagon and verify API / UI"
+title: "Deploy Hexagon"
 description: "Start Hexagon from a source checkout. You will be able to open Console, configure cloud Sandbox/model connections, and let local SDKs discover the workspace."
 ---
 
-> Current public evaluation: `30900821d88597e9f2da01511a083adc259b573b`. [Version, credentials and evidence scope](/en/start/version).
-
 Start with a working control plane and Console. In the next tutorial you will connect a cloud Sandbox, a model and a Tool, then send a real request through the UI. You do not need an SDK for these two stages.
+
+Already have a working instance? Skip to [your first task](/en/start/ui-quickstart). Otherwise, check [accounts and configuration](/en/start/setup) before installing. This page is complete when the API responds and Console loads current workspace data.
 
 ## Prepare your machine
 
@@ -22,6 +22,8 @@ Local and hosted describe the control plane. Real Agent tasks still execute in c
 ## Install and start
 
 Run the following in a terminal. Replace the database URL with your dedicated database connection string before starting:
+
+The commands pin the product source so the control plane and SDKs stay on the same revision. See [version details](/en/start/version) when upgrading.
 
 ```sh
 git clone https://github.com/NexusFox88/Hexagon.git

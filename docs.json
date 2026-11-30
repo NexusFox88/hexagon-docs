@@ -21,19 +21,16 @@
             "group": "Get started",
             "pages": [
               "en/index",
+              "en/start/setup",
               "en/start/install",
-              "en/start/ui-quickstart",
-              "en/start/embed",
-              "en/start/what-happened",
-              "en/start/first-session",
-              "en/start/project-task",
-              "en/start/overview",
-              "en/start/use-cases"
+              "en/start/ui-quickstart"
             ]
           },
           {
             "group": "Build your application",
             "pages": [
+              "en/start/first-session",
+              "en/start/embed",
               "en/build/backend-integration",
               "en/build/project-context",
               "en/build/multi-turn",
@@ -47,12 +44,14 @@
               "en/build/recovery",
               "en/build/agent-templates",
               "en/build/connection-lifecycle",
-              "en/build/sandbox-policy"
+              "en/build/sandbox-policy",
+              "en/start/use-cases"
             ]
           },
           {
             "group": "Concepts",
             "pages": [
+              "en/start/what-happened",
               "en/concepts/sessions-runs-agents",
               "en/concepts/execution-architecture",
               "en/concepts/initialization",
@@ -122,6 +121,12 @@
             ]
           },
           {
+            "group": "Historical examples",
+            "pages": [
+              "en/start/project-task"
+            ]
+          },
+          {
             "group": "Contribute",
             "pages": [
               "en/contribute/codebase",
@@ -163,19 +168,16 @@
             "group": "开始使用",
             "pages": [
               "zh-CN/index",
+              "zh-CN/start/setup",
               "zh-CN/start/install",
-              "zh-CN/start/ui-quickstart",
-              "zh-CN/start/embed",
-              "zh-CN/start/what-happened",
-              "zh-CN/start/first-session",
-              "zh-CN/start/project-task",
-              "zh-CN/start/overview",
-              "zh-CN/start/use-cases"
+              "zh-CN/start/ui-quickstart"
             ]
           },
           {
             "group": "构建应用",
             "pages": [
+              "zh-CN/start/first-session",
+              "zh-CN/start/embed",
               "zh-CN/build/backend-integration",
               "zh-CN/build/project-context",
               "zh-CN/build/multi-turn",
@@ -189,12 +191,14 @@
               "zh-CN/build/recovery",
               "zh-CN/build/agent-templates",
               "zh-CN/build/connection-lifecycle",
-              "zh-CN/build/sandbox-policy"
+              "zh-CN/build/sandbox-policy",
+              "zh-CN/start/use-cases"
             ]
           },
           {
             "group": "概念",
             "pages": [
+              "zh-CN/start/what-happened",
               "zh-CN/concepts/sessions-runs-agents",
               "zh-CN/concepts/execution-architecture",
               "zh-CN/concepts/initialization",
@@ -261,6 +265,12 @@
               "zh-CN/reference/glossary",
               "zh-CN/reference/cli",
               "zh-CN/start/version"
+            ]
+          },
+          {
+            "group": "历史示例",
+            "pages": [
+              "zh-CN/start/project-task"
             ]
           },
           {
@@ -383,6 +393,14 @@
     {
       "source": "/zh-CN/agents.mdx",
       "destination": "/zh-CN/build/backend-integration"
+    },
+    {
+      "source": "/en/start/overview",
+      "destination": "/en"
+    },
+    {
+      "source": "/zh-CN/start/overview",
+      "destination": "/zh-CN"
     }
   ]
 }

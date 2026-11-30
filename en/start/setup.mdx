@@ -1,0 +1,43 @@
+---
+title: "Choose your first setup"
+description: "Choose one evaluation configuration and check accounts, costs and credential requirements before installation."
+---
+
+Use one concrete configuration for the first walkthrough. You can compare alternatives after you have observed a completed task and confirmed cleanup.
+
+## Suggested first configuration
+
+| Component | Use for this walkthrough | Why it is here |
+| --- | --- | --- |
+| Control plane | Self-host locally with PostgreSQL | Manage configuration and inspect results in Console |
+| Cloud Sandbox | E2B, with a template available to your account | Execute the agent outside your application server |
+| Agent engine (Harness) | Built-in Pi `1.5.2` | Run the model/tool loop; no custom Harness package required |
+| Model | MiniMax-M3 over OpenAI Chat Completions, if available to your account | Matches the suggested configuration's recorded acceptance |
+| Search Tool | Exa, executed inside Sandbox | Exercise an actual external read and produce a sourced file |
+
+This choice follows the [recorded onboarding and recovery scope](/en/integrations/verified-combinations). It is a starting point, not a ranking of providers. Template access, quotas and model availability depend on your accounts. The setup record and the exact walkthrough prompt have different test scopes; details remain with the tutorial's evidence.
+
+## Check the credential policy before choosing it
+
+This E2B path requires explicit consent to deliver model and Exa keys into the Sandbox. Agent code can read them. The E2B account-management key stays in the control plane. Do not choose this recipe if your organization prohibits guest-readable model or Tool credentials.
+
+In that case, review [credential delivery](/en/operate/credentials) and [verified combinations](/en/integrations/verified-combinations) before proceeding. An implemented provider-native model policy does not automatically isolate Tool keys. Hexagon does not silently switch to guest delivery when native isolation is unavailable.
+
+## Have these ready
+
+- Node.js 22.19 or later and an existing PostgreSQL service; the [deployment guide](/en/start/install) creates the dedicated database and starts Hexagon.
+- An E2B account, API key, usable template and available quota.
+- Model API access, its exact Chat Completions base URL, model ID and quota. A chat subscription or vendor name alone is not enough.
+- An Exa API key for search. Connection verification itself can consume search credits.
+
+You do not need Python, an SDK program or a saved Agent template for the Console walkthrough. You do not need a public inbound credential tunnel. Cloud/model/Tool usage is charged through your accounts; stopping the local server does not stop billing for resources left running.
+
+## If you already use another provider or model
+
+Check the exact provider, Harness version, model protocol and credential mode in [connections and compatibility](/en/integrations/choose). A listed adapter or a successful connection check does not certify the task. Keep your existing setup only when its requirements match; do not substitute a different protocol while following the recipe unchanged.
+
+## Choose the next action
+
+- **No Hexagon instance yet:** [deploy the control plane](/en/start/install).
+- **Your API and Console already work:** [connect services and run the task](/en/start/ui-quickstart).
+- **Your instance already has usable connections and you want code:** [start with the SDK](/en/start/first-session).

@@ -1,32 +1,43 @@
 ---
-title: "Start here"
-description: "Run your first coding-agent task, then connect Hexagon to your application."
+title: "Is Hexagon right for you?"
+description: "Decide whether Hexagon fits your application, understand the operating cost, then choose a first evaluation."
 ---
 
-Hexagon runs coding-agent tasks in cloud Sandboxes behind your existing application. Your backend submits work and retrieves results; you keep your interface and user permissions.
+Hexagon is a self-hosted execution service for applications that run coding agents in cloud Sandboxes. Your backend submits tasks and retrieves results through an API. You keep your product UI and user permissions.
 
-## Run your first task
+## Start with the problem you need to solve
 
-Start here if you want to see Hexagon work before writing integration code.
+| What you are building | Where Hexagon can help | What you still own |
+| --- | --- | --- |
+| A coding task inside an existing product | Track a task after the user leaves, inspect progress and retrieve exported files | Login, project ownership and the task UI |
+| A workspace that users return to | Submit follow-up tasks in the same Session and retain separate results for each Run | Business context and choosing a verified continuation configuration |
+| Agent execution across different infrastructure | Use a common task API around compatible Sandbox and Harness integrations | Provider accounts, model access and checking each exact combination |
 
-1. **[Deploy Hexagon](/en/start/install).** Start the control plane and confirm its API and Console are working.
-2. **[Run a task in Console](/en/start/ui-quickstart).** Connect a Sandbox, a model and a search Tool, then ask an Agent to research a topic and produce a file.
-3. **Check the result and finish.** In the same tutorial, inspect the Tool call, retrieve the file, continue the task in the same workspace and close the Session to release resources.
+For example, a user asks your SaaS to change project files. Your backend records the request and starts a task. The user leaves the page and returns later to the same task's progress and exported files. Hexagon manages execution records and cloud resources; your backend decides who may see those results. A **Session** is the continuing workspace context; a **Run** is one task within it. You do not need to learn the rest of the object model before trying it.
 
-You need a running PostgreSQL database plus Sandbox, model and Tool accounts. The deployment guide supplies the software requirements; the task tutorial supplies one concrete configuration and explains credential delivery before you connect it. Cloud execution uses your accounts and can incur charges.
+## When to keep your current approach
 
-## Add tasks to your application
+- **You want a personal coding assistant in a terminal:** use a coding-agent CLI directly.
+- **You only need an isolated machine and commands:** a Sandbox API may be enough.
+- **Your worker already persists task identity, recovers observation and reconciles cleanup:** compare migration and operating costs before adding another service.
+- **You need ready-made login, a hosted application or a recurring workflow scheduler:** Hexagon does not supply those product features for you.
 
-If you are already building a product, go directly to [application integration](/en/start/embed). Follow a task from an authenticated user through submission, leaving and returning to the page, and authorized result delivery. Connection setup is required; completing the Console demo first is not.
+Hexagon manages execution around an agent engine; it does not replace that engine or guarantee correct code. See [application scenarios](/en/start/use-cases) if you need a more detailed comparison.
 
-Use [Python or TypeScript](/en/start/first-session) to submit work from your backend. Existing examples cover execution and individual integration components; you still implement your application's login and business authorization.
+## What adopting it involves
 
-## Decide whether Hexagon fits
+You operate a control plane and PostgreSQL database, keep the encryption key with backups and manage cloud/model accounts. Your backend authenticates business users and maps them to their tasks. Closing an unused Session and confirming cleanup is part of operating the feature.
 
-Hexagon is useful when your application needs to track agent work beyond a browser request, continue a workspace across tasks and retain results after cloud cleanup. If your existing worker and Sandbox API already provide that lifecycle, you may not need another service. See [use cases and boundaries](/en/start/use-cases).
+A local control plane still runs real tasks in cloud Sandboxes. Compute, models and external Tools can incur charges. Credential isolation depends on the selected provider and explicit delivery policy, not merely on self-hosting.
 
-Hexagon is in developer preview. Start with a [tested configuration](/en/integrations/verified-combinations) and check its limits before using a different provider or model.
+Hexagon is in developer preview. Compatibility and recovery are verified for specific configurations; there is no universal provider/Harness/model guarantee or stable-release SLA.
 
-## When something goes wrong
+## Try one task before committing to an integration
 
-Use [troubleshooting](/en/operate/troubleshooting) for setup and execution failures. Keep the original Session and Run IDs when investigating interrupted work. Report reproducible problems through [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues), without credentials or private task data.
+The first walkthrough connects a Sandbox, model and search Tool. You will ask an agent to research a topic, export a file, revise it in the same workspace and release the cloud resources. This checks execution and lifecycle; it is not a full coding-product benchmark.
+
+1. **[Choose your setup](/en/start/setup):** check accounts, credential policy and the suggested configuration before installing.
+2. **[Deploy Hexagon](/en/start/install):** start the API and Console.
+3. **[Run your first task](/en/start/ui-quickstart):** execute, inspect results, continue and clean up.
+
+Already operating a configured Hexagon instance? Go directly to [SDK integration](/en/start/first-session) or [connect your application](/en/start/embed). The UI walkthrough is optional for that path.

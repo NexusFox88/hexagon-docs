@@ -1,0 +1,43 @@
+---
+title: "选择首次运行配置"
+description: "安装前选择一套评估配置，核对账户、费用和凭据要求。"
+---
+
+首次教程只采用一个具体配置，先观察任务完成并确认资源清理，再比较其他方案。
+
+## 首次运行建议配置
+
+| 组件 | 本教程采用 | 作用 |
+| --- | --- | --- |
+| 控制平面 | 本地自托管，使用 PostgreSQL | 在 Console 配置连接、查看结果 |
+| 云 Sandbox | E2B，使用自己账户可用的模板 | 在应用服务器之外执行 Agent |
+| Agent 引擎（Harness） | 内置 Pi `1.5.2` | 运行模型与工具循环，无需自定义 Harness 包 |
+| 模型 | 账户可用的 MiniMax-M3，OpenAI Chat Completions 协议 | 对应建议配置的已记录验收 |
+| 搜索 Tool | 在 Sandbox 中执行的 Exa | 实际读取外部信息并生成带来源的文件 |
+
+选择依据是[接入与恢复的记录范围](/zh-CN/integrations/verified-combinations)，它是起点，不是供应商排名。模板权限、额度和模型可用性取决于你的账户。配置验收与教程具体提示词的验证范围不同，详情保留在教程证据说明中。
+
+## 先确认凭据策略是否允许
+
+这条 E2B 路径需要明确同意把模型与 Exa 密钥交给 Sandbox，Agent 代码可以读取它们。E2B 账户管理密钥留在控制平面。如果你的组织禁止 guest 读取模型或 Tool 凭据，不要选用这套配方。
+
+这种情况下，先查看[凭据交付](/zh-CN/operate/credentials)和[已验证组合](/zh-CN/integrations/verified-combinations)。供应商实现了模型原生隔离，不等于 Tool 密钥也被隔离。原生模式不可用时，Hexagon 不会静默改成交付 guest。
+
+## 开始前准备好
+
+- Node.js 22.19 或更高版本，以及可用的 PostgreSQL 服务；[部署教程](/zh-CN/start/install)会创建专用数据库并启动 Hexagon。
+- E2B 账户、API Key、可用模板与额度。
+- 模型 API 权限、准确的 Chat Completions base URL、模型 ID 与额度。仅有聊天订阅或供应商名称不够。
+- Exa 搜索 API Key。连接验证本身也可能消耗搜索额度。
+
+Console 教程不需要 Python、SDK 程序或已保存的 Agent 模板，也不需要公开入站凭据隧道。计算、模型和 Tool 使用自己的账户计费；停止本地服务不等于停止仍在运行的云资源计费。
+
+## 已经使用其他供应商或模型？
+
+先在[连接与兼容性](/zh-CN/integrations/choose)核对具体供应商、Harness 版本、模型协议和凭据模式。目录中有适配器、连接校验通过，都不等于任务已验证。确认要求匹配后才复用现有配置，不要只替换协议而照搬整套步骤。
+
+## 选择下一步
+
+- **还没有 Hexagon 实例**：[部署控制平面](/zh-CN/start/install)。
+- **API 与 Console 已正常**：[接入服务并运行任务](/zh-CN/start/ui-quickstart)。
+- **实例已有可用连接，想直接写代码**：[从 SDK 开始](/zh-CN/start/first-session)。
