@@ -1,39 +1,32 @@
 ---
-title: "Hexagon 产品文档"
-description: "Hexagon 是可自托管的开源 Agent 控制平面。 你的应用创建持续工作的 Session，在云 Sandbox 执行任务，读取持久事件，并获取结果和产物。"
+title: "从这里开始"
+description: "运行第一个 coding-agent 任务，再把 Hexagon 接入你的应用。"
 ---
 
-Hexagon 为现有后端提供持久的 coding-agent 任务管理。保留你的用户体系、界面和业务权限；当现有 worker 尚不能覆盖任务生命周期时，使用 Session、Run 和保留产物。
+Hexagon 在云 Sandbox 中执行 coding-agent 任务，为现有应用提供后台执行能力。你的后端提交任务、获取结果，界面和用户权限仍由你的应用管理。
 
-**Developer Preview · 公开源码 `3090082`。** 安装前阅读[版本与验证范围](/zh-CN/start/version)。从一个固定组合开始，目录中列出供应商不等于任意组合都兼容。
+## 运行第一个任务
 
-## 评估 Hexagon
+如果你想先看到 Hexagon 如何工作，再编写接入代码，从这里开始。
 
-先[部署并检查 API/UI](/zh-CN/start/install)，然后选择 [UI 评估](/zh-CN/start/ui-quickstart)或 [SDK 程序](/zh-CN/start/first-session)。推荐起点为 **E2B + Pi 1.5.2 + MiniMax-M3 Chat Completions + Exa**，明确同意模型与 Tool 凭据交付 guest。检查任务完成、真实工具调用、产物字节、同 Session 继续和清理确认。见[实际验证范围](/zh-CN/integrations/verified-combinations)。
+1. **[部署 Hexagon](/zh-CN/start/install)**：启动控制平面，确认 API 和 Console 正常。
+2. **[通过 Console 运行任务](/zh-CN/start/ui-quickstart)**：接入 Sandbox、模型和搜索 Tool，让 Agent 调研一个主题并生成文件。
+3. **检查结果并结束**：在同一篇教程中查看工具调用、获取文件、在原工作区继续任务，最后关闭 Session 释放资源。
 
-## 接入你的应用
+你需要可用的 PostgreSQL 数据库，以及 Sandbox、模型和 Tool 账户。部署教程提供软件要求，任务教程给出一个具体配置，并在接入前解释凭据交付方式。云端执行使用你的账户，可能产生费用。
 
-直接进入[业务接入旅程](/zh-CN/start/embed)：认证用户 → 持久化任务 → 提交 → 离开并返回 → 读取同一个 Run → 交付有权限访问的产物。不要求先做一遍 UI 任务。公开示例覆盖持久化、所有权检查和事件交付，不是开箱即用的多用户应用。
+## 把任务接入你的应用
 
-## 理解执行边界
+如果你已经在开发产品，可以直接进入[应用接入教程](/zh-CN/start/embed)，跟随一个任务完成用户鉴权、提交、离开并返回页面，以及有权限访问的结果交付。需要配置连接，但不必先做一遍 Console demo。
 
-```mermaid
-flowchart LR
-  A[应用后端] --> C[控制平面]
-  C --> S[云 Sandbox Runtime 与 Harness]
-  S --> M[模型端点]
-  S --> T[Sandbox 内 Tool]
-```
+使用 [Python 或 TypeScript](/zh-CN/start/first-session) 从后端提交任务。现有示例覆盖执行和部分接入组件；应用登录和业务权限仍需由你实现。
 
-控制平面管理持久状态与云资源。Sandbox 管理密钥留在控制平面；模型和 Tool 的可见性取决于明确的交付策略。guest 交付不等于凭据隔离，普通执行不需要反向凭据隧道。参阅[网络配置](/zh-CN/operate/networking)与[安全边界](/zh-CN/concepts/security-boundaries)。
+## 判断是否适合你的场景
 
-## 查找下一步
+当应用需要在浏览器请求结束后继续跟踪 Agent 工作、跨任务复用工作区、清理云资源后保留结果时，可以评估 Hexagon。如果现有 worker 与 Sandbox API 已经覆盖这些需求，你可能不需要额外服务。参阅[适用场景与边界](/zh-CN/start/use-cases)。
 
-- [选择集成](/zh-CN/integrations/choose)与[当前及历史证据](/zh-CN/integrations/verified-combinations)。
-- [后端集成](/zh-CN/build/backend-integration)、[事件交付](/zh-CN/build/stream-events)、[恢复](/zh-CN/build/recovery)。
-- [自托管运维](/zh-CN/operate/self-host)、[排错](/zh-CN/operate/troubleshooting)、[资源协调](/zh-CN/operate/reconciliation)。
-- [完整目录](/zh-CN/directory)、[编程 Agent 阅读指南](/zh-CN/agents)、[文档贡献](/zh-CN/contribute/documentation)。
+Hexagon 仍处于开发者预览阶段。先采用[经过验证的配置](/zh-CN/integrations/verified-combinations)，更换供应商或模型前检查对应限制。
 
-## 可用性与限制
+## 遇到问题
 
-公开源码已包含直接交付架构。维护者验收是限定范围的观察，不是独立客户案例或稳定 SLA。其他组合可能实验性、失败或未验证，旧代理证据不证明当前版本。通过 [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues)反馈可复现问题，并遵循[版本与隐私说明](/zh-CN/start/version)。
+安装和执行失败时查阅[故障排查](/zh-CN/operate/troubleshooting)。调查中断的任务时保留原 Session 和 Run ID。通过 [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues) 反馈可复现问题，不上传凭据或私有任务数据。

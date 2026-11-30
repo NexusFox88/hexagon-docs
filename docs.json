@@ -18,17 +18,9 @@
         "language": "en",
         "groups": [
           {
-            "group": "Overview",
+            "group": "Get started",
             "pages": [
               "en/index",
-              "en/directory",
-              "en/agents"
-            ]
-          },
-          {
-            "group": "Getting started",
-            "pages": [
-              "en/start/version",
               "en/start/install",
               "en/start/ui-quickstart",
               "en/start/embed",
@@ -125,7 +117,8 @@
               "en/reference/errors",
               "en/reference/limits",
               "en/reference/glossary",
-              "en/reference/cli"
+              "en/reference/cli",
+              "en/start/version"
             ]
           },
           {
@@ -167,17 +160,9 @@
         "language": "cn",
         "groups": [
           {
-            "group": "概览",
+            "group": "开始使用",
             "pages": [
               "zh-CN/index",
-              "zh-CN/directory",
-              "zh-CN/agents"
-            ]
-          },
-          {
-            "group": "新手入门",
-            "pages": [
-              "zh-CN/start/version",
               "zh-CN/start/install",
               "zh-CN/start/ui-quickstart",
               "zh-CN/start/embed",
@@ -274,7 +259,8 @@
               "zh-CN/reference/errors",
               "zh-CN/reference/limits",
               "zh-CN/reference/glossary",
-              "zh-CN/reference/cli"
+              "zh-CN/reference/cli",
+              "zh-CN/start/version"
             ]
           },
           {
@@ -349,6 +335,54 @@
     {
       "source": "/index",
       "destination": "/en/index"
+    },
+    {
+      "source": "/en/directory",
+      "destination": "/en"
+    },
+    {
+      "source": "/en/directory.md",
+      "destination": "/en"
+    },
+    {
+      "source": "/en/directory.mdx",
+      "destination": "/en"
+    },
+    {
+      "source": "/en/agents",
+      "destination": "/en/build/backend-integration"
+    },
+    {
+      "source": "/en/agents.md",
+      "destination": "/en/build/backend-integration"
+    },
+    {
+      "source": "/en/agents.mdx",
+      "destination": "/en/build/backend-integration"
+    },
+    {
+      "source": "/zh-CN/directory",
+      "destination": "/zh-CN"
+    },
+    {
+      "source": "/zh-CN/directory.md",
+      "destination": "/zh-CN"
+    },
+    {
+      "source": "/zh-CN/directory.mdx",
+      "destination": "/zh-CN"
+    },
+    {
+      "source": "/zh-CN/agents",
+      "destination": "/zh-CN/build/backend-integration"
+    },
+    {
+      "source": "/zh-CN/agents.md",
+      "destination": "/zh-CN/build/backend-integration"
+    },
+    {
+      "source": "/zh-CN/agents.mdx",
+      "destination": "/zh-CN/build/backend-integration"
     }
   ]
 }

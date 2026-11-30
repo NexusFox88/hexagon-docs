@@ -1,39 +1,32 @@
 ---
-title: "Hexagon documentation"
-description: "Hexagon is a self-hostable, open-source Agent control plane."
+title: "Start here"
+description: "Run your first coding-agent task, then connect Hexagon to your application."
 ---
 
-Hexagon adds durable coding-agent tasks to an existing backend. Keep your users, interface and business authorization; use Sessions, Runs and retained artifacts when your current worker does not already cover that lifecycle.
+Hexagon runs coding-agent tasks in cloud Sandboxes behind your existing application. Your backend submits work and retrieves results; you keep your interface and user permissions.
 
-**Developer Preview · public source `3090082`.** Read [version and verification scope](/en/start/version) before installation. Start from one pinned configuration; catalog availability is not universal compatibility.
+## Run your first task
 
-## Evaluate Hexagon
+Start here if you want to see Hexagon work before writing integration code.
 
-[Deploy and verify API/UI](/en/start/install), then choose [UI evaluation](/en/start/ui-quickstart) or [an SDK program](/en/start/first-session). Start with **E2B + Pi 1.5.2 + MiniMax-M3 Chat Completions + Exa**, with explicit model and Tool guest-credential consent. Check task completion, real Tool use, exported bytes, same-Session continuation and confirmed cleanup. See [what was actually verified](/en/integrations/verified-combinations).
+1. **[Deploy Hexagon](/en/start/install).** Start the control plane and confirm its API and Console are working.
+2. **[Run a task in Console](/en/start/ui-quickstart).** Connect a Sandbox, a model and a search Tool, then ask an Agent to research a topic and produce a file.
+3. **Check the result and finish.** In the same tutorial, inspect the Tool call, retrieve the file, continue the task in the same workspace and close the Session to release resources.
 
-## Embed Hexagon in your app
+You need a running PostgreSQL database plus Sandbox, model and Tool accounts. The deployment guide supplies the software requirements; the task tutorial supplies one concrete configuration and explains credential delivery before you connect it. Cloud execution uses your accounts and can incur charges.
 
-[Follow the business journey](/en/start/embed): authenticate a user → persist a task → submit → leave and return → read the same Run → deliver an authorized artifact. You can start here without completing a UI task first. Public examples cover persistence, ownership checks and event delivery; they are not a packaged multi-user application.
+## Add tasks to your application
 
-## Understand the execution boundary
+If you are already building a product, go directly to [application integration](/en/start/embed). Follow a task from an authenticated user through submission, leaving and returning to the page, and authorized result delivery. Connection setup is required; completing the Console demo first is not.
 
-```mermaid
-flowchart LR
-  A[Your backend] --> C[Control plane]
-  C --> S[Cloud Sandbox Runtime and Harness]
-  S --> M[Model endpoint]
-  S --> T[Sandbox-local Tools]
-```
+Use [Python or TypeScript](/en/start/first-session) to submit work from your backend. Existing examples cover execution and individual integration components; you still implement your application's login and business authorization.
 
-The control plane manages durable state and cloud resources. Sandbox management keys stay there; model and Tool visibility depends on explicit delivery policy. Guest delivery is not secret isolation. Ordinary execution needs no reverse credential tunnel. See [networking](/en/operate/networking) and [security boundaries](/en/concepts/security-boundaries).
+## Decide whether Hexagon fits
 
-## Find the next guide
+Hexagon is useful when your application needs to track agent work beyond a browser request, continue a workspace across tasks and retain results after cloud cleanup. If your existing worker and Sandbox API already provide that lifecycle, you may not need another service. See [use cases and boundaries](/en/start/use-cases).
 
-- [Choose integrations](/en/integrations/choose) and [historical/current evidence](/en/integrations/verified-combinations).
-- [Backend integration](/en/build/backend-integration), [event delivery](/en/build/stream-events), [recovery](/en/build/recovery).
-- [Self-hosting](/en/operate/self-host), [troubleshooting](/en/operate/troubleshooting), [reconciliation](/en/operate/reconciliation).
-- [Complete directory](/en/directory), [integration guide for coding agents](/en/agents), [contributing](/en/contribute/documentation).
+Hexagon is in developer preview. Start with a [tested configuration](/en/integrations/verified-combinations) and check its limits before using a different provider or model.
 
-## Availability and limits
+## When something goes wrong
 
-The public source includes the direct-delivery architecture. Maintainer acceptance reports are scoped observations, not independent customer cases or a stable-release SLA. Other combinations can be experimental, failed or unverified; old proxy evidence does not certify the current version. Report reproducible problems through [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues), following the [version and privacy guidance](/en/start/version).
+Use [troubleshooting](/en/operate/troubleshooting) for setup and execution failures. Keep the original Session and Run IDs when investigating interrupted work. Report reproducible problems through [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues), without credentials or private task data.
