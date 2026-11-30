@@ -3,6 +3,25 @@ title: "Verified execution combinations"
 description: "Evaluate Sandbox, Harness version/image digest, model endpoint/protocol, SDK, scenario, and date together."
 ---
 
+## Start here: one current evaluation configuration
+
+| Decision | Starting point |
+| --- | --- |
+| Product / SDK source | `30900821d88597e9f2da01511a083adc259b573b`; Python and TypeScript `0.1.0` from that checkout |
+| Sandbox / Harness | E2B, account-owned template / built-in Pi `1.5.2` |
+| Model / Tool | MiniMax-M3, OpenAI Chat Completions-compatible endpoint / Sandbox-local Exa |
+| Credential policy | Explicit `sandbox` model delivery and separate Tool guest consent; guest can read keys |
+| Prerequisites | E2B, MiniMax and Exa accounts, quota and outbound access; provider-documented endpoint and available template |
+| Recorded scope | Fresh distribution, GUI setup, both SDKs, real control-plane absence, Exa calls, exported files, same-Session file/conversation recovery, pause/wake and cleanup |
+| Reproduce | [Pinned installation](/en/start/install), [UI configuration](/en/start/ui-quickstart), [generated SDK program](/en/start/first-session) |
+| Limits | Maintainer working-tree evidence, not a fresh rerun of this 30900821d88597e9f2da01511a083adc259b573b; not all templates, accounts, protocols, OSes or business-user login |
+
+Read the [November 30 acceptance](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md) and [version boundary](/en/start/version). The [expanded matrix](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/expanded-autonomous-results.json) records 135 passed, 2 failed, 9 unverified and 272 unsupported **SDK/protocol cells**, not 135 independent providers or universal combinations. Failed/unknown cleanup and historical deferred resources remain visible in the [matrix report](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-29-expanded-autonomous-matrix.md).
+
+## Historical evidence below
+
+The November 18–20 reports below describe the earlier proxy architecture and their own programs. They remain useful history; none certifies current credential delivery or current onboarding. “Fresh” in a historical heading means fresh on that record's date.
+
 Evaluate Sandbox, Harness version/image digest, model endpoint/protocol, SDK, scenario, and date together. Catalog capabilities do not establish acceptance for every intersection. This page maps repository evidence; it is not live service status or account health.
 
 ## Choose the behavior you need

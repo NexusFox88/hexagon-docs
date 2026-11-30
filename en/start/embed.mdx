@@ -1,0 +1,45 @@
+---
+title: "Embed a durable task in your app"
+description: "Connect login, durable tasks, event replay and authorized results using existing public examples and explicit integration boundaries."
+---
+
+Keep your existing login and product UI. Evaluate this integration when you need durable task identity, recovery and retained results across coding-agent processes. If your worker and Sandbox API already provide these properties, keep them until an additional control plane solves a concrete gap.
+
+## Prepare the execution boundary once
+
+Use [the pinned version](/en/start/version) and [recommended configuration](/en/integrations/verified-combinations). Install the same-checkout SDK on your backend. Connection setup is necessary; completing the UI demonstration is not. The browser must never receive the control-plane owner token.
+
+## Follow one business task
+
+| Step | Application action | Completion check |
+| --- | --- | --- |
+| Login | Obtain the principal from your existing authenticated session | An unauthenticated request cannot create or read work |
+| Submit project work | Check project ownership; persist business request, Session, exact input and idempotency key before submitting | Lost-response recovery returns the original Run, not a duplicate |
+| Leave the page | Stop observation, retain identifiers and committed cursor | No cancellation is sent merely because the browser closed |
+| Return | Authorize the task again; query the saved Run and replay after the committed cursor | Same Run; no duplicate displayed event |
+| Download result | Recheck user ownership and Run/Session/artifact association, size and hash | A second user is denied before artifact access |
+| Finish | Persist cleanup intent and reconcile provider deletion | Unknown deletion remains pending; exported results stay readable |
+
+For a coding task, supply the existing filter-app fixture and prompts in the pinned source. Inspect the resulting patch, fixed tests and exports; `hello.txt` alone only proves basic execution. The older [project-task tutorial](/en/start/project-task) keeps its historical verification boundary.
+
+## Run the existing public examples
+
+From the pinned product checkout:
+
+```sh
+python3 -B examples/documentation/check-backend-intents.py
+node examples/documentation/check-event-delivery.mjs
+node examples/documentation/event-delivery-server.mjs
+```
+
+The first command uses temporary SQLite plus a fake remote SDK to test durable intent, ownership and delivery checks. The second checks replay logic. The last starts a loopback browser demo: disconnect, reconnect and query the same synthetic Run; stop with Ctrl-C. None performs cloud execution or implements login. These are reusable components, not independent end-to-end business acceptance.
+
+Use [backend-intents.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/backend-intents.py) for the persistence/authorized-artifact implementation and [backend integration](/en/build/backend-integration) for its commands and production boundaries. Use [stream events](/en/build/stream-events) for cursor semantics. Run the separate [real SDK evaluation](/en/start/first-session) to verify your account's cloud boundary.
+
+## What still belongs to your application
+
+An HTTP login flow, production task store, background worker, cross-user access policy, authorized download endpoint and concurrent cleanup scheduler are not provided by the demo. Test them together before exposing the feature. The November 30 cloud report covers execution recovery, not your business authentication. A full public login → task → leave/return → authorized download application remains a gap; do not call these component checks a completed multi-user tutorial.
+
+## Give useful trial feedback
+
+Report the previous worker/Sandbox approach, missing behavior, pinned version, actual integration effort, measured outcome and remaining problems through [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues). Remove keys and private project data. Maintainer reports and synthetic demos are not independent user cases. A publishable case needs a real external trial and the participant's permission.

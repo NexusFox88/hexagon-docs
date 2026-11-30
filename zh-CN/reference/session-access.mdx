@@ -3,6 +3,8 @@ title: "Session 环境、授权与访问凭据"
 description: "这些操作读取有效环境值、比较固定配置和当前连接授权、撤销单个 Session 的绑定授权，或签发限定范围的代理凭据。"
 ---
 
+> 迁移提示：本页仍保留旧参考资料。凭据监听器、反向入口和 Session access-grant API 属于 external-v1，已从当前固定版本移除。direct-v1 请使用[当前网络要求](/zh-CN/operate/networking)与[版本范围](/zh-CN/start/version)，不要执行旧隧道或授权接口步骤。
+
 这些操作读取有效环境值、比较固定配置和当前连接授权、撤销单个 Session 的绑定授权，或签发限定范围的代理凭据。它们不修改 Session 固定配置，也不替换 Provider 凭据。
 
 路径包含 `/v1`，全部检查租户归属。前三项操作要求 owner；access grant 的列表、创建、撤销也允许应用 Token。示例使用可信后端 Token 和不带 `/v1` 的 HEXAGON_API_URL。环境响应及新签发 Token 必须私有保存。

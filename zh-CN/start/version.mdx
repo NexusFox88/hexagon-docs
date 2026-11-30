@@ -1,0 +1,38 @@
+---
+title: "版本与验证范围"
+description: "固定公开产品与 SDK 版本，明确凭据交付要求，区分当前评估与历史证据。"
+---
+
+## 公开源码版本
+
+当前评估入口固定到 **`30900821d88597e9f2da01511a083adc259b573b`**，核对日期为 2026 年 11 月 30 日。请检出该提交，不跟随变化中的 `main`。Python 与 TypeScript SDK 都从同一检出安装（包版本均声明为 `0.1.0`）；仅凭包版本无法区分源码快照。这是**自行部署的 Developer Preview**，不等于稳定发行版，也不承诺包仓库已有可安装发行物。
+
+该公开提交包含直接交付实现和 11 月 30 日验收记录。记录描述维护者发布前工作树上的执行，没有声明在这个确切 Git SHA 上从头重跑。公开源码可获得与历史验收通过是两个事实；本轮文档审阅没有重新执行云端验收。
+
+## 统一的凭据与网络契约
+
+- Sandbox 账户管理凭据留在控制平面。
+- `credential_mode: sandbox` 明确把模型密钥交给 guest；Sandbox 内执行的认证 Tool 还需要单独同意交付 Tool 凭据。
+- `provider_native` 仅在适配器真正实现时把模型密钥隔离在 guest 外。目前文档所述原生实现为 Vercel；E2B 原生模式会被拒绝。不会静默降级。
+- 控制平面主动访问 Runtime，Sandbox 主动访问模型及普通 Tool；不要求凭据监听器、Sandbox 入站回调或 Cloudflared 隧道。
+- 结果收集、审批和显式选择在控制平面执行的 Tool 仍需要控制平面在线。已经交付 guest 的密钥不能收回，需要在上游撤销。
+
+## 选择入口
+
+| 目标 | 入口 | 证据边界 |
+| --- | --- | --- |
+| 评估执行能力 | [部署](/zh-CN/start/install) → [UI 评估](/zh-CN/start/ui-quickstart)，或[下载运行 SDK 程序](/zh-CN/start/first-session) | 起点为 E2B / Pi 1.5.2 / MiniMax-M3 Chat Completions / Exa，使用自己的账户 |
+| 接入业务任务 | [应用接入旅程](/zh-CN/start/embed) | 有公开持久化和事件回放示例；登录和完整业务 HTTP 流程仍需应用实现 |
+| 比较其他组合 | [已验证组合](/zh-CN/integrations/verified-combinations) | 核对具体 SDK、协议、行为和清理范围 |
+
+## 历史与开发版资料
+
+11 月 18–20 日基于代理的记录属于历史证据，不证明直接交付、已经移除的 Session access-grant API 或当前网络要求。旧 Vercel/DeepSeek 示例不是推荐的 E2B 入门配置。未来仅开发版指南必须给出公开可访问分支或完整提交，才能提供可复现命令；未公开工作树的证据必须明确标记。
+
+实验性组合和失败记录仍保留。连接校验成功只表示控制平面的配置检查通过，不等于云端执行通过。单台主机的干净安装不等于 Windows/Linux/macOS 支持矩阵或稳定 SLA。
+
+## 反馈与升级
+
+通过 [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues) 提供产品 SHA、SDK 源码版本、Harness 版本、协议和脱敏错误阶段。不要上传密钥、owner token 或私有资源台账；未知云操作的 ID 私下保留用于协调。升级前备份数据库和匹配的加密密钥。旧 `external-v1` Session 不能在静默切换为 `direct-v1` 后继续执行。
+
+源码契约与验收记录: [credentials](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/secret-management.md), [November 30 journey](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md), [support](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/release/support.md).

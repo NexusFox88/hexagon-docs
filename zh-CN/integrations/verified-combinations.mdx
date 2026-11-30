@@ -3,6 +3,25 @@ title: "已验证的执行组合"
 description: "兼容性必须按 Sandbox、Harness 版本或镜像 digest、模型端点与协议、SDK、旅程范围和日期一起判断。"
 ---
 
+## 从这里开始：一个当前评估组合
+
+| 决策 | 起点 |
+| --- | --- |
+| 产品 / SDK 源码 | `30900821d88597e9f2da01511a083adc259b573b`；Python 与 TypeScript `0.1.0` 均从同一检出安装 |
+| Sandbox / Harness | E2B、自己账户可用模板 / 内置 Pi `1.5.2` |
+| 模型 / Tool | MiniMax-M3、OpenAI Chat Completions-compatible 端点 / Sandbox 内 Exa |
+| 凭据策略 | 明确选择模型 `sandbox` 交付，并单独同意 Tool guest 交付；guest 可以读取密钥 |
+| 准备条件 | E2B、MiniMax、Exa 账户、额度和出站连接；供应商文档中的端点与可用模板 |
+| 已记录范围 | 全新分发安装、GUI 接入、双 SDK、真实控制平面离线、Exa、导出文件、同 Session 文件和对话恢复、休眠唤醒及清理 |
+| 如何复现 | [固定版本安装](/zh-CN/start/install)、[UI 配置](/zh-CN/start/ui-quickstart)、[生成 SDK 程序](/zh-CN/start/first-session) |
+| 限制 | 维护者工作树证据，不是本轮在该 30900821d88597e9f2da01511a083adc259b573b 上重跑；不覆盖任意模板、账户、协议、操作系统或业务登录 |
+
+参阅[11 月 30 日验收](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md)和[版本边界](/zh-CN/start/version)。[扩展矩阵](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/expanded-autonomous-results.json)记录 135 passed、2 failed、9 unverified、272 unsupported，单位为 **SDK／协议单元格**，不是 135 个供应商或任意兼容组合。失败、未知清理和历史暂缓资源继续保留在[矩阵说明](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-29-expanded-autonomous-matrix.md)。
+
+## 以下为历史证据
+
+下方 11 月 18–20 日记录描述旧代理架构与当时程序，保留作历史参考，不认证当前凭据交付或当前入门路径。历史标题中的“新”仅对应记录当日。
+
 兼容性必须按 Sandbox、Harness 版本或镜像 digest、模型端点与协议、SDK、旅程范围和日期一起判断。目录中存在某项能力，不等于所有交叉组合都经过验证。本页是仓库证据的阅读入口，不是实时服务状态或当前账户健康检查。
 
 ## 先选择要验证的行为

@@ -28,8 +28,10 @@
           {
             "group": "Getting started",
             "pages": [
+              "en/start/version",
               "en/start/install",
               "en/start/ui-quickstart",
+              "en/start/embed",
               "en/start/what-happened",
               "en/start/first-session",
               "en/start/project-task",
@@ -175,8 +177,10 @@
           {
             "group": "新手入门",
             "pages": [
+              "zh-CN/start/version",
               "zh-CN/start/install",
               "zh-CN/start/ui-quickstart",
+              "zh-CN/start/embed",
               "zh-CN/start/what-happened",
               "zh-CN/start/first-session",
               "zh-CN/start/project-task",

@@ -3,67 +3,37 @@ title: "Hexagon 产品文档"
 description: "Hexagon 是可自托管的开源 Agent 控制平面。 你的应用创建持续工作的 Session，在云 Sandbox 执行任务，读取持久事件，并获取结果和产物。"
 ---
 
-Hexagon 是开源、可自托管的 Agent 控制平面。从部署控制平面开始，连接云基础设施和工具，再通过 Console 完成第一个 Session。
+Hexagon 为现有后端提供持久的 coding-agent 任务管理。保留你的用户体系、界面和业务权限；当现有 worker 尚不能覆盖任务生命周期时，使用 Session、Run 和保留产物。
 
-本文档对应 [NexusFox88/Hexagon](https://github.com/NexusFox88/Hexagon)，官网为 [hexagon.autos](https://hexagon.autos/)。这是通过 Python 和 TypeScript SDK 将 Session、Run 与持久事件接入现有应用的开源 Agent 控制平面。搜索 Hexagon 时，请通过上述仓库和域名确认项目身份。
+**Developer Preview · 公开源码 `3090082`。** 安装前阅读[版本与验证范围](/zh-CN/start/version)。从一个固定组合开始，目录中列出供应商不等于任意组合都兼容。
 
-## 1. 部署 Hexagon
+## 评估 Hexagon
 
-[自托管部署与 API / UI 检查](/zh-CN/start/install)：准备 PostgreSQL、启动服务、检查已鉴权 API 健康状态，并确认 Console 能读取工作区。
+先[部署并检查 API/UI](/zh-CN/start/install)，然后选择 [UI 评估](/zh-CN/start/ui-quickstart)或 [SDK 程序](/zh-CN/start/first-session)。推荐起点为 **E2B + Pi 1.5.2 + MiniMax-M3 Chat Completions + Exa**，明确同意模型与 Tool 凭据交付 guest。检查任务完成、真实工具调用、产物字节、同 Session 继续和清理确认。见[实际验证范围](/zh-CN/integrations/verified-combinations)。
 
-## 2. 通过 UI 运行第一个 Session
+## 接入你的应用
 
-[UI 快速上手](/zh-CN/start/ui-quickstart)：接入 Sandbox、LLM 和 Exa 搜索 Tool，在 API Playground 提交任务，核对工具结果、下载产物、继续会话并清理资源。
+直接进入[业务接入旅程](/zh-CN/start/embed)：认证用户 → 持久化任务 → 提交 → 离开并返回 → 读取同一个 Run → 交付有权限访问的产物。不要求先做一遍 UI 任务。公开示例覆盖持久化、所有权检查和事件交付，不是开箱即用的多用户应用。
 
-## 接下来接入你的应用
-
-- [理解刚才发生的事](/zh-CN/start/what-happened)
-- [Python / TypeScript 首个 Session](/zh-CN/start/first-session)
-- [完成一个项目任务](/zh-CN/start/project-task)
-- [文档目录](/zh-CN/directory)
-- [连接与兼容性](/zh-CN/integrations/choose)
-
-## 选择下一项工作
-
-| 目标 | 主要指南 |
-| --- | --- |
-| 将 Agent 执行接入业务后端 | [后端集成](/zh-CN/build/backend-integration) |
-| 给 Agent 项目文件并验证修改 | [项目文件与上下文](/zh-CN/build/project-context) |
-| 选择和管理不同执行组合 | [选择集成](/zh-CN/integrations/choose) |
-
-[完整项目任务教程](/zh-CN/start/project-task)覆盖上传、固定测试、私有预览、第二轮修改和产物留存；记录中的 Vercel/Pi/Messages 组合已通过[双 SDK 独立实云与浏览器检查](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-project-docs-cloud.json)。[适用场景](/zh-CN/start/use-cases)说明产品适合什么工作及其边界。
-
-## 工作在哪里运行
+## 理解执行边界
 
 ```mermaid
 flowchart LR
-  A[你的应用 / SDK] --> C[控制平面]
-  B[Console] --> C
-  C --> S[云 Sandbox: Runtime + Harness]
-  S -->|作用域受限的模型与 Tool 访问| C
-  C --> M[模型端点]
-  C --> T[外部 Tools]
+  A[应用后端] --> C[控制平面]
+  C --> S[云 Sandbox Runtime 与 Harness]
+  S --> M[模型端点]
+  S --> T[Sandbox 内 Tool]
 ```
 
-控制平面管理 Session、Run、持久事件、凭据和云资源；Runtime 在云 Sandbox 内监督 Harness 进程。Provider、模型、Tool 的原始凭据留在控制平面，guest 获得作用域受限的访问。“Local”和“hosted”表示控制平面部署位置，不表示任务在本地或云端执行。详见[执行架构](/zh-CN/concepts/execution-architecture)与[安全边界](/zh-CN/concepts/security-boundaries)。
+控制平面管理持久状态与云资源。Sandbox 管理密钥留在控制平面；模型和 Tool 的可见性取决于明确的交付策略。guest 交付不等于凭据隔离，普通执行不需要反向凭据隧道。参阅[网络配置](/zh-CN/operate/networking)与[安全边界](/zh-CN/concepts/security-boundaries)。
 
-## 按职责进入
+## 查找下一步
 
-| 你正在做什么 | 从这里开始 | 随后阅读 |
-| --- | --- | --- |
-| 首次试用 | [安装](/zh-CN/start/install) | [第一个 Session](/zh-CN/start/first-session) → [发生了什么](/zh-CN/start/what-happened) |
-| 开发业务应用 | [后端集成](/zh-CN/build/backend-integration) | [事件](/zh-CN/build/stream-events)、[审批](/zh-CN/build/approvals)、[恢复](/zh-CN/build/recovery) |
-| 维护部署 | [自托管](/zh-CN/operate/self-host) | [网络](/zh-CN/operate/networking)、[诊断](/zh-CN/operate/observability)、[备份](/zh-CN/operate/backup-restore) |
-| 扩展项目 | [开发环境](/zh-CN/contribute/development) | [代码地图](/zh-CN/contribute/codebase)、[测试与证据](/zh-CN/contribute/testing) |
+- [选择集成](/zh-CN/integrations/choose)与[当前及历史证据](/zh-CN/integrations/verified-combinations)。
+- [后端集成](/zh-CN/build/backend-integration)、[事件交付](/zh-CN/build/stream-events)、[恢复](/zh-CN/build/recovery)。
+- [自托管运维](/zh-CN/operate/self-host)、[排错](/zh-CN/operate/troubleshooting)、[资源协调](/zh-CN/operate/reconciliation)。
+- [完整目录](/zh-CN/directory)、[编程 Agent 阅读指南](/zh-CN/agents)、[文档贡献](/zh-CN/contribute/documentation)。
 
-编程 Agent 可使用[集成阅读指南](/zh-CN/agents)。[完整目录](/zh-CN/directory)收录已有文章，包括各 Provider、概念、扩展指南和参考入口。
+## 可用性与限制
 
-## 核对能力和证据
-
-先看 [Sandbox 能力](/zh-CN/integrations/sandboxes)、[Harness 契约](/zh-CN/integrations/harnesses)、[模型协议](/zh-CN/integrations/model-protocols)，再查[带日期的已验证组合](/zh-CN/integrations/verified-combinations)。完成注册、声明支持、真实执行证据是不同事实，不能保证所有交叉组合都成立。
-
-客户端断开不取消 Run。不再使用的 Session 需要显式关闭；未知操作完成对账后才能确认清理。进度或清理不确定时阅读[故障排查](/zh-CN/operate/troubleshooting)或[资源对账](/zh-CN/operate/reconciliation)。
-
-升级前阅读[更新记录](/zh-CN/changelog)。产品文档仍在补齐与复核，[覆盖台账](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/product/coverage.json)标记未完成内容。精确 API、SDK、配置参考尚在编写，目前可查[SDK 指南](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md)及其实现引用。仓库[发布策略](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/release-policy.json)尚未批准发布，这些本地页面不代表已有公开托管或下载渠道。
-
-[仓库 README](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/README.zh-CN.md)
+公开源码已包含直接交付架构。维护者验收是限定范围的观察，不是独立客户案例或稳定 SLA。其他组合可能实验性、失败或未验证，旧代理证据不证明当前版本。通过 [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues)反馈可复现问题，并遵循[版本与隐私说明](/zh-CN/start/version)。

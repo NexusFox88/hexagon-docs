@@ -1,0 +1,38 @@
+---
+title: "Version and verification scope"
+description: "Pin the public product and SDK revision, understand credential delivery, and distinguish current evaluation from historical evidence."
+---
+
+## Public source version
+
+This documentation's current evaluation path targets **`30900821d88597e9f2da01511a083adc259b573b`**, inspected on November 30, 2026. Check out this commit rather than a moving `main`. Use the Python and TypeScript SDKs from that same checkout (both declare `0.1.0`); the package version alone does not identify this source snapshot. This is a **self-managed Developer Preview**, not a stable release or a published-package installation promise.
+
+The public commit contains the direct-delivery implementation and the November 30 acceptance report. The report records execution in the maintainer's working tree before publication; it does not identify a clean execution of this exact Git SHA. Public source availability and historical acceptance are separate facts. This documentation review did not rerun cloud acceptance.
+
+## One credential and network contract
+
+- Sandbox account management credentials remain in the control plane.
+- `credential_mode: sandbox` explicitly delivers the model key to guest code. Sandbox-local authenticated Tools require their own explicit guest-credential consent.
+- `provider_native` keeps the model key outside guest code only through an implemented provider adapter. Vercel is the documented native implementation; E2B native mode is rejected. There is no automatic fallback.
+- The control plane initiates Runtime requests; the Sandbox calls model and ordinary Tool endpoints. No credential listener, inbound Sandbox callback or Cloudflared tunnel is required.
+- Collection of results, approvals and explicitly selected control-plane Tools still need the control plane online. Guest-delivered keys cannot be recalled; revoke them upstream.
+
+## Choose an entry
+
+| Goal | Entry | Evidence boundary |
+| --- | --- | --- |
+| Evaluate execution | [Deploy](/en/start/install) → [UI evaluation](/en/start/ui-quickstart), or [download and run an SDK program](/en/start/first-session) | E2B / Pi 1.5.2 / MiniMax-M3 Chat Completions / Exa is the starting configuration; use your own accounts |
+| Embed a business task | [Application journey](/en/start/embed) | Public persistence and replay examples; application login and full business HTTP flow remain integration work |
+| Compare other combinations | [Verified combinations](/en/integrations/verified-combinations) | Exact SDK, protocol, behavior and cleanup matter |
+
+## Historical and development material
+
+November 18–20 proxy-based records are historical. They do not certify direct delivery, removed Session access-grant APIs, or present-day networking. The older Vercel/DeepSeek examples are not the recommended E2B onboarding recipe. A future development-only guide must identify a publicly accessible branch or full commit before offering reproducible commands; unpublished working-tree evidence must remain labelled as such.
+
+Experimental provider/Harness intersections and failures stay visible in the evidence matrix. A successful connection check validates configuration from the control plane, not cloud execution. No Windows/Linux/macOS support matrix or stable SLA follows from a single host's clean-install test.
+
+## Help and upgrades
+
+Report a reproducible issue through [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues), with product SHA, SDK source revision, Harness version, protocol and sanitized failure stage. Never include keys, owner tokens or private resource journals. Keep unknown cloud-operation IDs privately for reconciliation. Back up the database and matching encryption key before upgrading. Old `external-v1` Sessions cannot resume under a silently changed `direct-v1` security boundary.
+
+Source contract and recorded acceptance: [credentials](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/secret-management.md), [November 30 journey](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md), [support](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/release/support.md).

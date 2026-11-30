@@ -3,6 +3,8 @@ title: "Self-host Hexagon and verify API / UI"
 description: "Start Hexagon from a source checkout. You will be able to open Console, configure cloud Sandbox/model connections, and let local SDKs discover the workspace."
 ---
 
+> Current public evaluation: `30900821d88597e9f2da01511a083adc259b573b`. [Version, credentials and evidence scope](/en/start/version).
+
 Start with a working control plane and Console. In the next tutorial you will connect a cloud Sandbox, a model and a Tool, then send a real request through the UI. You do not need an SDK for these two stages.
 
 ## Prepare your machine
@@ -24,6 +26,7 @@ Run the following in a terminal. Replace the database URL with your dedicated da
 ```sh
 git clone https://github.com/NexusFox88/Hexagon.git
 cd Hexagon
+git checkout --detach 30900821d88597e9f2da01511a083adc259b573b
 npm ci
 export DATABASE_URL='postgres://YOUR_USER@127.0.0.1:5432/hexagon'
 npm run local -- doctor
@@ -49,7 +52,7 @@ This command reads the local owner credential privately and calls the authentica
 | --- | --- |
 | `api` | `ready` |
 | `database` | `ready` |
-| `credentials.state` | `ready` |
+| `credentials.state` | `not_required` (no credential proxy) |
 | `execution.state` | `running` |
 | `active_runs` / `execution.busy` | May be true if an existing task is active; do not stop another task to make them false |
 | `state: stopped` | Start the service |

@@ -3,10 +3,22 @@ title: "Create a Session with Python or TypeScript"
 description: "Run built-in Pi 1.5.2 in a cloud sandbox, create a small text artifact, and verify that the artifact remains readable after closing the Session."
 ---
 
+> Current public evaluation: `30900821d88597e9f2da01511a083adc259b573b`. [Version, credentials and evidence scope](/en/start/version).
+
 Prefer a UI-only first experience? Start with [UI quickstart](/en/start/ui-quickstart). This page is the SDK follow-up. Install Python with `python3 -m venv .local/docs-example-venv` and `.local/docs-example-venv/bin/python -m pip install -e sdk/python`, or build TypeScript with `npm --prefix sdk/typescript run build`, from the product repository root.
 
 
 Run built-in Pi 1.5.2 in a cloud sandbox, create a small text artifact, and verify that the artifact remains readable after closing the Session.
+
+## Recommended current SDK evaluation
+
+Use the same pinned source and SDK revision as [installation](/en/start/install). Configure **E2B / Pi 1.5.2 / MiniMax-M3 / OpenAI Chat Completions / Exa** using the [connection steps](/en/start/ui-quickstart). You do not need to submit a UI task first. Select explicit model and Tool guest delivery, enter a task that calls Exa and exports a file, then download Python or TypeScript from API Playground. Follow the generated program's installation and run instructions; retain its journal and use its `--resume` option to observe the original Run after interruption. Do not reconstruct a new Session to recover a lost response.
+
+The [November 30 record](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md) covers both installed SDKs and real offline recovery. Check [version scope](/en/start/version) for the distinction between this recorded working-tree run and the public commit. Check the Run's terminal state, actual Tool event, exported bytes and provider-confirmed cleanup. Model calls go directly from Sandbox to upstream; there is no credential listener or inbound tunnel.
+
+## Older standalone example: a different combination
+
+The remainder documents the Vercel/DeepSeek first-file program and its November 20 evidence. Do not reuse it unchanged for E2B: the current product copy explicitly selects `provider_native`. The historical resource copy and evidence are not current direct-delivery certification. Use the generated program above for the recommended evaluation. Current standalone source is [Python](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/first-session.py) / [TypeScript](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/first-session.ts); pin it with the SDK, not the independently published documentation resource snapshot.
 
 ## Prerequisites and evidence scope
 
@@ -14,7 +26,6 @@ Start a [local control plane](/en/start/install). Verify and enable a Sandbox co
 
 Both programs passed independent real-cloud runs on 2026-11-20 with **Vercel + built-in Pi 1.5.2 + the configured Messages endpoint using deepseek-ai/DeepSeek-V4-Flash**. The [execution record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-first-session-docs-cloud.json) covers task completion, artifact size/hash/content, closed Sessions, completed deletion operations and identical bytes downloaded after closure. It does not certify another endpoint, account or combination, nor Tools, approvals, multi-turn or preview behavior. Running the programs consumes your Provider and model resources. No saved Agent template or additional Tool is required.
 
-The Sandbox must reach the dedicated credential listener for model requests. The current implementation does not inject the original model key into the guest, including with Vercel native Header transforms. The SDK can use local management while the remote Harness uses a separate HTTPS path. Check [request directions and credential access](/en/operate/networking); a working Console or successful model validation alone is insufficient.
 
 ## Run the complete example
 

@@ -3,6 +3,8 @@ title: "自托管部署与 API / UI 检查"
 description: "本教程从源码检出启动 Hexagon。 完成后，你可以打开 Console，配置云 Sandbox 和模型连接，并使用本地 SDK 自动发现工作区。"
 ---
 
+> 当前公开评估版本：`30900821d88597e9f2da01511a083adc259b573b`。[版本、凭据与证据边界](/zh-CN/start/version)。
+
 先让控制平面与 Console 正常工作，再在下一篇通过 UI 接入云 Sandbox、模型和 Tool，执行真实任务。这两个阶段都不要求安装 SDK。
 
 ## 准备运行环境
@@ -24,6 +26,7 @@ local 和 hosted 描述控制平面的位置。真实 Agent 任务仍在云 Sand
 ```sh
 git clone https://github.com/NexusFox88/Hexagon.git
 cd Hexagon
+git checkout --detach 30900821d88597e9f2da01511a083adc259b573b
 npm ci
 export DATABASE_URL='postgres://YOUR_USER@127.0.0.1:5432/hexagon'
 npm run local -- doctor
@@ -49,7 +52,7 @@ npm run local -- status
 | --- | --- |
 | `api` | `ready` |
 | `database` | `ready` |
-| `credentials.state` | `ready` |
+| `credentials.state` | `not_required` (no credential proxy) |
 | `execution.state` | `running` |
 | `active_runs` / `execution.busy` | 其他任务执行时可以为 true，不要为了让它变 false 而停止别人的任务 |
 | `state: stopped` | 启动服务 |

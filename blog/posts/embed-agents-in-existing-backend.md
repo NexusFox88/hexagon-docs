@@ -59,6 +59,14 @@ Hexagon currently remains a self-managed developer preview. The code examples in
 
 ## Test the boundary before adding more agents
 
-Use the [Python or TypeScript first-Session program](https://docs.hexagon.autos/en/start/first-session) with the exact credential mode and combination in its dated evidence. Save the Session and Run IDs, disconnect observation, reconnect to the original Run, and verify the exported file after closing the Session. Check the credential contract of that exact revision before changing providers. The direct-delivery development tree and the older public main branch have different setup requirements.
+Use the [Python or TypeScript first-Session program](https://docs.hexagon.autos/en/start/first-session) with the exact credential mode and combination in its dated evidence. Save the Session and Run IDs, disconnect observation, reconnect to the original Run, and verify the exported file after closing the Session. Check the credential contract of that exact revision before changing providers. Use the pinned public source and its matching SDK; older proxy-era records have different setup requirements.
 
 The example is an operator-side SDK journey. In a multi-user product, add and test your own ownership check before every task lookup, event subscription and artifact read. A working owner credential is not a business-user authorization model.
+
+## Evaluate the missing lifecycle behavior
+
+Use Hexagon when durable task identity, recovery or authorized result delivery is missing from your existing backend. If your worker already persists those relationships and reconciles Sandbox cleanup, keep that setup until a concrete gap justifies another service.
+
+Start with the [pinned public version](https://docs.hexagon.autos/en/start/version) and [one recommended configuration](https://docs.hexagon.autos/en/integrations/verified-combinations). The November 30 maintainer record covers real control-plane absence, same-Run recovery, files/conversation and cleanup; it does not certify your application's login or every combination. Follow the [application journey](https://docs.hexagon.autos/en/start/embed) to run the existing persistence and browser-replay examples, then integrate your own ownership-checked task and download endpoints. A synthetic replay demonstrates observation only; use the [SDK evaluation](https://docs.hexagon.autos/en/start/first-session) for cloud execution.
+
+Record your previous approach, the actual missing behavior, integration effort, outcome and remaining limitations. Share a sanitized [issue](https://github.com/NexusFox88/Hexagon/issues); maintainer tests and directory listings are not independent customer evidence.

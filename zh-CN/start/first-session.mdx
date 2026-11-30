@@ -3,10 +3,22 @@ title: "通过 Python 或 TypeScript 创建 Session"
 description: "本教程使用内置 Pi 1.5.2，让 Agent 在云 Sandbox 中生成一个文本文件。 你将获得 Session 和 Run 标识、最终回答、可下载产物，并验证关闭 Session 后产物仍可读取。"
 ---
 
+> 当前公开评估版本：`30900821d88597e9f2da01511a083adc259b573b`。[版本、凭据与证据边界](/zh-CN/start/version)。
+
 首次体验请先完成 [UI 快速上手](/zh-CN/start/ui-quickstart)。本篇是后续 SDK 接入教程。在产品仓库根目录执行 `python3 -m venv .local/docs-example-venv` 和 `.local/docs-example-venv/bin/python -m pip install -e sdk/python` 安装 Python SDK；TypeScript 使用 `npm --prefix sdk/typescript run build` 构建。
 
 
 本教程使用内置 Pi 1.5.2，让 Agent 在云 Sandbox 中生成一个文本文件。你将获得 Session 和 Run 标识、最终回答、可下载产物，并验证关闭 Session 后产物仍可读取。
+
+## 当前推荐的 SDK 评估
+
+使用[安装页](/zh-CN/start/install)固定的同一产品与 SDK 源码版本，按[连接步骤](/zh-CN/start/ui-quickstart)配置 **E2B / Pi 1.5.2 / MiniMax-M3 / OpenAI Chat Completions / Exa**。不要求先提交 UI 任务。明确选择模型与 Tool 的 guest 交付，填写调用 Exa 并导出文件的任务，再从 API Playground 下载 Python 或 TypeScript 程序。按生成程序的安装和运行说明执行，保留日志；中断后使用其 `--resume` 恢复观察原 Run，不重新创建 Session。
+
+[11 月 30 日记录](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md)覆盖双 SDK 安装和真实离线恢复。[版本范围](/zh-CN/start/version)区分该工作树验收与公开提交。检查 Run 终态、真实 Tool 事件、产物字节和供应商确认的清理。模型从 Sandbox 直接访问上游，不需要凭据监听器或入站隧道。
+
+## 旧独立示例：不同的组合
+
+下面保留 Vercel/DeepSeek 首个文件程序及 11 月 20 日证据。不要原样用于 E2B：当前产品中的程序明确使用 `provider_native`。历史资源副本及其证据不认证当前直接交付架构。推荐评估使用上方生成程序；当前独立源码为 [Python](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/first-session.py) / [TypeScript](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/first-session.ts)，应与 SDK 一起固定，而不是混用文档仓库的历史资源快照。
 
 ## 前提与验证范围
 
@@ -14,7 +26,6 @@ description: "本教程使用内置 Pi 1.5.2，让 Agent 在云 Sandbox 中生�
 
 两套程序已于 2026-11-20 分别在 **Vercel + 内置 Pi 1.5.2 + 已配置 Messages 端点的 deepseek-ai/DeepSeek-V4-Flash** 组合完成独立实云运行。[执行记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-first-session-docs-cloud.json)覆盖任务完成、产物大小/hash/内容、Session 关闭、删除操作完成，以及关闭后下载字节一致。该结果不认证其他端点、账户或组合，也不覆盖 Tools、审批、多轮和预览。执行会使用云资源和模型额度；不需要额外 Tool 或预先注册 Agent 模板。
 
-Sandbox 必须能访问专用凭证监听器来发送模型请求。当前实现不把原始模型密钥注入 guest，Vercel 原生 Header 变换也不例外。SDK 可以使用本地管理 API，而远程 Harness 使用另一条 HTTPS 通路。请先核对[请求方向与凭证访问](/zh-CN/operate/networking)；Console 可用或模型验证成功都不足以证明这条通路可用。
 
 ## 运行完整程序
 

@@ -3,6 +3,8 @@ title: "Local deployment settings HTTP contract"
 description: "These four routes manage the current local control-plane workspace."
 ---
 
+> Migration notice: this page retains legacy reference material. Credential listeners, reverse ingress and Session access-grant APIs belong to external-v1 and are removed in the current pinned version. Use [current network requirements](/en/operate/networking) and [version scope](/en/start/version); do not follow legacy tunnel or grant instructions for direct-v1.
+
 These four routes manage the current local control-plane workspace. They are registered only when a deployment settings service exists, require owner authentication and additionally require tenant `local-workspace`. Other tenants receive `403 deployment_management_forbidden`; application tokens are rejected by the owner route policy. This is not an API for provisioning hosted deployments.
 
 ## Read settings

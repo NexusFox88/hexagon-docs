@@ -3,6 +3,8 @@ title: "Session environment, authorization and access grants"
 description: "Use these operations to inspect effective environment values, compare pinned and current connection authorization, revoke a binding within one Session, or issue a scoped proxy credential."
 ---
 
+> Migration notice: this page retains legacy reference material. Credential listeners, reverse ingress and Session access-grant APIs belong to external-v1 and are removed in the current pinned version. Use [current network requirements](/en/operate/networking) and [version scope](/en/start/version); do not follow legacy tunnel or grant instructions for direct-v1.
+
 Use these operations to inspect effective environment values, compare pinned and current connection authorization, revoke a binding within one Session, or issue a scoped proxy credential. They do not edit a Session's pinned configuration or replace Provider credentials.
 
 Paths include `/v1`. All operations enforce tenant ownership. The first three require owner identity; access-grant list/create/revoke also allow application tokens. Examples use a trusted backend token and `HEXAGON_API_URL` without `/v1`. Treat environment responses and issued tokens as private data.

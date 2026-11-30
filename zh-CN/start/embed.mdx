@@ -1,0 +1,45 @@
+---
+title: "把持久任务接入你的应用"
+description: "串联登录、持久任务、事件回放与鉴权产物，使用已有公开示例并明确业务接入边界。"
+---
+
+保留现有登录和产品界面。当你需要跨 coding-agent 进程管理持久任务身份、恢复和保留结果时，评估这条接入路径。若已有 worker 与 Sandbox API 已满足这些需求，先继续使用它们，直到额外控制平面能解决明确缺口。
+
+## 一次准备执行环境
+
+使用[固定版本](/zh-CN/start/version)与[推荐组合](/zh-CN/integrations/verified-combinations)，在后端安装同一检出的 SDK。需要配置连接，但不需要先完成 UI 示例。浏览器不能获得控制平面 owner token。
+
+## 跟随一个业务任务
+
+| 步骤 | 应用动作 | 完成检查 |
+| --- | --- | --- |
+| 登录 | 从现有已鉴权会话取得身份 | 未登录请求不能创建或读取工作 |
+| 提交项目任务 | 检查项目所有权；提交前持久化业务请求、Session、准确输入和幂等键 | 丢失响应后恢复原 Run，不重复创建 |
+| 离开页面 | 停止观察，保存 ID 与已提交游标 | 关闭浏览器不发送取消 |
+| 返回 | 重新鉴权，查询保存的 Run，从游标回放 | 同一 Run、展示无重复事件 |
+| 下载结果 | 再检查用户所有权、Run/Session/产物关联、大小和哈希 | 第二用户在读取产物之前被拒绝 |
+| 结束 | 持久化清理意图并协调供应商删除 | 未知删除继续待处理；导出结果仍可读取 |
+
+coding 任务可使用固定源码里的 filter-app 与 prompts，检查补丁、固定测试和导出结果；`hello.txt` 只证明基本执行。[旧项目教程](/zh-CN/start/project-task)保留其历史验证边界。
+
+## 运行已有公开示例
+
+在固定的产品检出目录执行：
+
+```sh
+python3 -B examples/documentation/check-backend-intents.py
+node examples/documentation/check-event-delivery.mjs
+node examples/documentation/event-delivery-server.mjs
+```
+
+第一条使用临时 SQLite 和模拟远端 SDK，检查持久意图、所有权和交付；第二条检查回放逻辑；第三条启动本机浏览器示例，可断开、重连并查询同一个模拟 Run，Ctrl-C 停止。它们不执行云任务，也没有登录实现，是可复用组件，不是独立的完整业务验收。
+
+[backend-intents.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/backend-intents.py)提供持久化与鉴权产物实现，[后端集成](/zh-CN/build/backend-integration)提供命令和生产边界，[事件流](/zh-CN/build/stream-events)解释游标语义。另行执行[真实 SDK 评估](/zh-CN/start/first-session)确认自己的云账户边界。
+
+## 仍由应用实现的部分
+
+HTTP 登录、生产任务存储、后台 worker、跨用户权限、鉴权下载端点和并发清理调度器不在示例中，面向用户前需联合验证。11 月 30 日云报告覆盖执行恢复，不覆盖业务登录。完整公开的“登录 → 任务 → 离开/返回 → 鉴权下载”应用仍是缺口，不能把组件检查称为完整多用户教程。
+
+## 提供有用的试用反馈
+
+通过 [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues)说明原 worker/Sandbox 方案、缺失行为、固定版本、实际接入工作量、结果与不足，删除密钥和私有项目数据。维护者报告及模拟演示不是独立用户案例。公开案例需要真实外部试用及参与者许可。
