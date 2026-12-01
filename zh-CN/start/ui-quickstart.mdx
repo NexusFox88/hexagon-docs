@@ -47,7 +47,7 @@ description: "通过 Hexagon Console 接入 E2B、模型和 Exa 搜索，运行�
 4. 通过 **Open provider credential settings** 获取 Exa Key，填入 **Access credentials**。
 5. 展开 **Allowed operations**，保留 **Search**；**Contents** 为可选只读操作。本篇不需要写入操作。
 6. 命名为 `Tutorial Search`，点击 **Verify and connect**。验证会执行一次搜索，可能消耗 Exa 额度。
-7. 确认连接为 **Ready**，且执行位置显示 Sandbox 直接执行。权限未全部验证的提示不代表每项操作都已经通过测试。
+7. 确认连接为 **Ready**，且执行位置显示 Sandbox 直接执行。如果出现权限提示，先确认 Search 操作已获授权，再继续。
 
 创建连接不会自动把 Tool 绑定到所有 Session，下一步必须明确勾选。不要将 API Key 放在任务提示词或环境变量中。
 
@@ -75,11 +75,11 @@ Use the provided search tool to find the official Model Context Protocol documen
 保留 Session URL/ID。观察 Queued、Provisioning、Running，直到出现终态；供应商资源创建和模型延迟会影响耗时。
 
 1. 确认 Run 为 **Completed**，不是仅看到一段回答。
-2. 展开执行详情，核对真实搜索 Tool 调用及返回结果。回答中声称“已搜索”不算调用证据。
+2. 展开执行详情，核对真实搜索 Tool 调用及返回结果。打开 Tool 返回结果，查看搜索得到的来源。
 3. 确认回答包含官方来源和 `mcp-summary.md` 文件名。
 4. 从会话中下载导出产物，打开后核对来源 URL 和三条实质性要点。模型措辞与搜索排名可以变化。
 
-失败时留在同一个 Session 查看错误和执行事件。通过 **Resource diagnostics** 区分云资源创建、Harness 初始化、模型调用与 Tool 失败。保留 ID，不通过反复新建 Session 掩盖未知结果。
+失败时留在同一个 Session 查看错误和执行事件。通过 **Resource diagnostics** 区分云资源创建、Harness 初始化、模型调用与 Tool 失败。保留 Session ID，以便查询和恢复原任务。
 
 ## 6. 在同一个 Session 继续
 

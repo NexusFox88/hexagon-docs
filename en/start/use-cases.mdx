@@ -9,8 +9,8 @@ description: "Hexagon supplies common Session, Run, and cloud-resource managemen
 | --- | --- | --- |
 | In-product project changes | Code and requirements become changed files, test results, and previews | File permissions, Tools, artifact limits, preview lifecycle |
 | Multi-turn automation | Continue refining results in the same workspace | One active Run, conversation continuity, provider-specific idle recovery |
-| External business systems | Read requirements and write a report after authorization/approval | Credential scope, zero preapproval writes, unknown-outcome reconciliation |
-| Multiple execution combinations | A shared SDK chooses cloud environments and Harnesses | Preflight, model protocol, exact-combination evidence |
+| External business systems | Read requirements and write a report after authorization/approval | Credential scope, approval before writes, recovery after a lost response |
+| Multiple execution combinations | A shared SDK chooses cloud environments and Harnesses | Preflight, model protocol, tested combinations |
 
 ## Decide whether to add a control plane
 
@@ -22,9 +22,9 @@ Hexagon fits when those lifecycle capabilities should be application infrastruct
 
 ### Add a feature inside your product
 
-A user uploads a small Web project and asks for a status filter. The inputs are project files, a precise change request and fixed acceptance tests. The useful output is changed source, observed test execution and an authorized preview, followed by downloadable artifacts. A statement from the model that the work is complete is not the acceptance criterion.
+A user uploads a small Web project and asks for a status filter. The inputs are project files, a precise change request and fixed acceptance tests. The useful output is changed source, observed test execution and an authorized preview, followed by downloadable artifacts. Open the changed files, inspect the test results and try the preview before offering the result to your user.
 
-The required capabilities are cloud file access and execution, a compatible Harness/model combination, durable observation, artifact export and private preview when your interface needs it. Your backend maps the user to the Session and retains Run IDs. Limits include one active Run per Session, bounded uploads/exports and a preview tied to a running service and authorization. To deploy the result publicly, send suitable artifacts to your own deployment system. Follow the [project tutorial](/en/start/project-task) and [private preview guide](/en/build/private-preview).
+The required capabilities are cloud file access and execution, a compatible Harness/model combination, durable observation, artifact export and private preview when your interface needs it. Your backend maps the user to the Session, checks business permissions and retains Run IDs. Limits include one active Run per Session, bounded uploads/exports and a preview tied to a running service and authorization. To deploy the result publicly, send suitable artifacts to your own deployment system. Follow the [project tutorial](/en/start/project-task) and [private preview guide](/en/build/private-preview).
 
 ### Continue a project after the user leaves
 
@@ -36,11 +36,11 @@ This journey needs persisted application IDs, event replay and a verified contin
 
 A task reads a requirement from an external service, changes project files and writes a report back. Inputs are the task, selected Tool bindings, authorized account access and operation policy. The output includes the project deliverables and a separately verifiable external report identifier or result.
 
-This requires the actual model-to-Tool execution chain, usable account authorization and approval when the policy requires it. The application presents the exact pending action and continues observing the same Run. If a report-write response is lost, the result can be unknown even when the report exists; reconcile the original call before deciding on another write. This is not a distributed transaction or a promise of globally exactly-once effects. Start with [Tools](/en/build/tools), [approval](/en/build/approvals) and [recovery](/en/build/recovery).
+This requires the actual model-to-Tool execution chain, usable account authorization and approval when the policy requires it. The application presents the exact pending action and continues observing the same Run. If a report-write response is lost, the result can be unknown even when the report exists; reconcile the original call before deciding on another write. Your application must handle partial completion across external services. Start with [Tools](/en/build/tools), [approval](/en/build/approvals) and [recovery](/en/build/recovery).
 
 ## Compare responsibilities before choosing
 
-This comparison describes where work must be owned, not a benchmark or a claim about every third-party product.
+Use this table to decide which responsibilities you want Hexagon to manage.
 
 | Decision | Direct Harness use | Direct Sandbox API use | Hexagon integration |
 | --- | --- | --- | --- |
@@ -50,19 +50,10 @@ This comparison describes where work must be owned, not a benchmark or a claim a
 | Credentials and Tool decisions | Configure the Harness/environment and enforce your desired boundaries | Build the credential and policy path required by your app | Select explicit model/Tool delivery and execution policies; retain business authorization in your backend |
 | Ongoing operation | Maintain the chosen execution setup | Maintain cloud orchestration and its failure handling | Operate the control plane/database, its key/backups and Provider/model accounts |
 
-A terminal-only workflow may not need the durable application boundary Hexagon adds. If your platform already owns equivalent task orchestration, evaluate the integration and migration effort explicitly. If you need a recurring schedule, queue across busy Sessions, public app hosting or a domain-memory layer, identify which surrounding component supplies it; do not infer those services from the existence of Sessions and Runs.
+A terminal-only workflow may not need the durable application boundary Hexagon adds. If your platform already owns equivalent task orchestration, evaluate the integration and migration effort explicitly.
 
-## Understand the boundaries
+## Choose your next step
 
-- **Model protocols:** Messages, Chat Completions, and Responses depend on Harness and endpoint support. Automatic protocol conversion/fallback is not promised.
-- **Preview:** authorized, expiring access to a Session's running Web service; not generic production deployment.
-- **State:** Run results, workspace files, Harness conversation, and process memory have different persistence boundaries.
-- **Recovery:** a disconnected client can observe the original task again; lost external-write responses require reconciliation, not unconditional retry.
-- **Identity:** your application still authorizes its business users against their tasks. Control-plane tenant checks do not replace business permissions.
-- **Compatibility:** a supported provider does not imply every OCI image, model protocol, or network policy works.
+If Hexagon fits your application, [choose a starting configuration](/en/start/setup), then [deploy the control plane](/en/start/install) and [run a task through Console](/en/start/ui-quickstart).
 
-Start with an evidenced combination meeting your requirements. Consult [model protocols](/en/integrations/model-protocols), [Sandbox capabilities](/en/integrations/sandboxes), and [verified combinations](/en/integrations/verified-combinations).
-
-Next: [install and start](/en/start/install).
-
-For the next decision, [run a first Session](/en/start/first-session), [choose a combination](/en/integrations/choose), or assess [self-hosting requirements](/en/operate/self-host). Product boundaries come from the [architecture](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/architecture.md) and [acceptance journey](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/acceptance.md).
+For requirements beyond the starter configuration, compare [model protocols](/en/integrations/model-protocols), [Sandbox capabilities](/en/integrations/sandboxes) and [tested combinations](/en/integrations/verified-combinations). Your application supplies recurring schedules, queues across busy Sessions, public deployment and domain knowledge storage when those are needed.

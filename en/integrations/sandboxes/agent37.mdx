@@ -7,11 +7,11 @@ It declares neither OCI nor network allowlists. Check [Sandbox capabilities](/en
 
 ## Configuration and resources
 
-Prepare an API key for the intended account. The only config field is region, accepting us / eu and defaulting to us. The connector fixes the template to agent37-base and sends `{cpu: 2, memory: 4, disk: 4}` to the provider. These fields cannot be overridden through config. Inspect actual allocated resources and quota rather than describing arbitrary machine sizes as selectable.
+Prepare an API key for the intended account. The only config field is region, accepting us / eu and defaulting to us. The connector fixes the template to agent37-base and sends `{cpu: 2, memory: 4, disk: 4}` to the provider. These fields cannot be overridden through config. Check that the account has quota for this fixed resource configuration.
 
-Creation disables provider auto_sleep and requests no public ports. Hexagon manages idle and expiry lifecycle. The submitted budget field is not a promise of free usage or a description of billing/account limits.
+Creation disables provider auto_sleep and requests no public ports. Hexagon manages idle and expiry lifecycle. Check usage and billing in your Agent37 account.
 
-These management examples use a local workspace; see [self-hosting](/en/operate/self-host) for hosted initialization. Read the key from private configuration, not Agent environment. Each execution creates a connection; save and reuse the ID.
+Set `AGENT37_API_KEY` in your local environment, then run either example against your running local control plane. For remote client setup, see [self-hosting](/en/operate/self-host). Each execution creates a connection; save its ID for Session binding.
 
 ```python
 import os
@@ -41,17 +41,25 @@ if (checked.status !== 'ready') throw new Error('Inspect Agent37 connection diag
 await client.updateConnection(connection.id, { enabled: true });
 ```
 
-Validation performs list_instances and does not establish every allocation, execution, or cleanup permission. Enable explicitly after ready validation. Revalidate/enable after region or credential changes; existing Sessions remain pinned.
+Validation checks account access by listing instances. The example enables the connection after validation returns `ready`. After changing the region or credential, validate and enable again, then create a new Session to use those settings.
+
+## Start your first Session
+
+For this provider, set the Session's model `credential_mode` to `sandbox` and explicitly allow delivery of the model key to the Sandbox. The connector does not support `provider_native`; selecting it returns `native_credential_isolation_unsupported`.
+
+The Sandbox account key remains in the control plane. Guest code can read the model key delivered in Sandbox mode. Configure Tool credentials separately: control-plane Tools keep their keys on the server, while Sandbox Tools require their own delivery setting. See [credential settings](/en/operate/credentials).
+
+After enabling the connection below, select it in API Playground and generate a [Python or TypeScript program](/en/start/first-session) with these settings. Use the SDK you need; you do not need to run both languages to get started.
 
 ## First task and files
 
-Use connection.id as sandbox_connection_id in the [first Session](/en/start/first-session), with a compatible Harness/model. Independently verify execution, artifacts, and close through Python and TypeScript.
+Use connection.id as sandbox_connection_id in the [first Session](/en/start/first-session), with a compatible Harness/model.
 
 The connector transfers files in chunks. Its current reader accepts at most 64 MiB per file and checks each chunk length. This is not a universal product upload/artifact limit; higher layers can impose smaller limits. Provider-truncated command output fails instead of becoming an apparently complete result. Write larger deliverables to artifact files and verify downloaded bytes within supported limits.
 
 ## Private preview and health
 
-Use [private preview](/en/build/private-preview) for application services. The control plane sends X-Agent37-Key to the provider edge, which strips the account header before forwarding to the guest. Browsers must not receive that key. Historical probes cover header removal; URL appearance alone does not prove it.
+Use [private preview](/en/build/private-preview) for application services. The control plane sends X-Agent37-Key to the provider edge, which strips the account header before forwarding to the guest. Browsers must not receive that key.
 
 The provider can reserve `/health`; it is not a substitute for Hexagon Runtime health. Distinguish reachable provider edge, initialized Runtime, listening application port, and authorized user preview. Execution and preview require a running instance.
 
@@ -61,13 +69,7 @@ The managed root is `/home/node/.hexagon`. Workspace, Harness cache, and convers
 
 After idle stop, submit to the original Session to trigger start and Runtime recovery. Retained files do not imply process, memory, or connection continuity; development servers may need restarting. Provider stopped maps to paused, not deleted. Authorization/approval waits are active Runs, not idle workspaces.
 
-In recovery checks, write a known workspace file and conversation value in the first turn. Verify file contents, actual Tool output, and remembered conversation in the second; recheck preview services as needed. A temporary-path test can demonstrate the boundary, but do not depend on it surviving. Verify both SDKs independently following [idle and wake](/en/build/idle-and-wake).
-
-## A concrete persistence check
-
-In a disposable Session, ask the first Run to write `retention-check.txt` containing `agent37-retained-1` in its task workspace and a second marker at `/tmp/hexagon-retention-check.txt`. Record the workspace path and file hash from actual command output. After confirmed idle pause, submit a new turn to the same Session: read both paths without recreating either file, report missing paths, and compare the workspace bytes/hash. This is a proposed verification exercise, not a new execution record. Only the managed workspace marker is a required retained result; `/tmp` is a counterexample to using arbitrary paths for persistence. Close and confirm deletion afterward.
-
-For health diagnostics, Hexagon uses `/_hexagon/health` and validates Runtime readiness/protocol. The historical November 15 probe found that provider `/health` returned its own unauthenticated `{ok:true}`. A successful response from that route therefore cannot establish Runtime authentication or readiness. Do not change the Runtime check to the shorter route to make a failing probe pass.
+To check continuation, create a file in the task workspace, let the Session become idle, then ask the Agent to read that file in the next turn. Follow [idle and wake](/en/build/idle-and-wake) for the full workflow.
 
 ## Close and diagnose
 

@@ -7,75 +7,75 @@ JS code units 指 JavaScript 字符串长度，不能等同 UTF-8 字节；中�
 
 ## 请求与执行
 
-| 项目 | 上限或范围 | 作用与注意事项 | 来源／符号 | 可配置性／拒绝方式 |
-| --- | --- | --- | --- | --- |
-| HTTP 请求体 | 12 MiB | Fastify 请求体限制，计入 JSON 与 Base64 开销。 | [createServer / bodyLimit](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts) | 固定；HTTP 413 invalid_http_request |
-| Run input | 1–100000 JS code units | 还须非空白；input 加编译后的背景 context 总计不超过 120000 UTF-8 字节。 | [POST sessions/:id/runs](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts) | 固定；invalid_request / input_too_large |
-| Idempotency-Key | 1–256 JS code units | 提交响应丢失后复用相同内容和 key。 | [Idempotency-Key schema](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts) | 固定；invalid_request |
-| origin 标识 | message_id/request_id ≤256; channel ≤100 | 提供时非空，属于提交身份的一部分。 | [runOriginInput](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts) | 固定；invalid_request |
-| 每个 Session 活动 Run | 1 | 另一个活动 Run 导致 session_busy（409），由应用排队。 | [Runs.submit active query](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts) | 固定；session_busy |
-| 事件查询每页 | 500 events | 按最后 ID 继续查询，空页不证明任务终止。 | [Runs.events LIMIT 500](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts) | 固定每页上限；用 after 继续 |
-| 资源操作分页 | limit 1–100; default 50; offset ≥0 | 按返回分页继续，不是账户资源配额。 | [GET resource-operations query](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts) | 调用方在范围内选页数；invalid_request |
+| 项目 | 上限或范围 | 行为与错误 |
+| --- | --- | --- |
+| HTTP 请求体 | 12 MiB | Fastify 请求体限制，计入 JSON 与 Base64 开销。 固定；HTTP 413 invalid_http_request |
+| Run input | 1–100000 JS code units | 还须非空白；input 加编译后的背景 context 总计不超过 120000 UTF-8 字节。 固定；invalid_request / input_too_large |
+| Idempotency-Key | 1–256 JS code units | 提交响应丢失后复用相同内容和 key。 固定；invalid_request |
+| origin 标识 | message_id/request_id ≤256; channel ≤100 | 提供时非空，属于提交身份的一部分。 固定；invalid_request |
+| 每个 Session 活动 Run | 1 | 另一个活动 Run 导致 session_busy（409），由应用排队。 固定；session_busy |
+| 事件查询每页 | 500 events | 按最后 ID 继续查询，空页不证明任务终止。 固定每页上限；用 after 继续 |
+| 资源操作分页 | limit 1–100; default 50; offset ≥0 | 按返回分页继续，不是账户资源配额。 调用方在范围内选页数；invalid_request |
 
-主要来源：[apps/control-plane/server.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts).
+主要来源：[apps/control-plane/server.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/server.ts).
 
 ## Session 策略与初始化
 
-| 项目 | 上限或范围 | 作用与注意事项 | 来源／符号 | 可配置性／拒绝方式 |
-| --- | --- | --- | --- | --- |
-| Session／Agent 名称 | 1–200 JS code units | Session 名称可选，Agent 名称必填。 | [agentInput / sessionInput](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts) | 固定字段上限；invalid_request |
-| 空闲阈值 | 15–3600 seconds; default 60 | 创建定义时可配置；实际阈值为 min(idle_timeout_seconds, timeout_seconds − 10)。生命周期能力因 Provider 而异。 | [agentInput.resources / lifecycle](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts) | 定义值可配置；超范围 invalid_request |
-| 资源 timeout | 60–3600 seconds; default 600 | 不是统一模型回复期限，也不保证按墙上时钟准时删除。 | [agentInput.resources](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts) | 定义值可配置；超范围 invalid_request |
-| identity 字段 | name ≤200; description ≤4000; role ≤2000 | name 非空；行为描述不等于授权。 | [behaviorFields.identity](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts) | 固定；invalid_request |
-| instructions／context.text | each ≤32768 JS code units | 拒绝 NUL。 | [behaviorFields / text](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts) | 固定；invalid_request |
-| 内联 context documents | ≤8; name 1–200; text ≤16384 | 同时受初始化总字节上限约束。 | [behaviorFields.context.documents](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts) | 固定；invalid_request／总量检查 |
-| 引用 context files | ≤8; path ≤500; each file ≤32768 bytes | 需匹配上传 SHA-256，内容为不含 NUL 的有效 UTF-8。 | [Runs.submit context files](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts) | 固定字节上限；context_file_too_large；字段 schema 见 behaviorFields |
-| 编译后的初始化 | ≤65536 bytes | 分别检查序列化 behavior，以及编译后的 system 加 context。 | [compileInitialization](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts) | 固定；initialization_too_large |
-| 环境变量 | ≤64; JSON ≤65536 bytes | 名称最多 128、值最多 16384 JS code units；拒绝保留名称和 NUL。 | [environmentInput](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/environment.ts) | 固定；schema 拒绝 |
+| 项目 | 上限或范围 | 行为与错误 |
+| --- | --- | --- |
+| Session／Agent 名称 | 1–200 JS code units | Session 名称可选，Agent 名称必填。 固定字段上限；invalid_request |
+| 空闲阈值 | 15–3600 seconds; default 60 | 创建定义时可配置；实际阈值为 min(idle_timeout_seconds, timeout_seconds − 10)。生命周期能力因 Provider 而异。 定义值可配置；超范围 invalid_request |
+| 资源 timeout | 60–3600 seconds; default 600 | 不是统一模型回复期限，也不保证按墙上时钟准时删除。 定义值可配置；超范围 invalid_request |
+| identity 字段 | name ≤200; description ≤4000; role ≤2000 | name 非空；行为描述不等于授权。 固定；invalid_request |
+| instructions／context.text | each ≤32768 JS code units | 拒绝 NUL。 固定；invalid_request |
+| 内联 context documents | ≤8; name 1–200; text ≤16384 | 同时受初始化总字节上限约束。 固定；invalid_request／总量检查 |
+| 引用 context files | ≤8; path ≤500; each file ≤32768 bytes | 需匹配上传 SHA-256，内容为不含 NUL 的有效 UTF-8。 固定字节上限；context_file_too_large；字段 schema 见 behaviorFields |
+| 编译后的初始化 | ≤65536 bytes | 分别检查序列化 behavior，以及编译后的 system 加 context。 固定；initialization_too_large |
+| 环境变量 | ≤64; JSON ≤65536 bytes | 名称最多 128、值最多 16384 JS code units；拒绝保留名称和 NUL。 固定；schema 拒绝 |
 
-主要来源：[modules/execution/sessions.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts).
+主要来源：[modules/execution/sessions.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/sessions.ts).
 
 ## 输入与导出文件
 
-| 项目 | 上限或范围 | 作用与注意事项 | 来源／符号 | 可配置性／拒绝方式 |
-| --- | --- | --- | --- | --- |
-| 每次上传文件数 | 1–100 | 不是 workspace 生命周期文件总数配额。 | [uploadInput.files](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts) | 固定；invalid_request |
-| 上传路径 | 1–500 JS code units | 相对路径；拒绝目录穿越、空段、反斜杠和 NUL。 | [uploadInput.files.path](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts) | 固定；invalid_request |
-| 上传 content_base64 | ≤2097152 characters per file | 检查 Base64 格式和长度；该编码长度最多对应 1572864 解码字节，即 1.5 MiB。客户端应生成规范编码；上传不会重新编码比对填充位。 | [uploadInput.files.content_base64](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts) | 固定；invalid_request |
-| 上传解码总量 | ≤8 MiB per request | 仍受 HTTP 请求体限制；超限为 upload_too_large（413）。 | [SessionInputs.upload](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts) | 固定；upload_too_large |
-| 产物 manifest | ≤64 files; ≤8 MiB decoded total | 每个捕获 manifest，拒绝重复名称。 | [manifest / Artifacts.capture](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts) | 固定；schema 拒绝／invalid_artifact_manifest |
-| 单个导出产物 | ≤4 MiB decoded bytes | Base64 字段最多 5592408 字符；核对规范编码与 SHA-256。 | [file / Artifacts.capture](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts) | 固定；schema 拒绝／artifact_integrity_failed |
-| 产物名称 | 1–512 JS code units | 相对路径，拒绝目录穿越、反斜杠和控制字符。 | [file.name](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts) | 固定；捕获 schema 拒绝 |
+| 项目 | 上限或范围 | 行为与错误 |
+| --- | --- | --- |
+| 每次上传文件数 | 1–100 | 不是 workspace 生命周期文件总数配额。 固定；invalid_request |
+| 上传路径 | 1–500 JS code units | 相对路径；拒绝目录穿越、空段、反斜杠和 NUL。 固定；invalid_request |
+| 上传 content_base64 | ≤2097152 characters per file | 检查 Base64 格式和长度；该编码长度最多对应 1572864 解码字节，即 1.5 MiB。客户端应生成规范编码；上传不会重新编码比对填充位。 固定；invalid_request |
+| 上传解码总量 | ≤8 MiB per request | 仍受 HTTP 请求体限制；超限为 upload_too_large（413）。 固定；upload_too_large |
+| 产物 manifest | ≤64 files; ≤8 MiB decoded total | 每个捕获 manifest，拒绝重复名称。 固定；schema 拒绝／invalid_artifact_manifest |
+| 单个导出产物 | ≤4 MiB decoded bytes | Base64 字段最多 5592408 字符；核对规范编码与 SHA-256。 固定；schema 拒绝／artifact_integrity_failed |
+| 产物名称 | 1–512 JS code units | 相对路径，拒绝目录穿越、反斜杠和控制字符。 固定；捕获 schema 拒绝 |
 
-主要来源：[modules/execution/inputs.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts).
+主要来源：[modules/execution/inputs.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/inputs.ts).
 
 ## 预览与 Harness 分发
 
-| 项目 | 上限或范围 | 作用与注意事项 | 来源／符号 | 可配置性／拒绝方式 |
-| --- | --- | --- | --- | --- |
-| 预览端口 | 3000–8999, excluding 8765 | 整数；Runtime 端口保留。 | [previewInput.port](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts) | 调用方选择允许端口；invalid_request |
-| 预览授权 TTL | 30–3600 seconds; default 600 | 每次请求可配置，不延长 Sandbox 生命周期。 | [previewInput.ttl_seconds](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts) | 调用方在范围内选择 TTL；invalid_request |
-| OCI 架构 | linux/amd64 | 多架构标签不代表支持其他架构。 | [resolveImage platform checks](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/registry.ts) | 固定；image_platform_unsupported |
-| OCI 镜像引用 | 1–512 JS code units | 解析为固定 digest，仍受仓库及 Provider 限制。 | [imageRegistration.image](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/images.ts) | 固定字段上限；invalid_request |
-| OCI 命令 argv | 1–32 items; each 1–65536 JS code units | 拒绝 NUL；OS 或 Runtime 的限制可能更紧。 | [imageRegistration.command](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/images.ts) | 命令可配置，边界固定；invalid_request |
-| 源码包 | 1–32 files; total ≤512 KiB UTF-8 | 每个 content 最多 262144 JS code units；相对路径最多 240。 | [harnessPackageInput](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts) | 固定；invalid_request |
-| 原生继续标识 | ≤512 characters in hexagon-json-v1 parsing | 源码包提供该值时必须非空；特定协议适配器有各自检查。 | [ociAdapter result parser](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/runtime-adapter.ts) | 固定协议检查；先标记解析结果 failed，再由 worker 确定结果 |
+| 项目 | 上限或范围 | 行为与错误 |
+| --- | --- | --- |
+| 预览端口 | 3000–8999, excluding 8765 | 整数；Runtime 端口保留。 调用方选择允许端口；invalid_request |
+| 预览授权 TTL | 30–3600 seconds; default 600 | 每次请求可配置，不延长 Sandbox 生命周期。 调用方在范围内选择 TTL；invalid_request |
+| OCI 架构 | linux/amd64 | 多架构标签不代表支持其他架构。 固定；image_platform_unsupported |
+| OCI 镜像引用 | 1–512 JS code units | 解析为固定 digest，仍受仓库及 Provider 限制。 固定字段上限；invalid_request |
+| OCI 命令 argv | 1–32 items; each 1–65536 JS code units | 拒绝 NUL；OS 或 Runtime 的限制可能更紧。 命令可配置，边界固定；invalid_request |
+| 源码包 | 1–32 files; total ≤512 KiB UTF-8 | 每个 content 最多 262144 JS code units；相对路径最多 240。 固定；invalid_request |
+| 原生继续标识 | ≤512 characters in hexagon-json-v1 parsing | 源码包提供该值时必须非空；特定协议适配器有各自检查。 固定协议检查；先标记解析结果 failed，再由 worker 确定结果 |
 
-主要来源：[modules/sandboxes/previews.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts).
+主要来源：[modules/sandboxes/previews.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/previews.ts).
 
 ## 交叉检查来源
 
-上表还依据 [Run 输入与事件](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)、[初始化](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts)、[环境变量](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/environment.ts)、[产物](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts)、[OCI 注册](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/images.ts)、[镜像解析](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/registry.ts)和[源码包](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts)。多数 schema 数值没有独立管理配置可调整；不要把 Session 可配置期限与部署层可随意扩容的上限混淆。
+上表还依据 [Run 输入与事件](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/runs.ts)、[初始化](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/initialization.ts)、[环境变量](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/environment.ts)、[产物](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/artifacts/artifacts.ts)、[OCI 注册](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/harnesses/images.ts)、[镜像解析](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/harnesses/registry.ts)和[源码包](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/harness-packages.ts)。多数 schema 数值没有独立管理配置可调整；不要把 Session 可配置期限与部署层可随意扩容的上限混淆。
 
 ## Registry 与网络限制
 
-[镜像引用解析](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/registry.ts)接受 Docker Hub（`docker.io`，省略时默认）和 GHCR（`ghcr.io`），不接受任意 registry URL。固定解析器对其他来源或不合法引用返回 `invalid_image_reference`（400）。认证 token 响应限制为 65536 字节，所读取的 manifest／配置响应限制为 4 MiB；超限产生 `image_manifest_too_large`（400）。这些是元数据读取边界，不是全部镜像层或安装后文件系统的 4 MiB 上限。blob 重定向也有明确目标策略，添加凭据不会绕过检查。Provider 是否支持私有镜像仍需单独判断。
+[镜像引用解析](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/harnesses/registry.ts)接受 Docker Hub（`docker.io`，省略时默认）和 GHCR（`ghcr.io`），不接受任意 registry URL。固定解析器对其他来源或不合法引用返回 `invalid_image_reference`（400）。认证 token 响应限制为 65536 字节，所读取的 manifest／配置响应限制为 4 MiB；超限产生 `image_manifest_too_large`（400）。这些是元数据读取边界，不是全部镜像层或安装后文件系统的 4 MiB 上限。blob 重定向也有明确目标策略，添加凭据不会绕过检查。Provider 是否支持私有镜像仍需单独判断。
 
-[Session 网络 schema](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts)允许 `unrestricted` 或 `allowlist`，默认 unrestricted、空主机列表。主机条目为非空字符串；这个 schema 没有定义统一的条目数量或单主机长度最大值，不能由此推断 Provider 支持无限配置。[组合解析器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/compatibility.ts)用 `network_policy_unsupported` 或 `credential_proxy_not_allowed_by_network_policy` 拒绝不支持的 allowlist 或缺少凭据入口访问权限；创建时将兼容性原因作为 400 返回。应保留所需策略并选择支持的 Provider。这些检查不证明实云防火墙执行效果。
+[Session 网络 schema](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/sessions.ts)允许 `unrestricted` 或 `allowlist`，默认 unrestricted、空主机列表。主机条目为非空字符串；这个 schema 没有定义统一的条目数量或单主机长度最大值，不能由此推断 Provider 支持无限配置。[组合解析器](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/compatibility.ts)用 `network_policy_unsupported` 或 `model_host_not_allowed_by_network_policy` 拒绝不支持的 allowlist 或缺少模型端点主机名；创建时将兼容性原因作为 400 返回。应保留所需策略并选择支持的 Provider。这些检查不证明实云防火墙执行效果。
 
 ## Tool、Provider 与账户限制
 
-[Remote MCP](/zh-CN/integrations/mcp)当前限制发现最多 100 个工具、最多 20 页和单个响应 2 MiB，具体检查见 [remote.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/mcp/remote.ts)。具名应用响应体限制为 1 MiB，见[应用请求实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/apps/registry.ts)。这些是协议传输限制，不是 workspace 文件大小。
+[Remote MCP](/zh-CN/integrations/mcp)当前限制发现最多 100 个工具、最多 20 页和单个响应 2 MiB，具体检查见 [remote.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/integrations/mcp/remote.ts)。具名应用响应体限制为 1 MiB，见[应用请求实现](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/integrations/apps/registry.ts)。这些是协议传输限制，不是 workspace 文件大小。
 
 Provider 的内存、CPU、创建并发、存储、镜像权限及 API 配额取决于连接配置和实际账户。按 [Sandbox 集成](/zh-CN/integrations/sandboxes)查对应 Provider；不能把试用账户的并发限制写成 Hexagon 全局配额。私有 OCI、网络 allowlist、暂停恢复必须由当前连接器声明支持，不支持的策略不能静默降级。
 

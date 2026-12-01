@@ -12,24 +12,20 @@ You need an open Session with allocated cloud resources, a Provider supporting p
 
 Ask the Agent to create a simple HTML page and start an HTTP server on a specific port, such as 3000. Have it verify the response locally before requesting a preview.
 
-Use a background-process mechanism supported by the Runtime and Provider when the service must survive Harness exit. A “started” message alone does not establish continued liveness. Begin with a static page that needs no WebSocket, external resources, or login cookie to isolate transport problems.
+Use a background-process mechanism supported by the Runtime and Provider when the service must survive Harness exit. Check that the service still responds after the task finishes. Begin with a static page that needs no WebSocket, external resources, or login cookie to isolate transport problems.
 
-## Create and revoke access
+## Create preview access
 
 Continue with an initialized client and an authorized Session ID. Open the URL and complete inspection before revoking it.
 
 ```python
 preview = client.create_preview(session_id, port=3000, ttl_seconds=600)
 # Open preview['url'] in an authorized browser; do not write it to public logs.
-# After completing the inspection:
-client.revoke_preview(preview['id'])
 ```
 
 ```typescript
 const preview = await client.createPreview(sessionId, 3000, 600);
 // Open preview.url in an authorized browser; do not write it to public logs.
-// After completing the inspection:
-await client.revokePreview(preview.id);
 ```
 
 Allowed ports are 3000–8999 except Runtime management port 8765. Lifetime is 30–3600 seconds, defaulting to 600. The response includes a grant ID, expiry, and access URL.
@@ -62,18 +58,31 @@ A grant's lifetime is separate from the HTTP process, Run and Session lifetimes.
 
 Persist the returned grant ID and expiry privately so access can be revoked later. A new grant has a different origin; it is not a stable URL alias and does not preserve the previous origin's browser storage. Keep production application data and credentials out of the generated preview.
 
-## Diagnose and verify
+## Revoke access when finished
 
-For `preview_session_unavailable`, inspect Session state, allocated resources, and expiry. If a grant exists but loading fails, inspect the process and port, Provider private transport, control-plane proxy, then browser origin and TLS. Do not create duplicate Runs or expose Provider ports to work around the issue.
+Run this separately after inspecting the page. Revoking preview access leaves the Session and application process running:
 
-Test real browser interaction, anonymous rejection, natural expiry, explicit revocation, and denial after Session closure. Cookies from different grants must not be interchangeable.
+```python
+client.revoke_preview(preview['id'])
+```
 
-Sources: [grant lifecycle](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts), [SDK support boundaries](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md#web-previews). Next: [Artifacts](/en/build/artifacts) for deliverables that must outlive the preview.
+```typescript
+await client.revokePreview(preview.id);
+```
 
-## Reproduce browser checks without confusing access and liveness
+Close the Session when you no longer need the workspace. Export any files you want to keep first.
 
-Use the [project tutorial](/en/start/project-task) for a concrete interactive page. While its first Run is completed and Session remains open, inspect filtering and empty results. After the follow-up, inspect Reset. Record the grant ID/expiry privately and keep any ticket-bearing URL out of shared screenshots or logs.
+## Troubleshoot a preview
 
-Test anonymous access in a separate browser context without the ticket or existing preview cookie. For natural expiry, use a short-lived grant and compare the wall clock with its declared expiry; keep the Session and HTTP process alive so a dead server does not masquerade as expiry enforcement. For explicit revocation, revoke only the saved test grant, then retry its old cookie and ticket. Finally close the Session, confirm cleanup, and check that an otherwise valid old preview no longer serves the page. None of these access checks replaces checking the page's behavior.
+| Symptom | Check |
+| --- | --- |
+| `preview_session_unavailable` | Session is open, has cloud resources and has not expired |
+| Link opens but the application does not load | The server process and requested port respond inside the Sandbox |
+| Page loads but live reload fails | Use a production/static build; WebSocket upgrades are unsupported |
+| Styles or scripts are missing | Serve assets from the preview origin instead of external CDNs |
+| Access fails after idle | Check Session state, wake it through the supported lifecycle and restart the service if needed |
+| Hosted preview cannot connect | Check the dedicated preview domain, wildcard routing, TLS and control-plane private transport |
 
-Next: [preview networking](/en/operate/networking), [Sandbox capabilities](/en/integrations/sandboxes).
+For an interactive example, use the [project tutorial](/en/start/project-task). Check filtering, empty results and Reset in the browser. Keep ticket-bearing URLs out of shared screenshots. If you are integrating preview access into a product, also check that expired or revoked links are rejected and that closing the Session ends access.
+
+Next: [preview networking](/en/operate/networking), [download artifacts](/en/build/artifacts).

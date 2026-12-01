@@ -5,11 +5,11 @@ description: "Boat 提供文件、命令、私有预览和快照支持的 stop/r
 
 执行仍由 Hexagon Runtime 与 Harness 管理，Provider 配额、期限和清理状态单独检查。
 
-## 配置与首次任务
+## 配置连接
 
-准备目标账户的 API key。config 只有 size，接受 small、default、large，默认 small；不要把其他 Provider 的 medium 值、镜像或 CPU 字段套用进来。实际资源规格和可用额度由账户决定。
+准备目标账户的 API key。config 只有 size，接受 small、default、large，默认 small。实际资源规格和可用额度由账户决定。
 
-以下本地管理客户端示例从私有环境读取 key。hosted 初始化见[自托管](/zh-CN/operate/self-host)。保存创建后的连接 ID，避免重复运行产生额外连接。
+设置本地环境变量 `BOAT_API_KEY`，再选择任一示例连接已运行的本地控制平面。远程客户端配置见[自托管](/zh-CN/operate/self-host)。保存返回的连接 ID，用于绑定 Session。
 
 ```python
 import os
@@ -39,9 +39,17 @@ if (checked.status !== 'ready') throw new Error('Inspect Boat connection diagnos
 await client.updateConnection(connection.id, { enabled: true });
 ```
 
-验证只列举 Sandbox；ready 不证明能够分配、运行或彻底清理。明确启用后，用 connection.id 作为[首个 Session](/zh-CN/start/first-session)的 sandbox_connection_id，配合兼容模型与 Harness。分别执行双 SDK 的实际任务、产物和关闭流程。修改凭据或 size 后重新验证与启用，已有 Session 保留固定配置。
+验证通过列出 Sandbox 检查访问权限。示例在验证返回 `ready` 后启用连接。创建首个 Session 时，将连接 ID 填入 `sandbox_connection_id`。修改凭据或 size 后，重新验证并启用，再创建新的 Session 使用更新后的设置。
 
 创建启用 snapshots，并设置 noEnv=true，避免继承 Provider 账户环境；恢复同样设置 noEnv。Provider API key 留在控制平面。用户主动配置的 Agent 环境仍可被任务代码读取，不能把 noEnv 理解成所有变量都不可见。
+
+## 启动首个 Session
+
+使用此服务商时，将 Session 的模型 `credential_mode` 设为 `sandbox`，并明确允许把模型密钥交付到 Sandbox。连接器不支持 `provider_native`；选择该模式会返回 `native_credential_isolation_unsupported`。
+
+Sandbox 账户密钥仍保留在控制平面。guest 代码可以读取以 Sandbox 模式交付的模型密钥。Tool 凭据需单独配置：控制平面 Tool 的密钥保留在服务端，Sandbox Tool 则需要自己的交付设置。详见[凭据设置](/zh-CN/operate/credentials)。
+
+完成下方连接配置并启用后，在 API Playground 选择此连接，生成包含上述设置的 [Python 或 TypeScript 程序](/zh-CN/start/first-session)。选择你需要的 SDK 即可，不必运行两种语言才能完成入门。
 
 ## 执行与文件限制
 
@@ -59,21 +67,22 @@ await client.updateConnection(connection.id, { enabled: true });
 
 stop 保留用于恢复的快照，下一轮向同一 Session submit 自动 resume，刷新运行 TTL。受管理文件与对话可延续，进程内存、打开的连接和服务存活不保证。Provider archived 映射为 paused，ready/idle/running 规范化为 running，不能由这些映射推断精确计费状态。
 
-运行 TTL 与最终删除不同：到期停止计算可能仍保留快照。控制平面承担持久期限和清理，停止本地服务不能证明远程已释放。历史试用账户曾受并发和 TTL 限制；当前账户额度需实际核对，不能把历史数量作为普遍承诺。
+运行 TTL 与最终删除不同：到期停止计算可能仍保留快照。控制平面承担持久期限和清理，停止本地服务不能证明远程已释放。选择任务时长和并发数前，请在 Boat 账户中检查并发及 TTL 限制。
 
-按[空闲与唤醒](/zh-CN/build/idle-and-wake)验证第一轮写文件、第二轮读取与对话继续，并单独检查预览服务。不要由单轮成功推断完整恢复。
-
-## 验证账户环境隔离
-
-在专用测试账户中配置一个无敏感内容的账户级标记 `HEXAGON_BOAT_ACCOUNT_PROBE`，不要使用真实 secret，也不要把该标记配置到 Agent 环境。第一轮要求 Harness 执行存在性检查，只输出 `present` 或 `absent`，不得打印环境变量值。预期结果为 `absent`。同一 Session 确认 stop/resume 后再检查一次。如果出现 `present`，停止练习，检查账户设置与 create/resume 请求中的 `noEnv`，再考虑运行敏感任务。这只核对一个指定标记，不代表审计了所有 guest 凭据。连接器在两个请求中均设置 `noEnv: true`，但源码核对本身不能证明 Provider 实际执行了隔离。本页未新增执行这项练习。
+按[空闲与唤醒](/zh-CN/build/idle-and-wake)验证第一轮写文件、第二轮读取与对话继续，并单独检查预览服务。
 
 ## 异步删除必须等到确认
 
 Boat 的最终删除有独立 operation 回执。平台保存 deletion operation ID，轮询该操作，确认 targetId 匹配原 Sandbox，status=completed 后再确认资源不存在；blocked 和超时都不能标记清理成功。
 
-**如果删除回执丢失，仅查不到 Sandbox 也不足以证明 purge 完成。** 保留 unknown 和原资源标识，按[清理对账](/zh-CN/operate/reconciliation)继续调查，不能用再次创建或删除其他对象消除不确定性。平台不把 stop、快照或删除请求已受理当作 Session 清理完成。
+清理持续等待时，保留 Session ID、Sandbox ID 和删除 operation ID，通过[清理对账](/zh-CN/operate/reconciliation)检查原操作：
 
-例如，已保存的删除 operation 仍 pending，但 Sandbox 查询返回 404，应保留清理未决状态并继续观察该 operation。如果它报告 completed，但 target 是另一个资源，应按目标不匹配处理。只有原目标的 operation completed，加上确认资源不存在，才能判定完成。私有恢复记录分别保留 Session ID、Sandbox ID、平台 operation ID 和 Provider 删除回执；它们标识的是不同对象。
+| 删除状态 | 处理方式 |
+| --- | --- |
+| operation 仍 pending，Sandbox 查询返回 404 | 继续观察已保存的操作，purge 尚未确认。 |
+| 回执丢失 | 保留未知结果，调查原删除操作。 |
+| completed 对应其他目标 | 检查目标不匹配问题。 |
+| 原目标的 operation completed，Sandbox 不存在 | 清理完成。 |
 
 创建使用原 operation ID 作为 Idempotency-Key，精确名称和 label 用于分页对账。相似名称或不完整列表不能作为资源归属依据。
 

@@ -1,7 +1,9 @@
 ---
 title: "Back up and restore the control plane"
-description: "This page covers existing local offline commands. A bundle contains one database schema and matching private identity/key material, not a complete live Sandbox snapshot or hosted infrastructure backup."
+description: "Back up a stopped local control plane and restore its history, artifacts and credentials into a fresh database."
 ---
+
+Use these commands for a local workspace installed from the [self-hosting guide](/en/start/install). Run them from the Hexagon product repository. Schedule downtime: all Sessions must be closed and the service stopped before backup. For hosted deployments, also back up the external identity, key storage, TLS and deployment configuration.
 
 ## Know what the bundle can recover
 
@@ -14,7 +16,7 @@ description: "This page covers existing local offline commands. A bundle contain
 | Discovery/PID files | Regenerated at startup | Old process identity must not be reused |
 | Cloud compute, snapshots, templates and external Tool records | Not copied into the bundle | Keep provider identifiers and reconcile independently |
 
-A closed-Session guard is not a provider-wide orphan audit. Confirm the resources associated with the backed-up workload and retain unresolved records separately. Offline consistency also requires that no other process writes the selected database/settings while the backup is taken; stopping one launcher is not proof that every external writer is stopped.
+Before stopping the service, confirm that its cloud resources were cleaned up and save unresolved resource IDs privately. Stop any other process that writes to the same database or settings during backup.
 
 ## Prepare an offline backup
 
@@ -37,7 +39,7 @@ HEXAGON_DATA_DIR='/absolute/private/restored' \
 npm run local -- restore /absolute/private/new-backup-directory
 ```
 
-Restore validates the manifest, file types, and hashes, rejects a nonempty database, restores transactionally, then verifies owner identity and decryption of encrypted records. For a non-public returned schema, configure the subsequent connection search_path. Start with the target database/data directory rather than accidentally starting the old workspace.
+Restore validates the manifest, file types, and hashes, rejects a nonempty database, restores transactionally, then verifies owner identity and decryption of encrypted records. If the returned schema is not `public`, include `options=-c%20search_path%3DYOUR_SCHEMA` in the target database URL query, replacing `YOUR_SCHEMA` with the returned name. Use `&` if the URL already has query parameters. Start with the target database/data directory rather than accidentally starting the old workspace.
 
 Discovery and PID files are regenerated. If failure occurs after database restoration, the target may no longer be empty. Preserve diagnostics and inspect staging/database state instead of blindly repeating or removing data.
 
@@ -55,7 +57,7 @@ The entire command is not one atomic transaction across PostgreSQL and the files
 
 ## Trust and consistency
 
-Restore only trusted bundles. Hashes establish integrity against a manifest, not author trust. The database and key must match.
+Restore a bundle from your own protected backup storage. Keep its database dump, manifest and key files together; a key from another workspace cannot decrypt its credentials.
 
 The local command requires closed Sessions to avoid resurrecting live operations. Independently restoring older or online database copies requires additional reconciliation of later cloud resources and external writes; do not assume safe replay.
 
@@ -65,4 +67,4 @@ Hosted external key storage, identity, TLS, and deployment configuration need th
 
 In an isolated target, read history, initialization, events, and artifacts; verify decryption; run a fresh task and confirm cleanup; ensure old state did not unexpectedly recreate resources. Record commands, schema, scope, and failures without publishing backup files or secrets.
 
-Implementation: [offline backup/restore](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/backup.ts). Next: [reconciliation](/en/operate/reconciliation), [upgrades](/en/operate/upgrades), [persistence](/en/concepts/persistence).
+Implementation: [offline backup/restore](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/deployment/backup.ts). Next: [reconciliation](/en/operate/reconciliation), [upgrades](/en/operate/upgrades), [persistence](/en/concepts/persistence).

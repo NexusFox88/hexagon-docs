@@ -1,8 +1,16 @@
 ---
-title: "Catalog 与 Harness 注册 HTTP 契约"
-description: "Owner 和应用 Token 均可发现目录，两种注册接口要求 owner。 注册按租户隔离，不等于启动 Sandbox、测试模型或证明声明能力。"
+title: "目录与 Harness 注册 API 参考"
+description: "查询可用集成，将自定义 Harness 注册为 OCI 镜像或源码包。"
 sidebarTitle: "目录与 Harness 注册"
 ---
+
+通过目录选择已有 Harness。需要运行自己的实现时，可将其注册为容器镜像，或小型 Python / Node 源码包。
+
+## 开始前
+
+将 `HEXAGON_API_URL` 设置为不含 `/v1` 的控制平面地址，将 `HEXAGON_API_TOKEN` 设置为后端 Token。Owner 和应用 Token 均可读取目录；注册要求 owner Token，定义归属于当前租户。
+
+完整注册示例见 [OCI 镜像指南](/zh-CN/integrations/harnesses/oci)或[源码包指南](/zh-CN/integrations/harnesses/source-package)。注册会保存定义；使用返回的 Harness ID 和版本创建 Session 后，才能运行它。
 
 ## 发现目录
 
@@ -13,7 +21,7 @@ curl --fail-with-body --silent --show-error \
   -H "Authorization: Bearer $HEXAGON_API_TOKEN" "$HEXAGON_API_URL/v1/catalog"
 ```
 
-Harness 项在源定义之外包含 protocol、model_providers、continuation、distribution、verification。当前 projection 从 image、recipe、source 元数据推导 distribution，不能仅凭该标签证明安装完成。Verification 精确匹配镜像引用、协议和命令，并注明 Sandbox/模型/客户端/场景范围。空数组说明该投影没有匹配证据，不一定表示不能执行。应选择兼容连接并预检实际 Session。
+每个 Harness 包含 `protocol`、`model_providers`、`continuation`、`distribution` 和 `verification`。前四项分别用于选择协议、模型提供商、连续对话能力和安装形式。`verification` 列出与镜像、命令和协议匹配的已测试组合；模型与场景详情见[已测试组合](/zh-CN/integrations/verified-combinations)。创建 Session 前，使用选定的连接执行[预检](/zh-CN/build/sandbox-policy)。
 
 ## 注册 OCI Harness
 
@@ -72,7 +80,7 @@ curl --fail-with-body --silent --show-error \
 
 成功 **201** 返回 id/version/capabilities/model_providers、digest、created_at，不返回全量源码。Digest 计算前对 capabilities 去重排序、对文件排序。相同键的相同规范化内容可接受，不同内容或 OCI 冲突返回 `409 harness_version_conflict`。
 
-注册在控制平面只保存数据。执行时在 Sandbox 安装并逐字节校验文件，要求 interpreter 存在，程序实现声明协议。源码接受不证明 Tool 支持、连续对话、正确性或超出已说明 Sandbox 边界的隔离。
+注册在控制平面只保存数据。执行时在 Sandbox 安装并逐字节校验文件，要求 interpreter 存在，程序实现声明协议。将源码包接入应用前，先使用预期模型和 Tool 运行任务。
 
 严格输入无效返回 `400 invalid_request`，registry/manifest 问题返回解析器错误。私有 registry 查找可能返回 secret_not_found（404）、secret_disabled（409）、secret_store_unavailable（503）、image_registry_credential_invalid（400）。响应丢失后依据目录中的身份/digest 对账，不要用更换版本绕过冲突。
 
@@ -96,6 +104,6 @@ curl --fail-with-body --silent --show-error \
 | `harness_initialization_unsupported` / `harness_tools_unsupported` | 400 | 所选协议不支持请求的能力 |
 | `harness_version_conflict` | 409 | 同一租户 / id / version 已有不同内容，包含另一分发类型；先核对，再为真正的新内容选择新版本 |
 
-私有 registry Secret 错误见上文。source package 的路径、入口文件、文件数、编码后大小和严格 schema 违规返回 `400 invalid_request`；成功注册包不会运行解释器或验证执行行为。registry 内部可对有界读取失败重试，这不授权重试镜像发布、云资源分配或外部 Tool 写入。
+私有 registry Secret 错误见上文。source package 的路径、入口文件、文件数、编码后大小和严格 schema 违规返回 `400 invalid_request`；成功注册包不会运行解释器或验证执行行为。
 
-来源：[目录投影](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/catalog.ts)、[OCI 注册](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/images.ts)、[源码包](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts)、[路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。示例 origin 不带 `/v1`；下一步：[HTTP 总览](/zh-CN/reference/http)、[Harness 选择](/zh-CN/integrations/harnesses)。
+来源：[目录投影](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/harnesses/catalog.ts)、[OCI 注册](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/harnesses/images.ts)、[源码包](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/harness-packages.ts)、[路由](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/server.ts)。下一步：[HTTP 总览](/zh-CN/reference/http)、[Harness 选择](/zh-CN/integrations/harnesses)。

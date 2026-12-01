@@ -1,11 +1,13 @@
 ---
 title: "添加 Tool 或应用连接器"
-description: "应用连接器在控制平面通过租户所属 Connection 发起上游请求。 共享 Tool broker 管理授权、审批、请求身份和未知结果。"
+description: "定义应用操作、认证与请求映射，再验证执行、审批和故障恢复行为。"
 ---
 
-Sandbox 与 Harness 消费已有 Tool 契约，不需要应用专有代码或账户凭据。
+应用连接器使用租户所属的 Connection 和共享操作定义。执行策略决定调用通过控制平面 broker 执行，还是通过明确配置的 Sandbox 本地执行器执行。
 
-改变行为前阅读[应用架构](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md)、[broker 实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/broker.ts)与[验收要求](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/acceptance.md)。
+本指南的审批与对账章节描述的是**控制平面执行**。需要审批的 Tool 必须使用该位置。在 Sandbox 内执行的认证 Tool 需要明确交付凭据，且不能包含需要审批的操作。配置方法见 [Tool 授权](/zh-CN/build/tool-authorization)，验证规则见[执行策略](https://github.com/NexusFox88/Hexagon/blob/main/modules/tools/execution-policy.ts)。
+
+改变行为前阅读[应用架构](https://github.com/NexusFox88/Hexagon/blob/main/docs/application-connectors.md)、[broker 实现](https://github.com/NexusFox88/Hexagon/blob/main/modules/tools/broker.ts)与[验收要求](https://github.com/NexusFox88/Hexagon/blob/main/testing/acceptance.md)。
 
 ## 选择接入方式
 
@@ -14,13 +16,13 @@ Sandbox 与 Harness 消费已有 Tool 契约，不需要应用专有代码或账
 | 有固定操作目录的具名应用 | integrations/apps 中的 AppDefinition，加共享应用注册表与 broker |
 | 自己提供固定 JSON 操作的服务 | 优先使用已有 [HTTP Tools](/zh-CN/integrations/http-tools)配置；契约无法表达时再扩展适配器 |
 | 已有远程 MCP 服务 | 使用 [Remote MCP](/zh-CN/integrations/mcp)发现和绑定流程 |
-| guest 代码访问受保护 HTTP 接口 | HTTP Connection 访问策略，与 broker 的 Tool 审批不同 |
+| 在 Sandbox 内执行 Tool 调用 | 明确配置 Sandbox 执行策略，使用共享[本地执行器](https://github.com/NexusFox88/Hexagon/blob/main/runtime/tool-executor.ts)；需要审批的操作留在控制平面 |
 
 不要新增凭据存储，也不要把应用请求移到 guest 来绕过审批。复用请求映射时保留出处和许可；当前复用映射的来源保存在 third_party/activepieces。
 
 ## 定义有边界的读写操作
 
-[types.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/apps/types.ts)定义 AppDefinition、AppOperation 与 RequestSpec。每个操作提供严格对象 schema、表达实际副作用的 `write` 标记和固定请求映射。路径标识要编码，字符串和分页要有上限，拒绝未知字段，不能让模型参数随意选择主机或 HTTP 方法。POST 也可能是读取，例如 Notion 搜索；按语义判断副作用。
+[types.ts](https://github.com/NexusFox88/Hexagon/blob/main/integrations/apps/types.ts)定义 AppDefinition、AppOperation 与 RequestSpec。每个操作提供严格对象 schema、表达实际副作用的 `write` 标记和固定请求映射。路径标识要编码，字符串和分页要有上限，拒绝未知字段，不能让模型参数随意选择主机或 HTTP 方法。POST 也可能是读取，例如 Notion 搜索；按语义判断副作用。
 
 以下示意放在 integrations/apps 模块内。`.invalid` 服务故意不可访问，需要针对自己的受控服务实现并测试后才能注册：
 
@@ -42,7 +44,7 @@ export const reportOperations = {
 };
 ```
 
-把操作放入 AppDefinition，补充 id、name、category、credential_url 和只读 `verify` 请求，然后加入 [registry.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/apps/registry.ts)的 applications 列表。可参考 [productivity.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/apps/productivity.ts)中的 Todoist `get_task` 与 `create_task`。
+把操作放入 AppDefinition，补充 id、name、category、credential_url 和只读 `verify` 请求，然后加入 [registry.ts](https://github.com/NexusFox88/Hexagon/blob/main/integrations/apps/registry.ts)的 applications 列表。可参考 [productivity.ts](https://github.com/NexusFox88/Hexagon/blob/main/integrations/apps/productivity.ts)中的 Todoist `get_task` 与 `create_task`。
 
 当前注册表缺省只选择非写操作；显式选择的写操作要求审批，并使用 `replay: 'never'`。供 broker 使用的方法由 `write` 推导，真实上游 HTTP 方法来自 RequestSpec，审查时不能认为二者一定相同。Session 绑定还会限制 Harness 可用的连接和操作。
 
@@ -50,7 +52,7 @@ export const reportOperations = {
 
 缺省认证为 Bearer。Provider 要求其他请求头、组合凭据或令牌交换时，使用 AppDefinition 的认证钩子。操作参数、schema、结果、URL 和诊断信息中都不能包含秘密。共享请求路径拒绝重定向、限制结果大小并替换已知凭据值，但这不能替代对 Provider 返回内容的审查，也不能替代源头防泄漏。
 
-API key 使用受管凭据存储。OAuth 复用[现有模块](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/apps/oauth.ts)、加密 token envelope 和租户或部署所属的应用配置，声明真实端点、scope 与客户端认证规则。复用绑定租户、连接版本、Provider 和 redirect URI 的过期单次事务，不另做临时 callback，不向浏览器返回 Token。账户或权限变更使旧审批失效；刷新 Token 有单独的并发和版本语义。
+API key 使用受管凭据存储。OAuth 复用[现有模块](https://github.com/NexusFox88/Hexagon/blob/main/modules/apps/oauth.ts)、加密 token envelope 和租户或部署所属的应用配置，声明真实端点、scope 与客户端认证规则。复用绑定租户、连接版本、Provider 和 redirect URI 的过期单次事务，不另做临时 callback，不向浏览器返回 Token。账户或权限变更使旧审批失效；刷新 Token 有单独的并发和版本语义。
 
 身份请求成功不能证明全部选定操作有权限。有依据时补充操作 scope、安全权限探测或对象元数据检查，否则保持未知。不能静默发送消息或创建真实对象来验证写权限；实测写入需要明确授权的可丢弃目标。断开本地连接不代表上游授权已经撤销。
 
@@ -62,7 +64,7 @@ broker 在执行前保存调用与 request hash；相同调用 ID 使用不同�
 
 使用共享错误分类。当前应用传输中，401 触发重新认证；除 408 外的大多数其他 4xx 返回拒绝结果；5xx、传输失败及响应处理歧义可能留下未知结果。还需要解析应用错误信封，例如 Linear mutation 返回 GraphQL errors，即使 `data: null` 也可能已经发生写入。不能把全部 HTTP 200 当成功，或把全部错误响应当作没有副作用的证明。
 
-写入响应丢失时，保留原调用并停止重发。通过安全读操作或 Provider UI 查询真实记录，再按 [Tool 对账](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/tool-reconciliation.md)使用精确 `request_hash`、观察到的结果、返回文字和证据完成 resolve。resolve 记录操作者结论，不会发出新的上游请求。重复相同结论幂等，冲突或过期决定失败。无法确定结果时保持未知或取消 Run，不能编造成功或再次创建。
+写入响应丢失时，保留原调用并停止重发。通过安全读操作或 Provider UI 查询真实记录，再按 [Tool 对账](https://github.com/NexusFox88/Hexagon/blob/main/docs/tool-reconciliation.md)使用精确 `request_hash`、观察到的结果、返回文字和证据完成 resolve。resolve 记录操作者结论，不会发出新的上游请求。重复相同结论幂等，冲突或过期决定失败。无法确定结果时保持未知或取消 Run，不能编造成功或再次创建。
 
 ## 三种相似等待，三种不同决定
 
@@ -88,7 +90,7 @@ resolve 使用与 broker 相同的调用锁；请求仍在执行时返回 `tool_
 
 已保存的完全相同决定可以幂等返回，检查发生在首次决定的活动状态要求之前；这不意味着旧终态 Run 能接受一个新决定。不同 text、evidence 或 outcome 会与原 resolution 冲突。测试取消与对账竞争时，要区分“重复读取既有决定”和“试图提交新决定”，不能笼统写成取消后所有 resolve 都失败。
 
-实现依据：[ToolBroker](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/broker.ts)、[对账事务](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/reconciliation.ts)和[应用请求分类](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/apps/registry.ts)。HTTP 请求及错误契约见[审批与 Tool 恢复参考](/zh-CN/reference/approvals-tools)。
+实现依据：[ToolBroker](https://github.com/NexusFox88/Hexagon/blob/main/modules/tools/broker.ts)、[对账事务](https://github.com/NexusFox88/Hexagon/blob/main/modules/tools/reconciliation.ts)和[应用请求分类](https://github.com/NexusFox88/Hexagon/blob/main/integrations/apps/registry.ts)。HTTP 请求及错误契约见[审批与 Tool 恢复参考](/zh-CN/reference/approvals-tools)。
 
 ## 验证具体读写示例
 
@@ -115,19 +117,9 @@ npx vitest run integrations/apps/registry.test.ts modules/tools/applications.tes
 
 按[测试指南](/zh-CN/contribute/testing)配置隔离的 `TEST_DATABASE_URL`。为新 Provider 增加断言，不能用已有测试通过代替新接入覆盖。OAuth 变更还需测试 state 重放与过期、并发刷新和权限变更。
 
-### 添加新示例之前先复用仓库中的测试
+复用已有的[注册表映射测试](https://github.com/NexusFox88/Hexagon/blob/main/integrations/apps/registry.test.ts)、[broker 测试](https://github.com/NexusFox88/Hexagon/blob/main/modules/tools/applications.test.ts)、[授权拒绝测试](https://github.com/NexusFox88/Hexagon/blob/main/modules/tools/authorization-denial.test.ts)和[取消测试](https://github.com/NexusFox88/Hexagon/blob/main/modules/tools/cancellation.test.ts)，增加新提供商的映射、认证用例，以及缺少的共享契约用例。确认依赖数据库的测试实际运行，而非被跳过。
 
-上面的报告映射用于解释扩展位置，不要求为了验证共享 broker 再建设第二个应用。按职责复用现有具体测试：
-
-| 所需行为 | 已有实现与断言 |
-| --- | --- |
-| 有界读写请求映射及写入语义分类 | [应用注册表测试](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/apps/registry.test.ts)核对目录 schema、请求映射、审批元数据、拒绝重定向和未知副作用分类 |
-| 批准前不发送、批准后一次写入、重复调用不增加写入 | [应用 broker 测试](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/applications.test.ts)以模拟传输和真实测试数据库覆盖 Todoist、Linear、飞书和 Lark |
-| 写入后响应丢失或含糊，重建 broker 后不重放 | 同一 broker 测试基于已持久化调用重建 ToolBroker，要求写入计数不增加 |
-| 拒绝授权后零外部写入、租户边界与重复决定 | [授权拒绝测试](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/authorization-denial.test.ts)使用两套 SDK 和可控本机 HTTP 服务 |
-| 取消后不继续派发或恢复执行 | [取消测试](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/cancellation.test.ts)覆盖相关 broker / Run 边界 |
-
-这些测试是共享契约的已有可执行示例，不证明新加入的 Provider 已经可用。只为新 Provider 添加请求映射 / 鉴权差异和确实缺少的契约用例。缺少 `TEST_DATABASE_URL` 时数据库相关测试会跳过，跳过不能作为通过证据；真实账户状态仍按下文单独记录。
+对于 Sandbox 内执行，还要检查[本地执行器](https://github.com/NexusFox88/Hexagon/blob/main/runtime/tool-executor.ts)与[本地 Tool bridge 测试](https://github.com/NexusFox88/Hexagon/blob/main/runtime/test_local_tools.py)：选定操作应使用交付的配置执行，需要审批的操作应被拒绝。控制平面 broker 测试覆盖的是另一条执行路径。
 
 ## 请求映射测试与调度测试分开
 
@@ -137,7 +129,7 @@ npx vitest run integrations/apps/registry.test.ts modules/tools/applications.tes
 
 ## 完成用户旅程与证据
 
-按需更新应用发现、操作描述、凭据说明及 Console 表单。遵守 [Console 契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/console-design.md)：完整 en/zh-CN 文案、应用自有的可访问控件、键盘操作、账户选择和凭据输入清空。检查两种语言及 OAuth 取消、返回流程。Agent Tools 与 Sandbox 平台设置保持分开。
+按需更新应用发现、操作描述、凭据说明及 Console 表单。遵守 [Console 契约](https://github.com/NexusFox88/Hexagon/blob/main/docs/console-design.md)：完整 en/zh-CN 文案、应用自有的可访问控件、键盘操作、账户选择和凭据输入清空。检查两种语言及 OAuth 取消、返回流程。Agent Tools 与 Sandbox 平台设置保持分开。
 
 两种 SDK 都通过公开 API 和真实云 Agent 调用实际读操作；在授权的可丢弃目标上验证写入、审批、可控情况下的响应丢失恢复与确认清理。记录精确账户权限范围，不公开秘密或私有内容。向外部发送消息需要明确授权，本文不构成发送授权。没有真实账户时，分别报告契约覆盖与真实账户未验证。
 

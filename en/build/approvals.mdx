@@ -48,22 +48,6 @@ async function decideSelected(runId: string, approvalId: string, approved: boole
 
 State can change between reading and deciding. The server is authoritative. On `stale_approval`, refresh the approval and Run; do not create a replacement to evade the guard.
 
-## Repetition, expiry, and cancellation
-
-An identical recorded decision returns its prior result. An opposite decision or invalid state cannot overwrite it. These example functions conservatively require pending state before calling; after a lost response, query stored state/decision to determine whether the original choice was recorded.
-
-Cancellation expires pending approvals; late approval cannot revive the Run. An approved request already dispatched may have external effects that cancellation cannot reverse. Denial returns a Tool refusal for the Harness to handle; it does not automatically cancel the entire task.
-
-Waiting can also represent an unknown Tool outcome. If a write was sent but its response was lost, inspect calls and [reconcile](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/tool-reconciliation.md). Approving again is not a safe replay mechanism. Operator resolution requires actual external evidence.
-
-## Verify the complete flow
-
-With an authorized disposable test object, prove zero writes before approval, exactly one afterward with correct contents, zero after denial, no duplicate after repeated decisions, and no revival after cancellation. Refresh the page to confirm decisions survive independently of browser memory.
-
-Record the business user, requested action and approval decision in your application audit log. Keep credentials out of that log.
-
-Sources: [decision transaction](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts), [Token route permissions](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts). Next: [Tool authorization](/en/build/tool-authorization), [durable events](/en/build/stream-events).
-
 ## Recover a lost decision response
 
 Keep the approval ID and the person's original choice in your application request record. After a timeout, query that Run's approvals again before presenting another action:
@@ -78,6 +62,20 @@ Keep the approval ID and the person's original choice in your application reques
 
 The server can return an identical historical decision even after the Run changes state. That idempotent response does not imply the operation just ran. Inspect the current call and any external outcome. A changed connection can invalidate the original approval while this recovery is in progress.
 
-## Evidence for side-effect and cancellation boundaries
+## Repetition, expiry, and cancellation
+
+An identical recorded decision returns its prior result. An opposite decision or invalid state cannot overwrite it. These example functions conservatively require pending state before calling; after a lost response, query stored state/decision to determine whether the original choice was recorded.
+
+Cancellation expires pending approvals; late approval cannot revive the Run. An approved request already dispatched may have external effects that cancellation cannot reverse. Denial returns a Tool refusal for the Harness to handle; it does not automatically cancel the entire task.
+
+Waiting can also represent an unknown Tool outcome. If a write was sent but its response was lost, inspect calls and [reconcile](/en/operate/reconciliation). Approving again is not a safe replay mechanism. Operator resolution requires actual external evidence.
+
+## Verify the complete flow
+
+With an authorized disposable test object, prove zero writes before approval, exactly one afterward with correct contents, zero after denial, no duplicate after repeated decisions, and no revival after cancellation. Refresh the page to confirm decisions survive independently of browser memory.
+
+Record the business user, requested action and approval decision in your application audit log. Keep credentials out of that log.
+
+
 
 Next: [uncertain outcomes and recovery](/en/build/recovery), [credential and trust boundaries](/en/concepts/security-boundaries), [HTTP API](/en/reference/http).

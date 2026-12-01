@@ -18,6 +18,12 @@ For a first trial, follow [Choose your first setup](/en/start/setup). Use this g
 | Continue after idle time | A [compatible lifecycle configuration](/en/build/idle-and-wake) | Workspace and conversation recovery, plus restart needs for background services |
 | Let the agent call an external service | An [HTTP Tool](/en/integrations/http-tools), [MCP server](/en/integrations/mcp) or [application connector](/en/integrations/apps) | Selected operations, account permissions and approval policy |
 
+## Choose how model credentials are delivered
+
+The Session default is `provider_native`, currently implemented by the Vercel adapter. For E2B, Modal and other adapters without native delivery, explicitly set `credential_mode: sandbox`; task code can read the model key. Set Tool execution and credentials separately in [Tool configuration](/en/build/tools).
+
+If your task also needs a network allowlist or OCI image, check those capabilities before choosing a provider. Vercel’s native credential delivery does not add either feature.
+
 ## Match the model to the Harness
 
 Choose the exact Harness ID and version listed by your deployment's `catalog()` endpoint. Then configure the model connection with a [supported protocol](/en/integrations/model-protocols).
@@ -50,3 +56,4 @@ Preflight checks configuration before allocating resources. Quotas, image pulls 
 | `sandbox_private_image_unsupported` | Use a supported private registry setup or a public image |
 | `missing_capability` / `network_policy_unsupported` | Choose a provider that implements the required capability |
 | `connection_not_ready` / `tool_not_ready` | Repair, verify and enable the affected connection |
+| `native_credential_isolation_unsupported` | Choose an adapter with native delivery, or explicitly allow Sandbox credential delivery |

@@ -4,9 +4,20 @@ description: "A connection holds a Provider, model, or Tool account configuratio
 sidebarTitle: "Change connection configuration"
 ---
 
-Updating, disabling, closing dependent Sessions, and deleting a connection have different effects.
+Use this guide when a configured service needs a new key, different account, or retirement. For a Secret shared by several connections, follow [credential rotation](/en/operate/credentials).
 
-Use a management identity; ordinary execution Tokens cannot update or delete connections. Record the connection ID, affected Sessions, and execution evidence before changing it.
+Use a management client; ordinary application Tokens cannot change connections. Before starting, identify the affected Sessions and let active work finish unless you need to stop access immediately.
+
+## Choose the change
+
+| What you need | What to do |
+| --- | --- |
+| Replace a key for the same service account | Update the existing connection, validate it, then enable it. Create new Sessions to use the replacement credential. |
+| Move to a different provider account or execution configuration | Create and validate a separate connection. Test a new Session before directing new work to it; keep the old connection available for cleanup. |
+| Stop new Sandbox/model work temporarily | Disable the connection. Already-dispatched requests may still finish. |
+| Retire a connection | Close its dependent Sessions and finish resource cleanup, then delete it. |
+
+For example, when moving Sandbox resources from account A to B, keep A's connection until A's Sessions are closed. Replacing A's key with B's key can prevent cleanup of resources owned by A.
 
 ## Revalidate after changes
 
@@ -46,7 +57,7 @@ Disablement does not terminate every dispatched request or revoke upstream crede
 
 ## Roll out a configuration change
 
-Separate credential repair from changing the execution environment. After a credential change, validation and enablement restore eligibility, but do not prove that an existing cloud resource is accessible under the new credential. Keep enough private resource evidence to investigate account or permission mismatches. Changing a connection's account is not a resource migration.
+After replacing a credential, check that it can still manage resources created under the original account. Keep their resource IDs until cleanup succeeds. A key already delivered into a Sandbox is not replaced by updating the connection: create a new Session, close the obsolete one, and revoke the old key upstream when it is no longer needed.
 
 For a planned environment change, identify dependent Sessions, settle their active work, prepare and verify the intended connection, then create a canary Session with the desired definition. Run the actual required task and cleanup checks before directing new work to it. Existing Sessions retain their pinned execution configuration; a new validation result does not rewrite that snapshot.
 
@@ -63,14 +74,10 @@ Inspect dependent Sessions, settle active Runs, close each, and confirm cleanup.
 
 Then use `delete_connection` / `deleteConnection`. This deletes the Hexagon connection, not the upstream account or its API key. Upstream revocation requires the corresponding Provider management action.
 
-## Verify
+## Confirm the change
 
-On a dedicated test connection, demonstrate successful work, disablement, rejection of new work, continued ability to clean up old resources, and deletion after dependencies clear. Test invalid replacement credentials remaining disabled and valid credentials enabling only after verification. Check that old initialization snapshots remain unchanged.
+Create a new Session with the intended connection and complete a small task. Confirm it uses the expected service account. For a planned rotation, close obsolete Sessions and check that their cloud resources are removed before revoking the old key.
 
-Sources: [connection implementation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/connections/connections.ts), [execution boundaries](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/architecture.md). Next: [Recovery](/en/build/recovery).
+If validation fails, keep the connection disabled and inspect its validation result. If deletion returns `connection_in_use`, find and close the remaining dependent Sessions. If cloud cleanup fails after an account change, use the resource ID to inspect the original account and follow [resource reconciliation](/en/operate/reconciliation).
 
-## Compare the procedure with a recorded lifecycle
-
-Try the lifecycle on a dedicated connection before rotating a shared production credential. If cleanup fails after changing accounts, use the original resource ID to check access in the old account; keep the connection record until cleanup is resolved.
-
-Next: [credential rotation](/en/operate/credentials), [resource reconciliation](/en/operate/reconciliation), [initialization snapshots](/en/concepts/initialization).
+Next: [credential rotation](/en/operate/credentials), [connection API](/en/reference/connections), or [initialization snapshots](/en/concepts/initialization).

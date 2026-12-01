@@ -1,116 +1,62 @@
 ---
-title: "初始化、预检与配置固定"
-description: "预检回答“当前请求在已知配置和能力上能否开始”；创建 Session 把选定配置固定下来；真正执行时仍需要云账户配额、网络、模型和 Runtime 可用。"
-sidebarTitle: "初始化与固定配置"
+title: "初始化与固定配置"
+description: "在创建前检查 Session 请求，了解已有 Session 会保留哪些设置。"
 ---
 
-这三个阶段不能互相代替。
+Session 保留创建时选定的配置。之后编辑 Agent 模板或连接，不会改写该 Session 的初始化信息。需要采用新配置时，创建新的 Session。
 
-## 创建之前检查什么
+## 创建前检查请求
 
-控制平面检查连接的租户归属与类型、Sandbox / 模型是否验证并启用、必需工具是否就绪、Harness 版本与协议、初始化支持、OCI 与私有镜像能力，以及网络和 required capabilities。
+预检会检查请求，但不保存 Session，也不分配 Sandbox。检查内容包括：
 
-三种典型结果：
+- Sandbox、模型和 Tool 连接的归属与类型。
+- 连接就绪状态和必需的 Tool 绑定。
+- Harness 对模型协议、初始化和所需能力的支持。
+- 模型凭据模式、Tool 执行策略和网络限制。
+- 使用注册镜像时，服务商对 OCI 和私有镜像的支持。
 
-| 请求 | 结果含义 |
+预检与创建使用相同的请求体，见 [Session API](/zh-CN/reference/sessions)。创建时会重新检查，因此预检之后被禁用的连接仍会导致创建失败。
+
+成功结果包含 `ready: true` 和 `readiness.cloud_execution: "not_checked"`。通过 `connections.model` 与 `tool_execution` 查看凭据在哪里使用、哪些 Tool 需要控制平面在线。预检不预留服务商容量，也不调用模型。
+
+## 处理预检失败
+
+| 错误 | 应调整什么 |
 | --- | --- |
-| 已就绪连接与兼容 Harness | 返回 ready 和组合信息；仍未证明未来云创建成功 |
-| OCI Harness 配到不支持 OCI 的 Provider | 执行前拒绝，不静默换成内置 Harness |
-| 必需 Tool 未授权 / 未启用 | 初始化不能通过；按需要授权或明确改为可选工具 |
+| `connection_not_ready` | 验证并启用 Sandbox 或模型连接 |
+| `missing_tool_binding` | 为保存的 Agent 声明的每个 Tool 别名绑定连接 |
+| `tool_not_ready` | 修复并启用必需 Tool；只有任务允许稍后授权时才将其设为可选 |
+| `incompatible_model` | 选择 Harness 支持的模型协议 |
+| `native_credential_isolation_unsupported` | 选择支持原生模型凭据注入的服务商，或明确允许 Sandbox 凭据交付 |
+| `tool_sandbox_approval_unsupported` | 将 Tool 改为控制平面执行，或选择无需审批的操作 |
+| `sandbox_oci_image_unsupported` | 选择支持 OCI Harness 镜像的 Sandbox 服务商 |
+| `missing_capability` | 选择具备任务所需能力的组合 |
 
-可选 Tool 仍需有效的连接绑定、正确类型和租户归属；它只是允许该工具尚未 ready，不是允许任意缺失连接。
+可选 Tool 仍需绑定属于本租户的有效连接。可选设置延后就绪检查，不取消归属、类型或执行策略检查。需要审批时，审批发生在之后的某次具体控制平面 Tool 调用上。
 
-预检不保存新的 Session，也不分配该 Session 的云 Sandbox。它可能检查或恢复凭据入口，因此“没有创建 Sandbox”不代表绝无任何网络准备动作。
+## 创建时保存什么
 
-## 三条预检路径
+Session 保存 Harness 及可选镜像、行为与初始化、Tool 绑定及执行策略、模型凭据模式、资源和网络策略、连接版本与配置，以及适用时的来源 Agent 版本。普通环境变量值单独加密保存。
 
-以下时序依据实现整理，是示意说明，不是真实 Provider 测试记录。只有前面的检查通过，才可能观察到后面的具体错误；响应报告首个适用失败，不会一次列出所有潜在问题。
+| 阶段 | 可以确定什么 |
+| --- | --- |
+| 预检成功 | 当前配置通过兼容性检查 |
+| Session 创建成功 | 已保存选定配置和 Session 身份 |
+| Run 已接受 | 任务已进入执行队列 |
+| Run 完成 | 可以读取输出和导出产物，使用任务结果 |
 
-### 配置兼容的请求
+云资源分配、模型可用性和任务执行发生在配置检查之后。后续步骤失败时，检查对应 Run，不要直接重复创建 Session。
 
-```mermaid
-sequenceDiagram
-  participant A as 应用后端
-  participant C as 控制平面
-  participant D as PostgreSQL
-  A->>C: 预检完整 Session 请求
-  C->>D: 读取定义并锁定本租户连接
-  C->>C: 检查就绪状态、协议、能力和环境
-  C-->>A: ready true、combination 与 checked_at
-  Note over C,D: 预检不插入 Session
-  A->>C: 用选定请求创建 Session
-  C->>D: 重新检查并保存固定配置
-  C-->>A: Session ID
-  Note over A,C: 另行提交 Run 才开始执行
-```
+## Agent 版本与连接版本
 
-预检不是资源预留，也不是可复用的授权票据。创建时会按当时的状态重新校验。例如，预检之后连接被禁用，即使请求体不变，创建仍可能失败。云资源分配由执行／生命周期路径启动，不会仅因预检返回 `ready: true` 就发生。
+假设 Session A 使用 Agent 第 2 版和 Sandbox 连接第 5 版。编辑 Agent 后产生第 3 版，A 仍保留第 2 版。新 Session 默认使用当前 Agent 版本，也可以显式选择历史版本。
 
-### 缺少必需能力
+选择 Agent 第 2 版**不会恢复旧连接凭据**。新 Session 创建时，其中的连接 ID 仍按当前连接解析。禁用连接也可能阻止已有 Session 开始新任务。轮换凭据或更换账户绑定前，参阅[连接变更](/zh-CN/build/connection-lifecycle)。
 
-```mermaid
-sequenceDiagram
-  participant A as 应用后端
-  participant C as 控制平面
-  A->>C: 带 required_capabilities 预检
-  C->>C: 解析组合实际声明的能力
-  C-->>A: 400 missing_capability
-  Note over A,C: 此预检不创建新 Session 或 Sandbox
-```
+## 查看已有 Session
 
-例如，组合不包含 `snapshot` 却要求此能力时会失败。应选择满足要求的组合；只有产品任务确实不需要该能力时，才移除要求。不能为了让预检通过而删掉真实需求。部分失败有更具体的错误码，如 `sandbox_oci_image_unsupported`；模型协议不兼容和网络策略不支持也分别检查。
+Console 的 Initialization 视图显示保存的快照。Python 使用 `client.session_initialization(session_id)`，TypeScript 使用 `await client.sessionInitialization(sessionId)` 读取相同信息。Session 关闭后仍可查看。
 
-### 必需 Tool 不可用
+快照显示普通环境变量名称，但隐藏变量值和凭据。排查问题确实需要普通变量值时，owner 可通过独立的[环境接口](/zh-CN/reference/session-access)读取。
 
-```mermaid
-sequenceDiagram
-  participant A as 应用后端
-  participant C as 控制平面
-  A->>C: 预检要求 report Tool 的定义
-  alt 已声明别名没有绑定
-    C-->>A: 400 missing_tool_binding
-  else 已绑定 Tool 被禁用或未就绪
-    C-->>A: 409 tool_not_ready
-  end
-  Note over A,C: 修正绑定或就绪状态后重新预检
-```
-
-已保存的 Agent 可以先声明 `report`，具体 Session 再绑定连接。缺少绑定与绑定了真实但未完成授权的连接不同。直接 Session 根据传入的绑定生成 Tool 名称声明，因此在那里省略一个 Tool 不会产生隐藏的必需工具。已声明的可选 Tool 也需要有效绑定。可选只推迟就绪要求，不跳过归属、类型检查和派发时授权。操作审批发生在后续具体调用上，预检不会预先批准未来操作。
-
-## 每个阶段究竟证明什么
-
-| 阶段 | 已确定的事实 | 尚未证明 |
-| --- | --- | --- |
-| 定义／schema 校验 | 字段和行为符合受支持形状，所选 Harness 定义已知 | 连接就绪和未来执行成功 |
-| 连接与组合预检 | 当前归属、类型、启用／就绪状态，以及声明的能力／协议策略兼容 | 未来配额、上游可用性、操作审批、完整真实云旅程 |
-| 创建 Session | 持久 Session 固定了解析后的配置和版本引用 | Sandbox 分配、进程启动、模型任务成功 |
-| 首个 Run 提交 | 通过当前提交检查后接受 Run，包括引用输入文件检查 | worker 准备和 Harness 成功执行 |
-| worker 调用与 Tool 派发 | 当前执行和授权检查允许此次动作 | 后续外部响应、副作用结算、产物导出 |
-
-组合的 compatibility 与 verification 字段回答不同问题：支持的组合仍可以处于未验证状态。预检时间戳记录检查时间，不是 Provider 容量租约。
-
-## Agent revision 与连接 version 是两回事
-
-假设 Session A 创建自 Agent revision 2 和 Sandbox 连接 version 5。编辑 Agent 后产生 revision 3，A 仍保留 revision 2。新建 Session 未指定历史 revision 时，解析当前 Agent 定义；显式指定 revision 2 则选择那份已保存定义，但创建时连接 ID 仍解析到当前连接，不会恢复连接 version 5 或旧凭据。
-
-连接禁用后，新的工作受当前就绪检查阻止。配置或凭据变化需要自己的验证和启用流程；重新启用不会改写 A 的初始化快照，也不能保证旧绑定仍可使用。应按实际错误和[连接生命周期规则](/zh-CN/build/connection-lifecycle)处理，不把 revision 当作绕过检查的方式。调整既有任务的行为需要新 Session 或相应的新 Agent revision，不能修改历史快照。
-
-## 创建时固定什么
-
-Session 保存 Harness id/version、可选镜像信息、行为定义、工具和受保护 API 别名、资源与网络策略、连接版本及其配置，以及可选 Agent revision。普通 env 的有效合并值独立加密保存，查询只显示变量名。
-
-`identity` 是行为描述，不是账户身份或权限授权。instructions 和 context 指导 Harness 行为，不能覆盖平台权限。上下文引用的文件还会在 Run 提交时检查存在性、SHA-256 和编码。
-
-## 查询历史快照
-
-Python `client.session_initialization(session_id)` 与 TypeScript `await client.sessionInitialization(sessionId)` 返回版本化快照。Console 的 Initialization 展示同一份有效配置。它在关闭后仍可读取，不能用 Agent 当前定义代替。
-
-快照省略凭据和环境值，所以不是完整可重放备份。用它生成新 Session 时，连接 ID 会解析到当前连接配置和权限。重复相同 ID 不保证重现历史云条件；需要明确重新预检。
-
-## 固定配置不等于冻结所有外部状态
-
-更新模板不会改写现有 Session。禁用 Sandbox 或模型连接仍会阻止新的 Run；配置固定不能绕过当前可用性检查。供应商删除资源、配额耗尽或 Token 失效也不能被快照阻止。
-
-依据：[Session 创建](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts)、[初始化契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/session-initialization.md)。下一步：[模板](/zh-CN/build/agent-templates)、[连接生命周期](/zh-CN/build/connection-lifecycle)、[文件上下文](/zh-CN/build/project-context)。
-
-实现细节：[组合解析器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/compatibility.ts)、[提交检查](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)。继续配置 [Sandbox 资源与网络策略](/zh-CN/build/sandbox-policy)，或查阅 [Session API 契约](/zh-CN/reference/sessions)。
+指令和行为身份用于指导 Harness，不会授予账户权限。提交 Run 时，会检查引用的上下文文件是否存在、哈希是否匹配、编码是否有效，见[项目上下文](/zh-CN/build/project-context)。

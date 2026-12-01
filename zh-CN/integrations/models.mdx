@@ -5,6 +5,20 @@ description: "模型连接包含协议类型、base URL、准确模型 ID 和凭
 
 需要管理身份，以及你获准使用的端点和模型。Console Infrastructure → LLM 可以完成同样的配置、验证与启用。以下代码使用环境占位输入，实际地址按供应商接口填写。
 
+## 运行 SDK 示例前
+
+启动本地控制平面，并安装所选的 [Python SDK](/zh-CN/reference/python) 或 [TypeScript SDK](/zh-CN/reference/typescript)。代码使用 `Hexagon.local()` 连接正在运行的本地工作区。远程控制平面请按[自托管指南](/zh-CN/operate/self-host)配置明确的 URL 和 Token。
+
+在运行后端代码的进程中设置以下环境变量：
+
+| 变量 | 填写内容 |
+| --- | --- |
+| `MODEL_API_KEY` | 有权使用目标模型账户的密钥 |
+| `MODEL_BASE_URL` | 服务的 HTTPS API 根地址，不含末尾操作路径 |
+| `MODEL_ID` | 该账户可用的准确模型标识 |
+
+示例选择 Chat Completions。使用 Messages 时，将 `provider` 改为 `anthropic-compatible`；使用 Responses 时改为 `openai-responses`。base URL 和模型 ID 需要与所选服务接口配套。验证会发送一个小型模型请求，可能产生调用费用。
+
 ## 创建 Chat Completions 连接
 
 ```python
@@ -50,7 +64,7 @@ base URL 可包含末尾 `/v1`，不要附加 `/chat/completions`。Responses �
 | `openai-compatible` | POST `/v1/chat/completions`，Bearer 授权，用户消息 `Reply OK.`，`max_tokens: 16` | `choices` 中有 assistant 角色且 content 为字符串的条目 |
 | `openai-responses` | POST `/v1/responses`，Bearer 授权，`input: Reply OK.`、`max_output_tokens: 64`、`store: false` | `object: response`、status 为 completed 或 incomplete、`output` 为数组 |
 
-每次验证请求超时为 30 秒，并拒绝重定向。它检查协议形状，不要求回答字面上等于 OK。Responses 的 incomplete 响应也可能通过，所以 ready 不证明任务完整或输出预算足够。验证请求不覆盖流式、Tool 调用或多轮对话。
+验证从控制平面发起，30 秒超时，并拒绝重定向。连接变为 ready 后即可启用；随后在 Sandbox 中运行一个小任务，按应用需要加入 Tool 调用或追加对话。Responses 验证接受 completed 和 incomplete 响应，评估任务结果时应查看实际 Run 输出。
 
 例如 base 为 `https://model.example/service/v1/` 时，Chat Completions 请求地址为 `https://model.example/service/v1/chat/completions`。若 base 已包含 `/chat/completions` 等操作路径，系统不会自动纠正。应配置服务实际支持的 API 根路径，不根据供应商名称猜路径；这里的示意域名不是可用端点。
 
@@ -72,8 +86,8 @@ Sandbox 账户管理凭据仍保留在控制平面。模型密钥应通过连接
 | 现象 | 处理方法 |
 | --- | --- |
 | 验证时 DNS、TLS 失败或超时 | 检查控制平面到 API root 的出站网络 |
-| `model_validation_failed` | 检查账户权限、配额、准确模型 ID 和 Provider 诊断 |
-| `model_response_invalid` | 检查所选协议和返回格式 |
+| `status: invalid`、`validation.code: verification_failed` | 检查 API 根地址、协议、账户权限、模型 ID、配额和出站网络；连接结果不会返回上游错误正文 |
+| `validation.code: credential_required` | 先填写凭据，再验证 |
 | `incompatible_model` | 选择匹配的 Harness 和模型协议 |
 | 验证成功，但任务无法访问模型 | 检查 Sandbox 出站网络和凭据模式 |
 | 文本正常，但 Tool 调用失败 | 检查 Harness 支持、Tool 绑定及模型的 Tool 调用行为 |

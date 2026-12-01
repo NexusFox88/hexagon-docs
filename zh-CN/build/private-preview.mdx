@@ -1,5 +1,5 @@
 ---
-title: "安全地预览 Agent 创建的 Web 应用"
+title: "私有预览 Agent 创建的 Web 应用"
 description: "私有预览把 Session 内某个 HTTP 端口通过短期授权提供给浏览器。 适用于检查 Agent 创建的页面和交互；它不等于生产应用发布。"
 sidebarTitle: "预览生成的应用"
 ---
@@ -10,24 +10,20 @@ sidebarTitle: "预览生成的应用"
 
 要求 Agent 在工作区创建一个简单 HTML 页面并启动 HTTP 服务，明确端口，例如 3000。先让任务通过本地 HTTP 请求确认服务返回预期内容，再申请预览。
 
-需要进程跨越 Harness 退出继续运行时，应使用对应 Runtime / Provider 可支持的后台方式；不要只看到一条“started”文本就认为进程仍然存活。初次测试使用不依赖 WebSocket、外部资源或登录 cookie 的静态页面，更容易定位传输问题。
+需要进程跨越 Harness 退出继续运行时，应使用对应 Runtime / Provider 可支持的后台方式；任务结束后再次检查服务是否仍能响应。初次测试使用不依赖 WebSocket、外部资源或登录 cookie 的静态页面，更容易定位传输问题。
 
-## 创建和撤销授权
+## 创建预览访问
 
 以下片段接续已初始化的 `client` 和已授权的 Session ID。需要在撤销前实际打开 URL 完成验证。
 
 ```python
 preview = client.create_preview(session_id, port=3000, ttl_seconds=600)
 # 在有权访问的浏览器中打开 preview['url']；不要写入公共日志。
-# 完成页面检查后：
-client.revoke_preview(preview['id'])
 ```
 
 ```typescript
 const preview = await client.createPreview(sessionId, 3000, 600);
 // Open preview.url in an authorized browser; do not write it to public logs.
-// After completing the inspection:
-await client.revokePreview(preview.id);
 ```
 
 可选端口范围为 3000—8999，但排除 Runtime 管理端口 8765。授权寿命为 30—3600 秒，默认 600 秒。返回包含授权 ID、到期时间和访问 URL。
@@ -60,18 +56,31 @@ grant 的有效期与 HTTP 进程、Run 和 Session 的生命周期分别独立�
 
 私下保存返回的 grant ID 和到期时间，便于之后撤销。新 grant 使用不同 origin，不是稳定 URL 别名，也不继承旧 origin 的浏览器存储。不要将生产应用数据和凭据放进生成的预览页面。
 
-## 故障与成功条件
+## 检查完毕后撤销访问
 
-`preview_session_unavailable` 表示先检查 Session 是否 open、有云资源、未过期；创建授权成功但加载失败时，检查服务端口和进程、Provider 私有访问、控制平面代理，再检查浏览器 origin / TLS。不要为预览问题重复创建 Run 或公开供应商端口。
+完成页面检查后，单独执行以下代码。撤销预览访问会保留 Session 和应用进程：
 
-用真实浏览器操作页面，随后分别验证无授权、自然过期、显式撤销和关闭 Session 后的拒绝行为。不同授权的 cookie 不应相互通用。当前文章依据实现核对，未宣称本轮完成这些浏览器验收。
+```python
+client.revoke_preview(preview['id'])
+```
 
-实现依据：[授权生命周期](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts)、[现有 SDK 支持范围](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md#web-previews)。下一步：[获取产物](/zh-CN/build/artifacts)，将需要保留的交付文件独立导出。
+```typescript
+await client.revokePreview(preview.id);
+```
 
-## 区分浏览器行为、访问控制与进程存活
+不再需要工作区时关闭 Session。关闭前先导出需要保留的文件。
 
-使用[项目教程](/zh-CN/start/project-task)取得具体交互页面。第一轮 Run 完成、Session 仍打开时，检查筛选和空结果；追问后检查重置。私下记录 grant ID 与到期时间，含 ticket 的 URL 不进入共享截图或日志。
+## 排查预览问题
 
-匿名访问使用没有 ticket、也没有已有预览 cookie 的独立浏览器上下文。自然过期检查使用短期 grant，对照实际时钟与声明的到期时间；保持 Session 和 HTTP 进程存活，避免把服务停止误判为到期控制。显式撤销时只撤销保存的测试 grant，再检查旧 cookie 和 ticket。最后关闭 Session、确认清理，再检查原本有效的旧预览不再返回页面。这些访问控制检查都不能替代页面功能检查。
+| 现象 | 检查项 |
+| --- | --- |
+| `preview_session_unavailable` | Session 是否打开、已分配云资源且未到期 |
+| 链接可以打开，但应用未加载 | Sandbox 内的服务进程和目标端口是否能够响应 |
+| 页面能加载，实时刷新失败 | 使用生产或静态构建；当前不支持 WebSocket upgrade |
+| 样式或脚本缺失 | 从预览 origin 提供资源，不依赖外部 CDN |
+| 空闲后无法访问 | 检查 Session 状态，通过支持的生命周期唤醒，并按需重新启动服务 |
+| hosted 预览无法连接 | 检查独立预览域名、通配路由、TLS 和控制平面的私有传输 |
 
-下一步：[预览网络配置](/zh-CN/operate/networking)、[Sandbox 能力](/zh-CN/integrations/sandboxes)。
+交互示例见[项目教程](/zh-CN/start/project-task)，可以在浏览器检查筛选、空结果和 Reset。共享截图中不要包含带 ticket 的 URL。将预览接入产品时，还应检查过期或撤销的链接被拒绝，以及关闭 Session 后访问失效。
+
+下一步：[预览网络](/zh-CN/operate/networking)、[下载产物](/zh-CN/build/artifacts)。

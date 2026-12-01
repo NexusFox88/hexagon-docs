@@ -1,10 +1,25 @@
 ---
-title: "审批与 Tool 恢复 HTTP 契约"
+title: "审批与 Tool 恢复 API 参考"
 description: "这些接口用于检查待处理操作、记录审批决定、拒绝单次调用的补授权请求，或记录已经独立核实的远端结果。 这些决定不能混用：审批不提供账户凭据，拒绝补授权不撤销账户，确认结果不会重新发送远端写入。"
 sidebarTitle: "审批与 Tool 恢复"
 ---
 
-路径中的所有 ID 必须是 UUID。读取允许 owner 和应用 Token；三个写入操作要求 owner Token。Run、审批和 Tool call 均检查租户归属。示例使用可信后端 Token，HEXAGON_API_URL 不带 `/v1`。请求文件必须填入真实标识、哈希和相应证据；示例不是执行记录。
+使用这些接口批准或拒绝 Tool 操作、拒绝单次调用的账户授权请求，或在向 Provider 核实未知结果后恢复 Tool 调用。
+
+## 开始前
+
+- 将 `HEXAGON_API_URL` 设置为不含 `/v1` 的控制平面地址，`HEXAGON_API_TOKEN` 设置为保存在后端的 owner Token。应用 Token 可以读取审批和调用，不能作出这些决定。
+- 将 `HEXAGON_RUN_ID` 设置为要处理的 Run。以下路径中的资源 ID 均为 UUID，且必须属于当前租户。
+- 作出审批决定前，从审批列表复制该项的 `id`，设置为 `HEXAGON_APPROVAL_ID`。
+- 拒绝补授权或恢复未知结果前，从 Tool 调用列表复制该项的 `id`，设置为 `HEXAGON_CALL_ID`，并将同一项的 `request_hash` 填入请求文件。
+
+| 待处理情况 | 操作 |
+| --- | --- |
+| Run 正在等待某项操作的审批 | 查看操作内容，再批准或拒绝 |
+| Tool 调用需要账户授权，但你不打算提供 | 拒绝本次调用的授权请求；已保存的账户凭据仍可供其他调用使用 |
+| 远端操作已发出，但结果未知 | 查询 Provider 的实际记录，再登记核实后的结果；登记不会重发操作 |
+
+应用中的完整处理流程见[处理审批](/zh-CN/build/approvals)。
 
 ## 列出审批
 
@@ -136,11 +151,9 @@ async function recordVerifiedToolOutcome(
 }
 ```
 
-`saved_resolution` / `savedResolution` 的形状为 `{request_hash, outcome, text, evidence}`。`text` 是交给 Harness 的已验证结果，`evidence` 应说明对应外部记录和验证方法，不包含凭据。原始 request hash 必须来自正在调查的调用，不能为了消除冲突改取另一个 hash。如果外部结果仍不确定，不要猜测 `completed` 或 `failed` 后调用函数。
+传入已保存的 `{request_hash, outcome, text, evidence}` 请求体。`text` 填写核实后的结果，`evidence` 说明 Provider 记录和验证方法，不包含凭据。结果仍不确定时，保留未解决状态并继续调查。
 
-成功返回 `{id, state: "completed", resolution}`，即使 `resolution.outcome` 为 `failed` 也是如此。这表示 Tool 调用记录已完成，不表示外部写入成功，也不表示 Run 已完成；继续观察原 Run。HTTP 或网络错误会向调用方传播，不会被转换为外部失败结果。
-
-响应丢失后，为恢复这次结果登记，应使用相同 Run/调用 ID 和相同已保存请求体重放。网络重试时不要重新生成 evidence 文本或改变 outcome；已有记录时，字段不同会产生冲突。服务端检查原 hash、派发锁和允许状态，辅助函数不绕过这些条件。首次登记与匹配重放的状态前提不同，以上文契约为准。本地示例不能代替处理真实调用时所需的独立 Provider 证据。
+成功后，通过 [Run 事件](/zh-CN/reference/runs)继续观察原 Run。请求失败或响应丢失时，保留相同 Run/调用 ID，原样重发已保存的请求体。返回值、状态要求和冲突错误与上文 HTTP 接口一致。
 
 ## 错误与并发
 
@@ -158,4 +171,4 @@ async function recordVerifiedToolOutcome(
 
 Advisory lock 阻止结果确认与仍在进行的远端请求竞争，即使 worker 租约已过期也如此。Unknown 表示需要证据，不代表可以重发副作用。参见[对账](/zh-CN/operate/reconciliation)与[应用内审批](/zh-CN/build/approvals)。
 
-来源：[HTTP 投影与校验](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)、[审批决定与取消](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)、[Tool 恢复](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/reconciliation.ts)。
+来源：[HTTP 投影与校验](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/server.ts)、[审批决定与取消](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/runs.ts)、[Tool 恢复](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/tools/reconciliation.ts)。

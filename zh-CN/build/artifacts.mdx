@@ -10,7 +10,7 @@ sidebarTitle: "交付产物"
 
 在指令中要求 Agent 把交付文件放入其收到的 Run artifact directory。当前工作区路径为 `artifacts/<run-id>/`，每轮独立。不要仅要求“保存到项目目录”，否则文件可能存在但没有被导出。
 
-worker 在 Harness 退出后导出产物，再完成对应 Run。超出限制会显式失败，不会默默丢弃超限文件。最终回答声称创建了文件不等于导出成功；查询实际 Artifact 列表。
+执行后查询 Run 的 Artifact 列表，找到已捕获的文件。超出限制可能导致导出失败；需要的文件缺失时，检查 Run 错误。
 
 ## 下载与校验
 
@@ -85,7 +85,7 @@ worker 对未中断的终态 invocation 尝试导出，包括失败或取消的�
 
 ## 限制与保留
 
-当前每个 Run 最多 64 个文件，每文件 4 MiB，总计 8 MiB。导出不接受符号链接或非普通文件。具体校验见[产物实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts)与 Runtime 导出逻辑。
+当前每个 Run 最多 64 个文件，每文件 4 MiB，总计 8 MiB。导出不接受符号链接或非普通文件。具体校验见[产物实现](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/artifacts/artifacts.ts)与 Runtime 导出逻辑。
 
 导出内容存储于 PostgreSQL，Session close 不删除这些内容。后续 Run 修改同名工作区文件不会覆盖前一 Run 的快照。按部署需求管理数据库备份、可用容量和保留期限。
 
@@ -93,28 +93,39 @@ worker 对未中断的终态 invocation 尝试导出，包括失败或取消的�
 
 空列表时先看 Run 是否终态、文件是否写在正确目录、Harness 是否实际执行、导出是否失败。不要为了查文件重新提交任务。跨租户的 Artifact ID 不应可读；业务应用也必须验证接收者。
 
-完成验证应包含：列表存在、hash 与长度正确、文件内容符合任务、关闭 Session 后相同 Artifact ID 仍可下载。关闭失败时保留 Session 和资源记录，不能把产物成功当作云清理成功。
+下载失败时使用同一个 Artifact ID 重试。如果文件完整但内容未完成要求，可以在后续 Run 中要求修正。清理仍未完成时，保留 Session 和资源操作 ID。
 
-## 两个文件的留存练习
+## 可选：检查关闭 Session 后的下载
 
-使用专用 Session 提交任务：在提供的本轮产物目录生成 `message.txt`，内容精确为 `Hello from Hexagon` 加换行；另生成 `status.json`，内容精确为 `{"ok":true}` 加换行。按[后端接入](/zh-CN/build/backend-integration)保存提交意图与 Run ID。等待 Run 终态；本成功练习要求 `completed`，其他结果应先检查错误。
+已有的 [Python 程序](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/artifact-retention.py)和 [TypeScript 程序](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/artifact-retention.ts)会生成 `message.txt` 和 `status.json`，下载后关闭 Session，再用同样的 Artifact ID 下载。需要检查部署中的文件保留行为时，可以运行此演练。
 
-使用上文下载循环，并额外核对必需文件名及预期字节。如果任务合理地导出了其他文件，不必要求列表只能包含这两个文件。保存两个 Artifact ID 与 hash，显式关闭 Session 并确认资源清理，再用相同 ID 下载。字节应与关闭前一致；资源删除状态在 Console 中另行确认。
+程序会发现运行中的**本地控制平面**。请使用已就绪、已启用的 Vercel 和 Messages 模型连接，以及内置 Pi 1.5.2；程序采用默认的原生模型凭据模式。这套配置与 E2B 入门配置不同。每次执行创建一个云 Session，并消耗提供商和模型配额。
 
-从仓库根目录运行完整的 [Python 程序](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/artifact-retention.py)或 [TypeScript 程序](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/artifact-retention.ts)。先完成[首个 Session 指南](/zh-CN/start/first-session)中的 SDK 安装，设置已启用的连接 ID。两个程序分别创建独立云 Session，会消耗 Provider 和模型资源：
+在产品工作副本中设置连接 ID：
 
 ```sh
+export HEXAGON_EXAMPLE_SANDBOX_ID="<ready-vercel-connection-id>"
+export HEXAGON_EXAMPLE_MODEL_ID="<ready-messages-model-connection-id>"
+```
+
+选择一种语言即可。Python：
+
+```sh
+python3 -m venv .local/docs-example-venv
+.local/docs-example-venv/bin/python -m pip install ./sdk/python
 .local/docs-example-venv/bin/python examples/documentation/artifact-retention.py
 ```
+
+TypeScript 先使用 `npm ci` 安装仓库依赖，再执行：
 
 ```sh
 npm --prefix sdk/typescript run build
 ./node_modules/.bin/tsx examples/documentation/artifact-retention.ts
 ```
 
-每个程序要求两个精确文件名与精确字节，核对全部导出文件的大小和 hash，等待 `completed`，显式关闭 Session，再用每个原 Artifact ID 重新下载比较字节。允许额外产物，但同样检查。下载文件使用生成的本地名称；原始元数据与 ID 保存在私有日志中。本练习使用日志作为下载记录，上文可复用片段则独立写出 `manifest.json`。
+程序比较必需文件名与内容，检查下载完整性，并将进度保存到 `.local/docs-artifacts-python/` 或 `.local/docs-artifacts-typescript/`。成功阶段为 `closed_and_retention_checked`。通过 Session 的资源操作确认清理完成。
 
-Python 记录在 `.local/docs-artifacts-python/`，TypeScript 记录在 `.local/docs-artifacts-typescript/`。成功时日志阶段为 `closed_and_retention_checked`。十分钟观察超时不会取消任务；出错后保留日志，检查原 Session、Run 和资源操作，按首个 Session 的恢复表继续。程序拒绝覆盖现有日志，不要删除日志重试；确认清理后，先归档目录再开始独立实验。
+执行中止时，保留日志并检查其中的原 Session 和 Run。观察超时不会取消任务。程序拒绝覆盖已有日志；完成清理并归档该目录后，再开始另一次独立演练。处理方法见 [Run 恢复](/zh-CN/build/recovery)。
 
 ## 理解导出失败
 
@@ -128,4 +139,4 @@ Python 记录在 `.local/docs-artifacts-python/`，TypeScript 记录在 `.local/
 
 Runtime 快照与控制平面捕获是两个边界。Runtime 错误可能通过 worker 的 Run 错误呈现，不一定是直接下载产物接口返回的同名公共错误码。参见[限制](/zh-CN/reference/limits)与[错误](/zh-CN/reference/errors)。
 
-依据：[捕获与下载存储](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts)、[字节存储迁移](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/storage/006-artifact-content.sql)、[Runtime 导出](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/runtime/server.py)。下一步：[私有预览](/zh-CN/build/private-preview)、[持久化边界](/zh-CN/concepts/persistence)、[备份恢复](/zh-CN/operate/backup-restore)。
+依据：[捕获与下载存储](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/artifacts/artifacts.ts)、[字节存储迁移](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/storage/006-artifact-content.sql)、[Runtime 导出](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/runtime/server.py)。下一步：[私有预览](/zh-CN/build/private-preview)、[持久化边界](/zh-CN/concepts/persistence)、[备份恢复](/zh-CN/operate/backup-restore)。

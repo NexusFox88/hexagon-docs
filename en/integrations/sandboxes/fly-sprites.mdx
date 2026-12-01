@@ -7,7 +7,7 @@ It is distinct from Fly Machines: the API provider is `sprites`, the resource is
 
 ## Configure and validate
 
-Prepare a Token authorized for the intended Sprite account and submit it as the connection credential. It stays in the control plane. The examples use a local management client; see [self-hosting](/en/operate/self-host) for hosted initialization. SPRITES_TOKEN is this example's private configuration variable, not an environment value injected into the Agent.
+Set `SPRITES_TOKEN` in your local environment to a token for the intended Sprites account. Run either example against your running local control plane; remote client setup is covered in [self-hosting](/en/operate/self-host). Hexagon stores this account token in the control plane.
 
 | config field | Default | Constraint |
 | --- | --- | --- |
@@ -48,13 +48,21 @@ await client.updateConnection(connection.id, { enabled: true });
 
 Each execution creates a connection; retain and reuse its ID. Validation performs list_sprites, without allocation or Harness execution. Explicitly enable after ready validation. Revalidate and enable after configuration/Token changes. Listing success does not prove sufficient allocation quota.
 
-## First task and private access
+## Start your first Session
 
-Use connection.id as sandbox_connection_id in the [first Session](/en/start/first-session), with a compatible model/Harness. Complete task, artifacts, and close independently in Python and TypeScript.
+For this provider, set the Session's model `credential_mode` to `sandbox` and explicitly allow delivery of the model key to the Sandbox. The connector does not support `provider_native`; selecting it returns `native_credential_isolation_unsupported`.
+
+The Sandbox account key remains in the control plane. Guest code can read the model key delivered in Sandbox mode. Configure Tool credentials separately: control-plane Tools keep their keys on the server, while Sandbox Tools require their own delivery setting. See [credential settings](/en/operate/credentials).
+
+After enabling the connection below, select it in API Playground and generate a [Python or TypeScript program](/en/start/first-session) with these settings. Use the SDK you need; you do not need to run both languages to get started.
+
+Use the returned `connection.id` as `sandbox_connection_id` when creating that Session. Run a small task, inspect its output and close the Session when finished.
+
+## Open a private preview
 
 Sprites are created with `auth: sprite`. Hexagon's private transport reaches the remote port through an authenticated execution channel; the provider Token never goes to the browser. Use the [platform-authorized preview](/en/build/private-preview). The connector rejects a resource whose URL configuration is no longer private. A raw provider URL is not a stable application sharing entrypoint.
 
-Diagnose user service/port, Sprite privacy configuration, transport, and Runtime health separately. Creating another Sprite does not repair an exited application process.
+If a preview fails, check that the service is running and listening on the expected port, then inspect Sprite privacy settings, transport and Runtime health. Restart an exited service inside the existing workspace.
 
 ## Persistent workspace and standby
 
@@ -62,13 +70,7 @@ The managed root is currently `/home/sprite/.hexagon`; the platform manages Runt
 
 Provider standby can occur before platform idle_timeout. Submit the next Run to the same Session; the platform prepares Runtime before a new invocation starts. Persisted active invocations cannot be replayed merely because of wake. Authorization or approval waits are also not safely replayable tasks.
 
-Background commands use bounded detached executions, not services automatically replayed on wake. A preview service may need explicit restart; inspect the old instance first to avoid duplicated side effects. Provider-managed standby is not platform-confirmed suspension, and elapsed waiting is not evidence of compute or billing state.
-
-## Independently check the next turn
-
-Have the first turn write a known file and record a conversation test value. After the intended idle condition, submit a second turn to the same Session, asking it to read the file and recall the value. Inspect actual Tool output, terminal state, and continuation. Recheck preview services when required.
-
-Record wait conditions, Harness version, model protocol, and independent results for both SDKs. A retained file does not prove conversation continuity. Successful continuation does not establish that the provider entered a billing-defined standby state. See [idle and wake](/en/build/idle-and-wake).
+Background commands use bounded detached executions, not services automatically replayed on wake. A preview service may need explicit restart; inspect the old instance first to avoid duplicated side effects. Check the Sprites account for provider compute and billing state; Hexagon’s idle timer does not control provider standby.
 
 ## Expiry, close, and reconciliation
 
@@ -79,17 +81,3 @@ Creation derives its exact name from a persisted operation ID. Find that origina
 For 401/403, check Token permissions. For allocation failures, check resource settings and quota. For nonzero command exits, inspect original output. For unknown background startup, inspect startup markers and Runtime health. For unconfirmed deletion, retain original resource IDs and [reconcile](/en/operate/reconciliation).
 
 Sources: [Sprites connector](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/sprites.ts), [private transport](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/sprites-transport.ts). Next: [Sandbox comparison](/en/integrations/sandboxes), [persistence boundaries](/en/concepts/persistence).
-
-## Separate first-turn, continuation and standby evidence
-
-| Question | Evidence to inspect |
-| --- | --- |
-| Did real Agent work execute through the registered connector? | The [expanded Harness matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-expanded-harness-matrix.md) records independent OpenCode, Pi and the example custom-package journeys through both SDKs, including files, private previews and cleanup. |
-| Did a later turn preserve file/conversation state? | The [serverless record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-ui.md) and per-SDK matrix separately cover the provider-managed idle/next-task path. |
-| Was billable compute actually suspended? | The cited continuation results do not independently establish this state. Leave it unknown. |
-
-Early availability and transport probes in the expanded record predate the full connector journeys. Their limitations are historical findings, not a reason to erase later scoped passes or to mark every transport extension supported. The private execution transport and public preview contract are also different: reaching HTTP over the internal channel does not add browser WebSocket support.
-
-If a new turn can read its project but a preview fails, inspect the service process instead of replacing the Session. If Runtime has an interrupted invocation, investigate it before launching another process. Neither persistent files nor a sleeping resource authorizes safe replay of external side effects.
-
-Sources: [serverless contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md). Next: [idle and wake](/en/build/idle-and-wake), [Fly Machines as a separate integration](/en/integrations/sandboxes/fly-machines), [reconciliation](/en/operate/reconciliation).

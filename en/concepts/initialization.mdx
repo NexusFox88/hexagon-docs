@@ -1,114 +1,62 @@
 ---
-title: "Initialization, preflight, and pinned configuration"
-description: "Preflight checks known configuration and compatibility."
-sidebarTitle: "Initialization and pinned configuration"
+title: "Initialization and pinned configuration"
+description: "Check a Session request before creation and understand which settings an existing Session keeps."
 ---
 
-Session creation pins the selected definition. Execution still depends on cloud quota, networking, model availability, and Runtime readiness. These phases establish different facts.
+A Session keeps the configuration selected when you create it. Editing an Agent template or connection later does not rewrite that Session's initialization. Create a new Session when you want to adopt a new configuration.
 
-## Checks before creation
+## Check a request before creating a Session
 
-The control plane verifies tenant ownership and connection types, enabled/verified Sandbox and model connections, required Tool readiness, Harness version/protocol, initialization support, OCI/private-image capabilities, network policy, and required capabilities.
+Preflight checks the request without saving a Session or allocating a Sandbox. It checks:
 
-| Request | Meaning |
+- Ownership and types of the Sandbox, model and Tool connections.
+- Connection readiness and required Tool bindings.
+- Harness support for the model protocol, initialization and requested capabilities.
+- Model credential mode, Tool execution policy and network restrictions.
+- OCI and private-image support when using a registered image.
+
+Use the same request body for preflight and creation; see the [Session API](/en/reference/sessions). Creation checks it again, so a connection disabled after preflight can still prevent creation.
+
+A successful result contains `ready: true` and `readiness.cloud_execution: "not_checked"`. Inspect `connections.model` and `tool_execution` to see where credentials will be used and which Tools require the control plane online. Preflight does not reserve provider capacity or call the model.
+
+## Fix a preflight failure
+
+| Error | What to change |
 | --- | --- |
-| Ready connections with compatible Harness | Returns readiness and combination metadata, not proof of future cloud allocation |
-| OCI Harness on unsupported Provider | Rejected before execution; no silent built-in Harness fallback |
-| Required Tool not ready | Initialization fails until authorization/readiness is corrected or optionality explicitly chosen |
+| `connection_not_ready` | Validate and enable the Sandbox or model connection |
+| `missing_tool_binding` | Bind every Tool alias declared by the saved Agent |
+| `tool_not_ready` | Repair and enable a required Tool; mark it optional only if your task can defer its authorization |
+| `incompatible_model` | Select a model protocol supported by the Harness |
+| `native_credential_isolation_unsupported` | Select a provider with native model injection, or explicitly allow Sandbox credential delivery |
+| `tool_sandbox_approval_unsupported` | Execute the Tool in the control plane, or select operations that do not need approval |
+| `sandbox_oci_image_unsupported` | Select a Sandbox provider that supports OCI Harness images |
+| `missing_capability` | Choose a combination that provides the capability your task needs |
 
-Optional Tools still need valid, correctly typed, tenant-owned connection bindings. Optionality permits missing readiness, not arbitrary missing connections.
+An optional Tool still needs a valid binding owned by the tenant. Optionality defers its readiness check; it does not remove connection ownership, type or execution-policy checks. Approval, when required, happens later for a specific control-plane Tool call.
 
-Preflight does not persist a new Session or allocate its Sandbox. It may check or restore credential ingress, so absence of Sandbox creation does not mean absence of all network preparation.
+## What creation saves
 
-## Three preflight paths
+A Session records its Harness and optional image, behavior and initialization, Tool bindings and execution policies, model credential mode, resource/network policy, connection versions and configuration, and source Agent revision when applicable. Ordinary environment values are encrypted separately.
 
-These source-derived sequences are illustrative, not records of a live Provider test. All earlier checks must pass before a particular later error can be observed; the response reports the first applicable failure rather than every possible issue.
+| Stage | What you can rely on |
+| --- | --- |
+| Preflight succeeds | The current configuration passes the compatibility checks |
+| Session is created | Its selected configuration and identity are saved |
+| Run is accepted | The task is queued for execution |
+| Run completes | Read its output and exported artifacts to use the result |
 
-### A compatible request
+Cloud allocation, model availability and task execution happen after the configuration checks. If a later step fails, inspect that Run rather than repeating Session creation.
 
-```mermaid
-sequenceDiagram
-  participant A as Application backend
-  participant C as Control plane
-  participant D as PostgreSQL
-  A->>C: Preflight a complete Session request
-  C->>D: Read definition and lock tenant-owned connections
-  C->>C: Check readiness, protocol, capabilities and environment
-  C-->>A: ready true, combination and checked_at
-  Note over C,D: No Session inserted by preflight
-  A->>C: Create Session with the chosen request
-  C->>D: Recheck and persist pinned configuration
-  C-->>A: Session ID
-  Note over A,C: Submit a Run separately to begin execution
-```
+## Agent revisions and connection versions
 
-Preflight is not a reservation or a reusable authorization ticket. Creation repeats validation against then-current state. For example, a connection disabled after preflight can make creation fail even if the request body is unchanged. Cloud allocation begins through the execution/lifecycle path, not merely because preflight returned `ready: true`.
+Suppose Session A uses Agent revision 2 and Sandbox connection version 5. Editing the Agent creates revision 3; A keeps revision 2. A new Session uses the current Agent revision unless you explicitly select a historical one.
 
-### A missing required capability
+Selecting Agent revision 2 does **not** restore old connection credentials. Its connection IDs resolve against current connections when the new Session is created. Disabling a connection can block new work even for an existing Session. See [connection changes](/en/build/connection-lifecycle) before rotating credentials or changing account bindings.
 
-```mermaid
-sequenceDiagram
-  participant A as Application backend
-  participant C as Control plane
-  A->>C: Preflight with required_capabilities
-  C->>C: Resolve actual combination capabilities
-  C-->>A: 400 missing_capability
-  Note over A,C: No new Session or Sandbox from this preflight
-```
+## Inspect an existing Session
 
-For example, requesting `snapshot` when the resolved combination lacks it fails. Choose a combination with the required capability, or remove that requirement only if the product task truly does not need it. Do not remove requirements simply to get a green preflight. Some failures have more specific codes, such as `sandbox_oci_image_unsupported`; unsupported model protocols and network policies are distinct checks.
+Console's Initialization view shows the saved snapshot. Read the same information with Python `client.session_initialization(session_id)` or TypeScript `await client.sessionInitialization(sessionId)`. It remains available after the Session closes.
 
-### A required Tool cannot be used
+The snapshot shows ordinary environment names and redacts their values and credentials. The separate owner-only [environment endpoint](/en/reference/session-access) returns saved ordinary values when you need them for troubleshooting.
 
-```mermaid
-sequenceDiagram
-  participant A as Application backend
-  participant C as Control plane
-  A->>C: Preflight a definition requiring report Tool
-  alt Declared alias has no binding
-    C-->>A: 400 missing_tool_binding
-  else Bound Tool is disabled or not ready
-    C-->>A: 409 tool_not_ready
-  end
-  Note over A,C: Correct the binding or readiness, then preflight again
-```
-
-A saved Agent can declare `report` before a concrete Session binds it. Missing that binding differs from binding a real connection whose authorization is incomplete. A direct Session derives its declared Tool names from the supplied bindings; omitting a Tool there does not create a hidden required Tool. Even an optional declared Tool needs a valid binding. Optionality defers readiness, not ownership/type checks or dispatch-time authorization. Operation approval is a later decision for a specific call, not something preflight grants in advance.
-
-## What each stage actually establishes
-
-| Stage | Established fact | Still unproven |
-| --- | --- | --- |
-| Definition/schema validation | Fields and behavior have supported shapes; selected Harness definition is known | Connection readiness and future execution |
-| Connection and combination preflight | Current ownership, kind, enabled/ready state and declared capability/protocol policy are compatible | Future quota, upstream uptime, operation approval or a completed real-cloud journey |
-| Session creation | A durable Session pins resolved configuration and version references | Sandbox allocation, process startup or model task success |
-| First Run submission | The Run is accepted after current submission checks, including referenced input files | Worker provisioning and successful Harness execution |
-| Worker invocation and Tool dispatch | Current execution and authorization checks permit this action | Future external response, side-effect settlement or artifact export |
-
-The combination's compatibility and verification fields answer different questions. A supported combination can remain unverified. The preflight timestamp records a check time; it is not a lease on Provider capacity.
-
-## Agent revisions and connection versions are separate
-
-Suppose Session A is created from Agent revision 2 and Sandbox connection version 5. Editing the Agent creates revision 3; A keeps revision 2. A newly created Session without an explicit historical revision resolves the current Agent definition. Supplying revision 2 selects that saved definition, but its connection IDs still resolve through current connections during creation: it does not restore connection version 5 or old credentials.
-
-If a connection is disabled, new work is blocked by current readiness checks. Configuration or credential changes require their own validation and enablement workflow; re-enabling does not rewrite A's initialization snapshot or guarantee that its old bindings remain usable. Read the exact error and [connection lifecycle rules](/en/build/connection-lifecycle) rather than treating revision numbers as a bypass. Changing behavior for an existing task requires a new Session or an appropriate new Agent revision, not mutation of the historical snapshot.
-
-## What becomes pinned
-
-A Session records Harness identity/version and optional image metadata, behavior, Tool/protected-API aliases, resource/network policy, connection versions/configuration, and optional Agent revision. Effective merged environment values are encrypted separately; reads expose names only.
-
-Behavioral `identity` is not an authenticated account or permission grant. Instructions/context guide the Harness but do not override platform authorization. Referenced context files are checked again for existence, hash, and encoding at submission.
-
-## Inspect history
-
-Python `client.session_initialization(session_id)` and TypeScript `await client.sessionInitialization(sessionId)` return the versioned snapshot displayed by Console Initialization. It remains readable after closure. A current Agent definition is not a substitute for historical configuration.
-
-The snapshot omits credentials/environment values and is not a complete replay backup. Creating from it resolves connection IDs against current configuration and permissions. Identical IDs do not reproduce historical cloud conditions; preflight again.
-
-## Pinning is not freezing the outside world
-
-Template revision does not rewrite existing Sessions. Disabling Sandbox/model connections still blocks new Runs. A pinned definition cannot bypass current availability checks or prevent upstream deletion, quota exhaustion, or credential expiry.
-
-Sources: [Session creation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts), [initialization contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/session-initialization.md). Next: [templates](/en/build/agent-templates), [connection lifecycle](/en/build/connection-lifecycle), [file context](/en/build/project-context).
-
-Implementation details: [combination resolver](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/compatibility.ts), [submission checks](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts). Configure [Sandbox resources and network policy](/en/build/sandbox-policy), or inspect the [Session API contract](/en/reference/sessions).
+Instructions and behavioral identity guide the Harness; they do not grant account permissions. Referenced context files are checked for existence, hash and encoding when you submit a Run. See [project context](/en/build/project-context).

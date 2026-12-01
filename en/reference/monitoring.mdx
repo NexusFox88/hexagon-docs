@@ -1,14 +1,14 @@
 ---
-title: "Monitoring and collection HTTP contract"
-description: "These read models describe persisted control-plane state."
+title: "Monitoring and collection queries"
+description: "Check service health, list Sessions and find tasks or resource operations that need attention."
 sidebarTitle: "Monitoring queries"
 ---
 
-They are not direct Provider inspections, billing measurements or proof of successful model execution. All `/v1` routes require authentication and tenant scoping. Health, Run collection and Session list/activity permit application tokens; overview, pending and Fleet require an owner.
+Use these endpoints to build an operations dashboard from saved control-plane state. For a task result, query its Run; for remote resource cleanup, inspect its resource operations. All `/v1` routes require authentication and tenant scoping. Health, Run collection and Session list/activity permit application tokens; overview, pending and Fleet require an owner.
 
 ## Health
 
-`GET /v1/health` queries the database and returns process_id, boolean active_runs, api/database readiness, credentials, credential_access and execution. Optional health services can report not_configured. If credentials.state is unavailable, the route returns **503**; otherwise its normal response is **200**. Database errors use the server error handler. Inspect the fields, not just the HTTP status: the handler does not turn every degraded execution/access condition into 503.
+`GET /v1/health` queries the database and returns process_id, boolean active_runs, api/database readiness, credentials and execution. Optional health services can report not_configured. If credentials.state is unavailable, the route returns **503**; otherwise its normal response is **200**. Database errors use the server error handler. Inspect the fields, not just the HTTP status: the handler does not turn every degraded execution condition into 503.
 
 ```sh
 curl --fail-with-body --silent --show-error \
@@ -68,7 +68,7 @@ curl --fail-with-body --silent --show-error \
 
 ## Pending work
 
-`GET /v1/pending` returns **200**, `{items:[...],offset,next_offset}`. It uses the same limit/offset bounds as collection queries. Although shared parsing accepts search/state, the current SQL does not apply those two filters. Do not present them as supported filtering behavior on this endpoint.
+`GET /v1/pending` returns **200**, `{items:[...],offset,next_offset}`. It uses the same limit/offset bounds as collection queries. This endpoint supports pagination only; `search` and `state` do not filter its results.
 
 ```sh
 curl --fail-with-body --silent --show-error --get \
@@ -88,9 +88,9 @@ curl --fail-with-body --silent --show-error \
   -H "Authorization: Bearer $HEXAGON_API_TOKEN" "$HEXAGON_API_URL/v1/fleet"
 ```
 
-Fleet reports runtime_state=stopped for closed Sessions; otherwise it uses the persisted binding state. Latest_run has id/state/updated_at, selected by creation time descending. Each resource operation has id, kind, state, provider_resource_id, reason (only populated for unknown/rejected) and updated_at. Resource operations are ordered by creation time/ID; no records yield an empty array. This is not a live Provider poll and cannot prove that all remote resources are absent. Its 200-Session bound must not be used to certify global cleanup.
+Fleet reports runtime_state=stopped for closed Sessions; otherwise it uses the persisted binding state. Latest_run has id/state/updated_at, selected by creation time descending. Each resource operation has id, kind, state, provider_resource_id, reason (only populated for unknown/rejected) and updated_at. Resource operations are ordered by creation time/ID; no records yield an empty array. This is not a live Provider poll and cannot prove that all remote resources are absent. For older Sessions, use the paginated Session list and query their resource operations.
 
-Malformed query values return `400 invalid_request`. Owner-only route access with an application token returns `403 owner_token_required`; missing identity returns 401. Use [resource operations](/en/reference/resource-operations) and [Runs](/en/reference/runs) for object-specific investigation. Sources: [query implementation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/queries.ts), [Fleet projection](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts), [HTTP routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts).
+Malformed query values return `400 invalid_request`. Owner-only route access with an application token returns `403 owner_token_required`; missing identity returns 401. Use [resource operations](/en/reference/resource-operations) and [Runs](/en/reference/runs) for object-specific investigation. Sources: [query implementation](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/queries.ts), [Fleet projection](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/sessions.ts), [HTTP routes](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/server.ts).
 
 ## SDK examples: read separate operational views
 
@@ -128,11 +128,11 @@ async function readAuthenticatedHealth(client: Hexagon) {
 
 `read_operations_page` / `readOperationsPage` returns four separately queried observations, not one consistent snapshot. Pass the Session page's `next_offset` back as `session_offset` / `sessionOffset`, and the pending page's cursor independently as `pending_offset` / `pendingOffset`. A null cursor means that collection reached its observed end; do not reuse a Session offset for pending work or infer total tenant counts from either page. Concurrent changes can shift offset pages.
 
-This example selects open Sessions only; it does not include every nonclosed Session. The overview's unknown-operation count can include acknowledged operations that the pending queue omits, and activity categories can overlap. Do not add those counts together as a single fleet size. Pending rows are prompts for investigation: fetch the underlying approval, Tool call or resource operation and recheck current state before taking action. Do not turn this read helper into an automatic approval loop.
+This example selects open Sessions only; it does not include every nonclosed Session. The overview's unknown-operation count can include acknowledged operations that the pending queue omits, and activity categories can overlap. Do not add those counts together as a single fleet size. Pending rows are prompts for investigation: fetch the underlying approval, Tool call or resource operation and recheck current state before taking action.
 
-Generic `request` receives `/health`, because the SDK supplies `/v1`; passing `/v1/health` would duplicate that prefix. It returns JSON on success, while health 503 becomes an SDK exception and is not returned by this helper as a normal status object. A 200 can still contain degraded execution/access fields. These read calls do not prove live Provider state or global cleanup. Ordinary authentication, role, validation, network and decode failures propagate; the combined helper stops at the first failed read and has no partial-result recovery built in.
+Generic `request` receives `/health`, because the SDK supplies `/v1`; passing `/v1/health` would duplicate that prefix. It returns JSON on success, while health 503 becomes an SDK exception and is not returned by this helper as a normal status object. A 200 can still contain degraded execution fields. Ordinary authentication, role, validation, network and decode failures propagate; the combined helper stops at the first failed read and has no partial-result recovery built in.
 
-## Compare views without inventing a total
+## Why dashboard counts differ
 
 Consider this recorded-state example: A is open with a running Run, B is paused with a queued Run, C is open without an active Run, and D is closed with a completed Run from the last hour. There are also two unknown resource operations, one acknowledged and one awaiting review.
 

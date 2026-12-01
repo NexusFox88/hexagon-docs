@@ -18,7 +18,7 @@ description: "Blaxel 为 Hexagon 提供文件、命令和私有预览，以及 P
 
 image 是 Provider 的基础镜像配置，不等于 Hexagon 已支持此 Provider 的 OCI Harness 注册执行路径。默认镜像使用浮动标签；需要可重复环境时记录实际部署镜像与验证时间。
 
-以下示例从私有环境配置读取凭据，使用本地管理客户端。hosted 初始化见[自托管](/zh-CN/operate/self-host)。示例每次创建新连接，保存返回 ID 后复用。
+设置本地环境变量 `BLAXEL_API_KEY` 和 `BLAXEL_WORKSPACE`，再选择任一 SDK 示例连接已运行的本地控制平面。远程客户端配置见[自托管](/zh-CN/operate/self-host)。保存返回的连接 ID，用于绑定 Session。
 
 ```python
 import os
@@ -53,13 +53,23 @@ if (checked.status !== 'ready') throw new Error('Inspect Blaxel connection diagn
 await client.updateConnection(connection.id, { enabled: true });
 ```
 
-验证只调用 workspace 的 Sandbox 列表；ready 不证明配额充足或实际执行成功。创建、验证、启用是三个步骤。修改 workspace、镜像或凭据后重新验证并启用；已存在的 Session 保持固定配置。
+验证通过列出工作区 Sandbox 检查账户访问。示例在验证返回 `ready` 后启用连接。修改 workspace、镜像或凭据后，重新验证并启用，再创建新的 Session 使用更新后的设置。
+
+## 启动首个 Session
+
+使用此服务商时，将 Session 的模型 `credential_mode` 设为 `sandbox`，并明确允许把模型密钥交付到 Sandbox。连接器不支持 `provider_native`；选择该模式会返回 `native_credential_isolation_unsupported`。
+
+Sandbox 账户密钥仍保留在控制平面。guest 代码可以读取以 Sandbox 模式交付的模型密钥。Tool 凭据需单独配置：控制平面 Tool 的密钥保留在服务端，Sandbox Tool 则需要自己的交付设置。详见[凭据设置](/zh-CN/operate/credentials)。
+
+完成下方连接配置并启用后，在 API Playground 选择此连接，生成包含上述设置的 [Python 或 TypeScript 程序](/zh-CN/start/first-session)。选择你需要的 SDK 即可，不必运行两种语言才能完成入门。
 
 ## 运行任务与预览
 
-将 connection.id 用作[首个 Session 教程](/zh-CN/start/first-session)的 sandbox_connection_id，搭配兼容 Harness 和模型。分别使用 Python / TypeScript 走完创建、任务、文件产物与关闭。默认镜像是 Alpine/musl，内置 OpenCode 的安装适配处理本地二进制选择；不要把该适配理解为任意第三方可执行文件都兼容。
+将 connection.id 用作[首个 Session 教程](/zh-CN/start/first-session)的 sandbox_connection_id，搭配兼容 Harness 和模型。默认镜像是 Alpine/musl，内置 OpenCode 的安装适配处理本地二进制选择；不要把该适配理解为任意第三方可执行文件都兼容。
 
 需要预览时，在工作区启动应用，通过[私有预览](/zh-CN/build/private-preview)授权入口访问。连接器为端口建立 public=false 的预览资源，并在控制平面使用 X-Blaxel-Preview-Token。浏览器使用 Hexagon 授权，不能获得 Provider API key 或预览 Token。
+
+并发预览请求返回冲突时，保留原 Session 和端口。连接器使用稳定的端口名称找回已有端点，可通过[资源对账](/zh-CN/operate/reconciliation)检查其私有访问状态。
 
 Blaxel 入口使用 IPv6。连接器会为仅监听 IPv4 的用户应用准备桥接；原生 IPv6 应用无需这层桥接。预览失败时先检查应用是否实际监听、端口是否正确，再检查桥接和私有端点；不能通过公开端口绕过鉴权。
 
@@ -67,17 +77,17 @@ Blaxel 入口使用 IPv6。连接器会为仅监听 IPv4 的用户应用准备�
 
 当前声明是 automatic_standby，不是平台显式 pause_resume。Provider 决定进入 standby 的时机，Hexagon 不能通过 DEPLOYED 状态或本地空闲计时器确定实际计算和计费状态。下一轮继续向同一 Session submit，平台检查并准备 Runtime；不将任意后台命令当作可安全重放的服务。
 
-暂停后的文件、对话与进程连续性要按具体 Harness 单独验证。不要由一次请求成功、等待了若干秒或单轮运行成功推断整个休眠旅程通过。计费状态不可观测时明确保留未知；也不承诺空闲后零费用。
+按[空闲与唤醒](/zh-CN/build/idle-and-wake)检查待机后的文件和对话。检查预览服务是否仍在监听，按需重启。服务商的计算与计费状态请在 Blaxel 账户中查看。
 
 ## 网络与清理
 
-网络 allowlist 当前不支持，要求该策略会在分配前拒绝；不要为使示例通过而悄悄改成开放策略。若任务必须限制域名，选择声明支持的 Provider。
+需要域名出站限制时，选择 [E2B](/zh-CN/integrations/sandboxes/e2b) 或 [Modal](/zh-CN/integrations/sandboxes/modal)。Blaxel 连接会在分配 Sandbox 前拒绝允许列表策略。
 
 Session 关闭包含两类资源检查：计算 Sandbox，以及它的关联预览端点。连接器列举、删除并重新检查预览，再确认 Sandbox 删除或供应商终态；计算资源已终止不自动证明端点也已删除。即使计算资源因其他原因消失，关联资源仍需对账。
 
 Provider 响应超时、鉴权失败或网络错误不等于资源不存在。创建用持久 operation ID 派生精确名字；响应丢失后按原名字调查，不以新建 Session 代替对账。控制平面需要持续运行才能及时执行它负责的期限与清理工作。
 
-## 故障定位和完成条件
+## 故障排查
 
 | 症状 | 下一步 |
 | --- | --- |
@@ -88,14 +98,4 @@ Provider 响应超时、鉴权失败或网络错误不等于资源不存在。�
 | 预览不可达 | 应用端口、IPv4/IPv6 监听、桥接、私有端点与授权 |
 | 清理未完成 | 计算与 preview 列表分别核查，保留资源标识 |
 
-完成一次真实任务需核对回答、文件字节、预览授权、后续对话和关闭后的计算及端点清理。需要 standby 的应用增加独立恢复检查。历史 [Blaxel 证据](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-blaxel.md)与[执行矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md)提供有日期和范围的记录，本页写作没有重新运行云任务。
-
 依据：[连接器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/blaxel.ts)、[生命周期策略](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md)。下一步：[空闲与唤醒](/zh-CN/build/idle-and-wake)、[清理对账](/zh-CN/operate/reconciliation)、[Sandbox 总览](/zh-CN/integrations/sandboxes)。
-
-## 分别处理预览端点与计算资源恢复
-
-两个调用方可能在预览端点尚未创建完成时请求同一个端口。连接器使用确定性的端口名称，并可在冲突响应后找回已创建端点。不要通过新建另一个 Sandbox 或将端点改成公开来处理该竞态；保留原 Session、端口与资源身份，检查对应端点及其私有访问状态。
-
-[并发预览调查](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-blaxel.md)保留早期失败，以及后续独立调用方、重叠双 SDK 旅程通过的结果。最后审计检查八个精确资源及其预览集合，但不证明任意并发负载，也没有把所有早期 502 都归因于复现的 409 竞态。清理中 Provider 读取失败仍是未知，不能作为端点不存在的证据。
-
-连接器背景见[Blaxel 集成说明](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/blaxel.md)，任务与生命周期证据见[已验证组合](/zh-CN/integrations/verified-combinations)。下一步：[私有预览](/zh-CN/build/private-preview)、[资源对账](/zh-CN/operate/reconciliation)、[已验证组合](/zh-CN/integrations/verified-combinations)。

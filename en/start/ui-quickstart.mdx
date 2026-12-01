@@ -33,7 +33,7 @@ Open **Infrastructure → LLM → + Add model endpoint**, then choose **OpenAI C
 | --- | --- |
 | Protocol | OpenAI Chat Completions-compatible for this path |
 | Model API URL | The provider's documented base URL for that protocol, not a web chat URL |
-| Model name | `MiniMax-M3`, if available to your account; use the provider-documented Chat Completions base URL |
+| Model name | The exact API model ID available to your account |
 | Access credentials | A scoped model API key |
 | Connection name | `Tutorial Model` |
 
@@ -47,7 +47,7 @@ Click **Verify and connect** and confirm **Ready** in the list. If validation fa
 4. Use **Open provider credential settings** to get the Exa key, then fill **Access credentials**.
 5. Expand **Allowed operations**. Keep **Search** selected; **Contents** is optional and also read-only. No write operation is required.
 6. Name it `Tutorial Search`, then click **Verify and connect**. Verification performs a search and can consume Exa credits.
-7. Confirm the connection is **Ready** and shows Sandbox direct execution. An unverified permission warning is not proof every operation has been tested.
+7. Confirm the connection is **Ready** and shows Sandbox direct execution. If a permission warning appears, check that Search is allowed before continuing.
 
 Creating a Tool connection does not attach it to every Session. You will explicitly select it next. Do not paste API keys into the task prompt or environment variables.
 
@@ -75,11 +75,11 @@ Click **Send request** once. The Playground performs preflight, creates the Sess
 Keep the Session URL/ID. Observe Queued, Provisioning and Running progress until a terminal status appears; timings depend on provider provisioning and model latency.
 
 1. Confirm the Run is **Completed**, not merely that an answer appeared.
-2. Expand execution details and check an actual search Tool call and its result. An answer saying “I searched” is insufficient.
+2. Expand execution details and check an actual search Tool call and its result. Open the Tool result to see which sources it returned.
 3. Confirm the answer identifies the official source and `mcp-summary.md`.
 4. Download the exported artifact from the conversation. Open it and confirm a source URL and three substantive bullet points. Model wording and search ranking can vary.
 
-If the Run fails, inspect the error and execution events in the same Session. Use **Resource diagnostics** to distinguish cloud allocation, Harness initialization, model and Tool failures. Keep IDs; do not create repeated Sessions to hide an unknown outcome.
+If the Run fails, inspect the error and execution events in the same Session. Use **Resource diagnostics** to distinguish cloud allocation, Harness initialization, model and Tool failures. Keep the Session ID so you can inspect and recover the original task.
 
 ## 6. Continue in the same Session
 

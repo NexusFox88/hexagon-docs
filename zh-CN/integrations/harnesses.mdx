@@ -17,10 +17,12 @@ description: "Harness 是执行 Agent 逻辑的引擎。 它负责模型交互�
 
 以下预检片段复用[首个 Session](/zh-CN/start/first-session)中的已初始化客户端与已启用连接 ID，不注册镜像，也不分配 Sandbox。选择一个准确的 selector；把 Pi 换成 OpenCode 是切换 Harness，不是转换模型协议。
 
+以下示例使用 E2B，并明确将模型密钥交付到 Sandbox；Harness 和任务代码可以读取密钥。
+
 ```python
 selector = {"id": "pi", "version": "1.5.2"}
 # Alternative: {"id": "opencode", "version": "1.2.27"}
-definition = dict(harness=selector,
+definition = dict(credential_mode='sandbox', harness=selector,
                   sandbox_connection_id=sandbox_connection_id,
                   model_connection_id=model_connection_id)
 check = client.preflight_session(**definition)
@@ -31,14 +33,14 @@ if not check['ready']:
 ```typescript
 const selector = { id: 'pi', version: '1.5.2' };
 // Alternative: { id: 'opencode', version: '1.2.27' }
-const definition = { harness: selector,
+const definition = { credential_mode: 'sandbox' as const, harness: selector,
   sandbox_connection_id: sandboxConnectionId,
   model_connection_id: modelConnectionId };
 const check = await client.preflightSession(definition);
 if (!check.ready) throw new Error('Review the preflight diagnostics');
 ```
 
-然后沿教程的持久创建、提交、观察和关闭流程继续。预检 ready 证明配置兼容性检查通过，不会安装 CLI、调用模型或证明任务成功。已有 Session 固定 Harness 选择；比较两个引擎时分别创建 Session，检查实际任务结果、Tools、产物和清理。
+预检通过后，按教程创建 Session 并提交任务。首个 Run 会安装并启动 Harness。已有 Session 固定 Harness 选择；比较两个引擎时分别创建 Session，检查实际任务结果、Tools、产物和清理。
 
 ## 选择 OCI 模板
 
@@ -46,53 +48,17 @@ if (!check.ready) throw new Error('Review the preflight diagnostics');
 
 | Harness | 镜像准备方式 | 模型协议 | 选择时注意 |
 | --- | --- | --- | --- |
-| [Codex](#codex) 0.169.0 | 社区镜像或自行构建 | Responses | 通过 MCP bridge 接入 Tools |
-| [Hermes](#hermes) 2026.9.24 | 上游镜像或自行构建 | Chat Completions | 通过 MCP bridge 接入 Tools |
-| [OpenClaw](#openclaw) 2026.11.5 | 上游镜像或自行构建 | Chat Completions、Messages、Responses | 选择与模型端点一致的协议 |
-| [DeepSeek](#deepseek-harness) 0.2.2-rc.1 | 按 recipe 自行构建并发布 | Messages | 适配器的 initialization 支持有限 |
-| [OpenCode](#opencode) 1.2.27 | 上游镜像或自行构建 | Chat Completions、Messages、Responses | 也可直接使用内置版本 |
-| [Aider](#aider) 0.86.2 | 上游镜像或自行构建 | Messages | 不支持连接 Tools 或 initialization |
-| [Pi](#pi) 1.5.2 | 按 recipe 自行构建并发布 | Chat Completions、Messages、Responses | 使用内置 Pi 可省去镜像维护 |
-| [Claude Code](#claude-code) 2.1.327 | 按 recipe 自行构建并发布 | Messages | 按 Sandbox 的运行用户配置权限 |
-| [Python Agent](#python-agent) 1.0.0 | 按 recipe 自行构建并发布 | Messages | 由你的代码保存和恢复对话 |
+| Codex 0.169.0 | 社区镜像或自行构建 | Responses | 通过 MCP bridge 接入 Tools |
+| Hermes 2026.9.24 | 上游镜像或自行构建 | Chat Completions | 通过 MCP bridge 接入 Tools |
+| OpenClaw 2026.11.5 | 上游镜像或自行构建 | Chat Completions、Messages、Responses | 选择与模型端点一致的协议 |
+| DeepSeek 0.2.2-rc.1 | 按 recipe 自行构建并发布 | Messages | 不支持 initialization |
+| OpenCode 1.2.27 | 上游镜像或自行构建 | Chat Completions、Messages、Responses | 也可直接使用内置版本 |
+| Aider 0.86.2 | 上游镜像或自行构建 | Messages | 不支持连接 Tools 或 initialization |
+| Pi 1.5.2 | 按 recipe 自行构建并发布 | Chat Completions、Messages、Responses | 使用内置 Pi 可省去镜像维护 |
+| Claude Code 2.1.327 | 按 recipe 自行构建并发布 | Messages | 按 Sandbox 的运行用户配置权限 |
+| Python Agent 1.0.0 | 按 recipe 自行构建并发布 | Messages | 由你的代码保存和恢复对话 |
 
 镜像地址和构建方法见[镜像目录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/harness-images.md)。表中的协议支持描述适配器能力；选择起步配置可参考[已测试组合](/zh-CN/integrations/verified-combinations)。需要闲置休眠时，再确认 [Sandbox 的恢复方式](/zh-CN/integrations/sandboxes)。
-
-### Codex
-
-codex-v1，使用 Responses，Tools 经 MCP bridge，原生对话继续。需要核对所注册镜像的来源、digest 和具体执行证据。
-
-### Hermes
-
-hermes-v1，使用 Chat Completions，Tools 经 MCP bridge，原生对话继续。
-
-### OpenClaw
-
-openclaw-v1，声明三种模型协议，Tools 经 MCP bridge。不要把一类协议通过外推为其余两类通过。
-
-### DeepSeek Harness
-
-deepseek-v1，当前 Messages 路径，提供构建 recipe。初始化能力有限，不应声明当前适配器不支持的 initialization。构建产物发布和云执行需单独处理。
-
-### OpenCode
-
-opencode-v1，声明三种协议和 Tools。OCI OpenCode 与内置 OpenCode 是两条分发路径，Provider 要求不同。
-
-### Aider
-
-aider-v1，当前 Messages，恢复历史继续对话；当前适配器不提供连接 Tools，也不支持声明 initialization。
-
-### Pi
-
-pi-v1，三种协议，Tools 通过 Pi extension。模板可构建不等于已有可拉取镜像。
-
-### Claude Code
-
-claude-code-v1，当前 Messages，Tools 经 MCP bridge；按实际权限运行，不将 root 不兼容的 bypass 模式当默认方案。
-
-### Python Agent
-
-hexagon-json-v1，当前 Messages 示例，实现 mailbox 工具与自定义会话契约。自定义代码必须自己正确持久化对话。
 
 ## 选择与验证
 
@@ -100,4 +66,4 @@ hexagon-json-v1，当前 Messages 示例，实现 mailbox 工具与自定义会�
 
 能力声明由适配器限制。不能通过注册 `tools` 为 Aider 增加未实现功能，也不能靠换版本字符串改变镜像行为。
 
-下一步：[OCI 注册](/zh-CN/integrations/harnesses/oci)、[source package](/zh-CN/integrations/harnesses/source-package)、[模型协议](/zh-CN/integrations/model-protocols)。依据：[Runtime 协议](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/protocols.ts)、[注册检查](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/images.ts)。
+下一步：[OCI 注册](/zh-CN/integrations/harnesses/oci)、[source package](/zh-CN/integrations/harnesses/source-package)、[模型协议](/zh-CN/integrations/model-protocols)。依据：[Runtime 协议](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/harnesses/protocols.ts)、[注册检查](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/harnesses/images.ts)。

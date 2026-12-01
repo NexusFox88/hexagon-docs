@@ -21,7 +21,7 @@ Hexagon 会在任务开始前检查配置。三个检查分别回答不同的问
 
 `required_capabilities` 用于要求 Session 具备某项功能。它不会开启尚未实现的功能。例如，要求 `network_allowlist` 就需要选择能执行网络白名单的 Sandbox 适配器；Harness 配置无法代替网络控制。
 
-审批能力要求 Harness 支持 Tools、至少绑定一个 Tool，且每个绑定的 Tool 适配器都支持审批。具体操作何时需要人工确认，由该操作的策略决定。
+审批能力要求 Harness 支持 Tools、至少绑定一个 Tool，且每个绑定的 Tool 适配器都支持审批。需要审批的 Tool 必须在控制平面执行（`execution.location: control_plane`），Sandbox 内执行不支持审批。具体操作何时需要人工确认，由该操作的策略决定。
 
 ## 读取预检结果
 
@@ -46,6 +46,8 @@ Session 预检成功时返回 `ready: true`，以及解析后的组合、连接�
 | 使用私有镜像，但缺少 `private_oci_image` | 选择兼容的 Provider 并配置镜像仓库访问权限 |
 | 模型协议与 Harness 不一致 | 更换模型连接或 Harness；Hexagon 不会转换协议 |
 | 为不支持 Tools 的 Harness 绑定了 Tool | 选择支持 Tools 的 Harness |
+| 不支持原生模型凭据交付 | 选择支持原生交付的 Sandbox，或明确设置 `credential_mode: sandbox`，将凭据交付到 Sandbox 内 |
+| 需要审批的 Tool 被配置为 Sandbox 内执行 | 将 Tool 执行位置设为 `control_plane` |
 | 所需网络策略被拒绝 | 选择能执行该策略的 Provider，并放行模型和 Tool 地址 |
 
 首次配置请使用[选择首次运行配置](/zh-CN/start/setup)。已有应用请参考[选择执行组合](/zh-CN/integrations/choose)。准确字段和错误码见 [Session API](/zh-CN/reference/sessions)。

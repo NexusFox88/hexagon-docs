@@ -1,6 +1,6 @@
 ---
-title: "Register a compatibility source Harness package"
-description: "Use this page to maintain a source Harness using hexagon-json-v1."
+title: "Register a source Harness package"
+description: "Upload Python or Node.js source, register an immutable version, and execute it in a cloud Sandbox."
 sidebarTitle: "Source package registration"
 ---
 
@@ -12,11 +12,13 @@ Use a management client, validated and enabled Sandbox/model connections, and a 
 
 A package contains 1–32 UTF-8 source files totaling at most 512 KiB. Each content string also has a 262144 JavaScript code-unit limit. Paths are at most 240 characters and must be schema-compatible relative paths: no empty segments, `.`, `..`, duplicates, or file/directory conflicts. The entrypoint must be present in files.
 
-The format does not orchestrate npm/pip lockfile installation or accept binary archives. Structural validation and byte integrity do not prove executable correctness. Dependencies must already exist in the Sandbox or be managed explicitly by your package.
+The format does not orchestrate npm/pip lockfile installation or accept binary archives. Dependencies must already exist in the Sandbox or be managed explicitly by your package.
 
 ## Register and select a version
 
-These integration excerpts reuse an initialized client and connection IDs from the [first Session tutorial](/en/start/first-session). Read the existing [Python Harness example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/harnesses/python-agent/main.py) from the repository root. It uses the standard library to call a Messages model, with shell access, declared remote Tools, and conversation history.
+These integration excerpts reuse an initialized client and connection IDs from the [first Session tutorial](/en/start/first-session). Read the existing [Python Harness example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/harnesses/python-agent/main.py) from a clone of the documentation repository. It uses the standard library to call a Messages model, with shell access, declared remote Tools, and conversation history.
+
+The examples below use E2B and explicitly deliver the model key into the Sandbox. Harness and task code can read it. Use a Messages model connection for the source-package example.
 
 ```python
 from pathlib import Path
@@ -27,9 +29,10 @@ harness = client.register_harness_package(
     capabilities=["conversation", "tools", "initialization"],
     model_providers=["anthropic-compatible"],
     files=[{"path": "main.py", "content": Path(
-        "examples/harnesses/python-agent/main.py").read_text(encoding="utf-8")}],
+        "resources/examples/harnesses/python-agent/main.py").read_text(encoding="utf-8")}],
 )
 definition = dict(
+    credential_mode='sandbox',
     harness={"id": harness["id"], "version": harness["version"]},
     sandbox_connection_id=sandbox_connection_id,
     model_connection_id=model_connection_id,
@@ -49,9 +52,10 @@ const harness = await client.registerHarnessPackage({
   capabilities: ['conversation', 'tools', 'initialization'],
   model_providers: ['anthropic-compatible'],
   files: [{ path: 'main.py', content: await readFile(
-    'examples/harnesses/python-agent/main.py', 'utf8') }],
+    'resources/examples/harnesses/python-agent/main.py', 'utf8') }],
 });
 const definition = {
+  credential_mode: 'sandbox' as const,
   harness: { id: harness.id, version: harness.version },
   sandbox_connection_id: sandboxConnectionId,
   model_connection_id: modelConnectionId,
@@ -69,9 +73,9 @@ Registering identical canonical content within the tenant is idempotent. Changed
 
 Runtime starts the entrypoint in the Session workspace and supplies one JSON object on stdin followed by EOF. It contains protocol, run_id, input, initialization, model, native_session, artifact_directory, and tools; native_session may be absent initially. Your Harness stores its own history and uses the returned opaque native_session to recover it on subsequent Runs.
 
-Use the supplied `model.base_url` and `model.model`, not a hardcoded service URL. The current worker supplies `HEXAGON_MODEL_KEY` as delegated access to the protected model path; the original model account key stays in the control plane. `HEXAGON_TOOL_TOKEN` authorizes only this Run's local Tool mailbox. Never log these values, add them to model context, or export them as artifacts.
+Use the supplied `model.base_url` and `model.model`. With `credential_mode: sandbox`, `HEXAGON_MODEL_KEY` contains the original model key and task code can read it. With supported `provider_native` delivery, the process receives a placeholder and the provider injects the real credential at the network boundary. `HEXAGON_TOOL_TOKEN` authenticates this Run’s local Tool mailbox. Keep both values out of logs, model context and artifacts.
 
-Call remote Tools at `http://127.0.0.1:8765/tools/<run_id>/call` with Authorization `Bearer <HEXAGON_TOOL_TOKEN>` and JSON `{"id":"<UUID>","name":"<declared name>","arguments":{}}`. Poll the same logical call with the same id and arguments until state is completed, then process result and isError. The control plane manages authorization and approval waits. Generating another UUID can create a new operation; it is not a safe retry for an unknown external side effect. Do not bypass the mailbox to obtain bound Tool credentials.
+Call remote Tools at `http://127.0.0.1:8765/tools/<run_id>/call` with Authorization `Bearer <HEXAGON_TOOL_TOKEN>` and JSON `{"id":"<UUID>","name":"<declared name>","arguments":{}}`. Poll the same logical call with the same id and arguments until state is completed, then process result and isError. The Tool connection’s execution policy selects Sandbox or control-plane execution. Authorization and approval waits apply to control-plane Tools; Sandbox Tools use their explicitly delivered credentials and do not support per-call approval. Generating another UUID can create a new operation; it is not a safe retry for an unknown external side effect. Use the mailbox for declared Tool calls.
 
 ## Final output and failure
 
@@ -89,7 +93,7 @@ Runtime owns processes and cancellation. Disconnecting an event client does not 
 
 Treat each package id/version as immutable. The server canonicalizes the file order and capability set for its content digest; changing executable content or other definition fields under the same version is a conflict, not an update. Register the changed package under a new version, then select it for a new Session. Do not edit an existing Session's installed source to simulate a version upgrade.
 
-The package API validates the source layout and content bounds, not dependency availability or model behavior. Check the interpreter, actual imports, delegated model access, final-result parser and conversation history independently. A script that prints a success-shaped JSON result without doing the work is not a valid acceptance fixture.
+Before switching an application to the new version, check that its imports resolve in the Sandbox, it can call the configured model, and a follow-up Run can recover the saved conversation.
 
 When the program fails, return the contract's supported failure fields and a nonzero exit where appropriate; do not attach arbitrary diagnostic keys to the strict final-result object. Emit sanitized ordinary diagnostic logs separately. Preserve the original invocation and investigate Tool side effects before restarting after interruption.
 
@@ -105,8 +109,8 @@ When the program fails, return the contract's supported failure fields and a non
 
 The package API checks uploaded bytes and keeps registered versions immutable. Reuse the same version only for identical content; register a new version when the package changes.
 
-## Completion checks
+## Try the registered Harness
 
-Verify two conversation turns, an actual Tool, initialization if declared, artifacts, failed results, cancellation, and confirmed cloud cleanup. Run the whole journey independently with Python and TypeScript clients; a Harness written in Python does not replace Python SDK validation. Retain exact versions, digest, combination, and scope.
+Create a Session with the definition above, ask it to write a small file into the artifact directory, and download that file. Submit a follow-up in the same Session to check conversation continuity. If you bind a Tool, start with a read-only operation whose result you can inspect. Close the Session when finished.
 
-Sources: [source-package contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/custom-harnesses.md), [package implementation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts), [worker](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts). Next: [Harness adapters](/en/contribute/harness-adapters), [OCI registration](/en/integrations/harnesses/oci), [HTTP API](/en/reference/http).
+For implementing and testing a reusable adapter, follow [Harness development](/en/contribute/harness-adapters). For another distribution option, see [OCI registration](/en/integrations/harnesses/oci).

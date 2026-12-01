@@ -1,9 +1,9 @@
 ---
 title: "CLI and local management commands"
-description: "Hexagon currently exposes npm scripts and a local management launcher."
+description: "Start, inspect and stop a local control plane, change its configuration and export diagnostics."
 ---
 
-There is no standalone `hexagon deploy` command. Run source commands from the repository root after `npm ci`. The source of truth is [package.json](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/package.json) and [tooling/local.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/tooling/local.ts).
+Run these commands from the Hexagon source checkout after `npm ci`. The launcher is defined in [package.json](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/package.json) and [tooling/local.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/tooling/local.ts).
 
 ## Invocation and environment
 
@@ -19,8 +19,7 @@ npm run local -- doctor
 | `HEXAGON_DATA_DIR` | Data directory, resolved relative to the invoking directory; default `.local/control-plane` |
 | `DATABASE_URL` | Database used by doctor, migrations, backup and restore; default `postgres://hexagon@127.0.0.1:55432/hexagon` |
 | `PORT` | Local management health target; default `8787` on `127.0.0.1` |
-| `CLOUDFLARED_BINARY` | Executable checked by doctor; default `cloudflared` |
-| Proxy and credential-ingress environment | Applied with saved deployment settings when starting the managed service; explicit environment can override saved settings |
+| Proxy environment | Applied with saved deployment settings when starting the managed service; explicit environment can override saved settings |
 
 Use the same data directory, database and port across commands for one installation. The default database URL does not create PostgreSQL or its database. `TEST_DATABASE_URL` belongs to test scripts; it does not select the launcher's database. More deployment settings are covered in [networking](/en/operate/networking).
 
@@ -31,12 +30,12 @@ Every launcher invocation first creates the data directory if absent, including 
 | Command | Output and effects | Failure or limitation |
 | --- | --- | --- |
 | `status` | Prints authenticated health JSON, or `state: stopped` / `unreachable` based on the recorded PID | A stopped/unreachable status can still exit zero; inspect the JSON. No authenticated health means no proof of readiness. |
-| `doctor` | Prints Node, Python, OpenSSH, cloudflared and database checks; database probe is `SELECT 1` | Nonzero when Node or DB is not ready. Missing optional executables are reported but do not alone set failure. It does not verify every dependency version or cloud account. |
+| `doctor` | Prints Node, Python, OpenSSH and database checks; database probe is `SELECT 1` | Nonzero when Node or DB is not ready. Missing optional executables are reported but do not alone set failure. It does not verify every dependency version or cloud account. |
 | `start` | Applies DB migrations, loads deployment settings, starts a detached process, appends private `service.log`, records PID and waits for authenticated health | Existing healthy service returns `already_running`. An existing inaccessible managed process blocks another start. Startup deadline is 90 seconds; timeout does not establish process termination. |
-| `stop` | Checks health and process identity, sends SIGTERM, waits up to approximately 30 seconds | Active Runs/busy execution, unverified identity or still-running shutdown cause failure. No forced kill. It does not destroy cloud resources. |
+| `stop` | Checks health and process identity, sends SIGTERM, waits up to approximately 30 seconds | Unverified identity or still-running shutdown causes failure. Active Runs do not block stop; remote execution remains subject to provider lifetime and online Tool dependencies. No forced kill or cloud cleanup. |
 | `restart` | Executes stop and then start | Stop failure prevents start; not a zero-downtime restart. |
 
-Successful start output includes `state`, Console URL, the owner credential file/field location and credential-access status; it does not print the owner token. Source `npm run dev` starts the control plane in the foreground and is not the managed launcher or a file watcher. Use `npm run db:migrate` before that direct path. Do not run foreground and managed instances against the same dataset accidentally.
+Successful start output includes `state`, Console URL, the owner credential file/field location; it does not print the owner token. Source `npm run dev` starts the control plane in the foreground and is not the managed launcher or a file watcher. Use `npm run db:migrate` before that direct path. Do not run foreground and managed instances against the same dataset accidentally.
 
 Caught launcher failures print a message to stderr and set exit code 1. Normal commands exit zero unless their check sets a failure code. npm also prints its own script wrapper, so the entire `npm run` stdout should not be assumed to be a single JSON document. Do not classify readiness or cleanup using exit code alone.
 
@@ -46,18 +45,17 @@ Caught launcher failures print a message to stderr and set exit code 1. Normal c
 npm run local -- configure /absolute/path/deployment.json
 ```
 
-The file contains the deployment config object, not an API envelope. For a development instance intentionally using no credential ingress:
+The file contains the configuration object, not the API request envelope. For example, to keep only a proxy bypass list and remove any saved outbound proxy:
 
 ```json
 {
-  "no_proxy": ["localhost", "127.0.0.1"],
-  "ingress": {"mode": "disabled"}
+  "no_proxy": ["localhost", "127.0.0.1"]
 }
 ```
 
-This replaces the saved config after schema validation and revision checking; it is not a partial merge. Fields omitted from the file take schema defaults. Allowed ingress modes are `cloudflare`, `disabled` and `external` (with an HTTPS origin in `url`). `outbound_proxy` is optional; `no_proxy` defaults to an empty array. See [settings.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/settings.ts) for exact URL/schema constraints.
+This replaces saved configuration after schema validation and revision checking. Allowed fields are optional `outbound_proxy` and `no_proxy` (default `[]`). The result contains a revision and `restart_required: true`; it does not restart the service.
 
-The result contains the revision and `restart_required: true`; the command does not restart the service. An explicitly supplied process environment may still override the saved file. Disabled ingress prevents protected cloud execution from reaching the control-plane credential service; it is not a substitute for configuring a working cloud connection. Use [networking](/en/operate/networking) for external ingress and proxy setup.
+Explicit process variables can override saved settings. See [configuration reference](/en/reference/configuration) for fields and precedence, and [network setup](/en/operate/networking) for the restart procedure. Current configuration does not accept legacy `ingress` fields.
 
 ## Export diagnostics
 
@@ -65,7 +63,7 @@ The result contains the revision and `restart_required: true`; the command does 
 npm run local -- diagnostics /absolute/path/new-diagnostics.json
 ```
 
-The destination must not exist and its parent directory must exist. The command writes a mode-0600 JSON file and prints `{"written":true}`. It uses the allowlisted [support projection](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/diagnostics/support.ts): timestamp, platform/architecture/Node, reachability and service-state indicators. It does not bundle raw logs, arbitrary health fields, tokens or user prompts. An unreachable service can still produce a useful report and a successful command exit; check `reachable` and the state fields. Review the report before sharing.
+The destination must not exist and its parent directory must exist. The command writes a mode-0600 JSON file and prints `{"written":true}`. It uses the allowlisted [support projection](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/diagnostics/support.ts): timestamp, platform/architecture/Node, reachability and service-state indicators. It does not bundle raw logs, arbitrary health fields, tokens or user prompts. An unreachable service can still produce a useful report and a successful command exit; check `reachable` and the state fields. Review the report before sharing.
 
 ## Offline backup and restore
 
@@ -73,7 +71,7 @@ The destination must not exist and its parent directory must exist. The command 
 npm run local -- backup /absolute/path/new-private-backup
 ```
 
-Stop the service and close all Sessions first. Select the matching source database and data directory explicitly. The destination must be new; its parent must exist. Backup checks local identity and encryption compatibility, dumps the selected database schema with `pg_dump`, and includes `master.key`, `owner.json`, optional deployment settings, a database dump and integrity manifest. Output reports directory, schema, files and `state: verified`. The bundle contains secrets and must remain private. A failed attempt can leave a partial destination; do not reuse it as a verified backup.
+Close all Sessions and confirm cleanup, then stop the service before running the backup command. Select the matching source database and data directory explicitly. The destination must be new; its parent must exist. Backup checks local identity and encryption compatibility, dumps the selected database schema with `pg_dump`, and includes `master.key`, `owner.json`, optional deployment settings, a database dump and integrity manifest. Output reports directory, schema, files and `state: verified`. The bundle contains secrets and must remain private. A failed attempt can leave a partial destination; do not reuse it as a verified backup.
 
 ```sh
 DATABASE_URL='postgres://hexagon@127.0.0.1:5432/hexagon_restore' \
@@ -120,4 +118,4 @@ Real-cloud scripts are separate: `verify:cloud -- <private-config> [harness ...]
 
 A distribution produced by build:local has a different generated package manifest: `local`, `start` and `db:migrate`. Install its dependencies with `npm ci --omit=dev`, then use `npm run local -- start` or `npm start`. Do not expect source verification commands to exist in that distribution. No public package/download availability is implied by a successful local build.
 
-Next: [installation](/en/start/install), [local workspace](/en/operate/local-workspace), [testing](/en/contribute/testing).
+Next: [installation](/en/start/install), [configuration](/en/reference/configuration), [testing](/en/contribute/testing).

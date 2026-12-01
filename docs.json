@@ -57,7 +57,8 @@
                     "pages": [
                       "en/build/stream-events",
                       "en/build/artifacts",
-                      "en/build/private-preview"
+                      "en/build/private-preview",
+                      "en/start/project-task"
                     ],
                     "expanded": false
                   },
@@ -184,8 +185,10 @@
                 "group": "Deploy your control plane",
                 "pages": [
                   "en/operate/self-host",
+                  "en/operate/local-workspace",
                   "en/operate/networking",
-                  "en/reference/cli"
+                  "en/reference/cli",
+                  "en/reference/configuration"
                 ]
               },
               {
@@ -199,6 +202,7 @@
                 "group": "Keep it running",
                 "pages": [
                   "en/operate/observability",
+                  "en/operate/troubleshooting",
                   "en/operate/reconciliation",
                   "en/operate/capacity-and-cost"
                 ]
@@ -238,6 +242,7 @@
                     "group": "Sessions and Runs",
                     "pages": [
                       "en/reference/sessions",
+                      "en/reference/session-access",
                       "en/reference/runs",
                       "en/reference/artifacts-previews",
                       "en/reference/approvals-tools"
@@ -266,7 +271,8 @@
                     "group": "Control-plane operations",
                     "pages": [
                       "en/reference/resource-operations",
-                      "en/reference/monitoring"
+                      "en/reference/monitoring",
+                      "en/reference/deployment"
                     ],
                     "expanded": false
                   }
@@ -276,19 +282,7 @@
                 "group": "Versions and migration",
                 "pages": [
                   "en/start/version",
-                  "en/changelog",
-                  {
-                    "group": "Legacy material",
-                    "pages": [
-                      "en/operate/local-workspace",
-                      "en/reference/configuration",
-                      "en/operate/troubleshooting",
-                      "en/reference/deployment",
-                      "en/reference/session-access",
-                      "en/start/project-task"
-                    ],
-                    "expanded": false
-                  }
+                  "en/changelog"
                 ]
               }
             ]
@@ -361,7 +355,8 @@
                     "pages": [
                       "zh-CN/build/stream-events",
                       "zh-CN/build/artifacts",
-                      "zh-CN/build/private-preview"
+                      "zh-CN/build/private-preview",
+                      "zh-CN/start/project-task"
                     ],
                     "expanded": false
                   },
@@ -488,8 +483,10 @@
                 "group": "部署控制平面",
                 "pages": [
                   "zh-CN/operate/self-host",
+                  "zh-CN/operate/local-workspace",
                   "zh-CN/operate/networking",
-                  "zh-CN/reference/cli"
+                  "zh-CN/reference/cli",
+                  "zh-CN/reference/configuration"
                 ]
               },
               {
@@ -503,6 +500,7 @@
                 "group": "运行与恢复",
                 "pages": [
                   "zh-CN/operate/observability",
+                  "zh-CN/operate/troubleshooting",
                   "zh-CN/operate/reconciliation",
                   "zh-CN/operate/capacity-and-cost"
                 ]
@@ -542,6 +540,7 @@
                     "group": "Session 与 Run",
                     "pages": [
                       "zh-CN/reference/sessions",
+                      "zh-CN/reference/session-access",
                       "zh-CN/reference/runs",
                       "zh-CN/reference/artifacts-previews",
                       "zh-CN/reference/approvals-tools"
@@ -570,7 +569,8 @@
                     "group": "控制平面操作",
                     "pages": [
                       "zh-CN/reference/resource-operations",
-                      "zh-CN/reference/monitoring"
+                      "zh-CN/reference/monitoring",
+                      "zh-CN/reference/deployment"
                     ],
                     "expanded": false
                   }
@@ -580,19 +580,7 @@
                 "group": "版本与迁移",
                 "pages": [
                   "zh-CN/start/version",
-                  "zh-CN/changelog",
-                  {
-                    "group": "历史资料",
-                    "pages": [
-                      "zh-CN/operate/local-workspace",
-                      "zh-CN/reference/configuration",
-                      "zh-CN/operate/troubleshooting",
-                      "zh-CN/reference/deployment",
-                      "zh-CN/reference/session-access",
-                      "zh-CN/start/project-task"
-                    ],
-                    "expanded": false
-                  }
+                  "zh-CN/changelog"
                 ]
               }
             ]

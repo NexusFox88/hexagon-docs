@@ -1,9 +1,9 @@
 ---
 title: "接入 Fly Machines"
-description: "Fly Machines 与 Fly Sprites 是两个独立 Provider。 这里使用 fly-machines：每个 Session 创建专属 App、私有网络和 Machine。"
+description: "为每个 Session 创建专属 Fly App 和 Machine，支持私有预览与文件系统恢复。"
 ---
 
-Fly Machines 与 Fly Sprites 是两个独立 Provider。这里使用 `fly-machines`：每个 Session 创建专属 App、私有网络和 Machine。平台记录的持久资源 ID 是 App ID，因此 Machine 创建响应丢失时，已创建的 App 仍需保留并对账。
+选择 `fly-machines`，为每个 Session 创建专属 App、私有网络和 Machine，运行内置 Harness 或公开 OCI 镜像。如果需要服务商管理的持久工作区，可参考 [Fly Sprites](/zh-CN/integrations/sandboxes/fly-sprites)。
 
 ## 配置与权限
 
@@ -17,7 +17,7 @@ Fly Machines 与 Fly Sprites 是两个独立 Provider。这里使用 `fly-machin
 
 当前 Machine 使用 shared CPU、2 vCPU，不能通过未定义的 config 字段覆盖。配置中不接受已有 App 名，避免把用户共享资源当 Session 专属资源。
 
-下面使用本地管理客户端；hosted 初始化见[自托管](/zh-CN/operate/self-host)。key 从私有环境读取并保留在控制平面。示例创建新连接，保存 ID 后复用。
+在本地环境中，将 `FLY_API_TOKEN` 设置为有目标组织权限的 Token，将 `FLY_ORGANIZATION` 设置为组织 slug。选择任一 SDK 示例连接已运行的本地控制平面；远程客户端配置见[自托管](/zh-CN/operate/self-host)。保存返回的连接 ID，用于绑定 Session。
 
 ```python
 import os
@@ -52,45 +52,47 @@ await client.updateConnection(connection.id, { enabled: true });
 
 验证只列举 organization 的 App。ready 后明确启用；配置或凭据变化后重新验证、启用。已有 Session 保留固定配置。
 
+## 启动首个 Session
+
+使用此服务商时，将 Session 的模型 `credential_mode` 设为 `sandbox`，并明确允许把模型密钥交付到 Sandbox。连接器不支持 `provider_native`；选择该模式会返回 `native_credential_isolation_unsupported`。
+
+Sandbox 账户密钥仍保留在控制平面。guest 代码可以读取以 Sandbox 模式交付的模型密钥。Tool 凭据需单独配置：控制平面 Tool 的密钥保留在服务端，Sandbox Tool 则需要自己的交付设置。详见[凭据设置](/zh-CN/operate/credentials)。
+
+完成下方连接配置并启用后，在 API Playground 选择此连接，生成包含上述设置的 [Python 或 TypeScript 程序](/zh-CN/start/first-session)。选择你需要的 SDK 即可，不必运行两种语言才能完成入门。
+
 ## 内置与公开 OCI
 
 内置 Harness 路线使用 `node:24-bookworm` 基础镜像。按[首个 Session](/zh-CN/start/first-session)使用 connection.id、兼容模型和 Harness 完成任务与产物。
 
-公开 OCI 通过[镜像注册指南](/zh-CN/integrations/harnesses/oci)选择固定 digest。可参考当前注册证据中的 OpenCode 镜像：
+使用公开 OCI 镜像时，按[镜像注册指南](/zh-CN/integrations/harnesses/oci)注册 digest、协议与启动命令。可从[已测试组合](/zh-CN/integrations/verified-combinations)选择起始配置，再使用注册后的 Harness 创建 Session。
 
-`ghcr.io/anomalyco/opencode@sha256:763ea3bce6bdaee6d6092775c83c03a90b11b2a74dcfb89942a4cb82a99f974e`
-
-使用匹配的 opencode-v1 协议与 command，并从[精确组合记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/verification.ts)确认模型、SDK 和场景。登记 digest 不代表本次已运行验证；按双 SDK 分别提交任务、检查文件产物、所需 Tools 与清理。
-
-当前不支持私有镜像，提供 registry credential 会被拒绝。镜像可能需要在 VM 内安装 Python、Bash、timeout 等依赖；支持 Alpine / Debian 系准备，其他包管理器可能失败。命令以 root 执行，镜像 USER 不是已验证隔离边界。源 digest 不代表准备后的文件系统完全未变。镜像默认入口不会自动执行，Runtime 启动注册命令。
+当前不支持私有镜像，提供 registry credential 会被拒绝。镜像可能需要在 VM 内安装 Python、Bash、timeout 等依赖；支持 Alpine / Debian 系准备，其他包管理器可能失败。命令以 root 执行，不使用源镜像的 `USER` 身份。准备过程会向镜像添加依赖。镜像默认入口不会自动执行，Runtime 启动注册命令。
 
 ## 私有访问与限制
 
 没有公开 services，也不继承已有 App secrets 或 volumes。每个 App 使用自己的私有网络。预览由控制平面启动 `fly proxy`，绑定本机 loopback，经私有网络到目标 Machine；不是把账户 Token 或 Provider URL 交给浏览器。用户使用[Hexagon 预览授权](/zh-CN/build/private-preview)。
 
-本地代理监听成功不证明 WireGuard、DNS 和 guest 服务已就绪。诊断时逐层核查，不能只看本地端口。当前不声明 network_allowlist，需要受限出站的任务应选择支持的 Provider。
+预览不可用时，除了本地代理端口，还需检查 Sandbox 内的服务、私有 DNS 和 WireGuard 传输。需要域名出站限制时，可选择 [E2B](/zh-CN/integrations/sandboxes/e2b) 或 [Modal](/zh-CN/integrations/sandboxes/modal)；Fly Machines 不提供此设置。
 
 连接器文件读取最多 64 MiB，按块核验字节数；上层接口可能更小。前台命令最多 590 秒，后台最多 3600 秒；这不是整个 Run 的时长定义。
 
 ## suspend/start 与冷启动
 
-空闲采用 suspend，下一轮 submit 自动 start。Fly 可能在没有可用内存快照时冷启动，因此文档依赖边界是文件系统，而非进程内存。Runtime、对话和预览服务分别检查，不能承诺任意后台进程延续。
+空闲采用 suspend，下一轮 submit 自动 start。Fly 可能在没有可用内存快照时冷启动，文件系统会保留，但进程内存和后台服务可能丢失。唤醒后检查 Runtime 和对话，按需重启预览服务。
 
 恢复选择专属 App 中当前唯一的 Machine，获取该 Machine 的 lease 后重新读取状态，以防止旧请求竞争。它接受 started 或 suspended，拒绝 stopped 或多 Machine 状态，也不会创建替代计算资源。但这一步本身不会与另行持久保存的原始 Machine ID 比较；执行命令时还会检查 Machine 的 operation metadata 与 App operation 是否一致。empty / ambiguous 表示 App 存在但资源结构异常，需要调查。不要手工替换其中的 Machine。
 
-按[空闲与唤醒](/zh-CN/build/idle-and-wake)验证两轮文件与对话，记录精确镜像和模型协议。不要手工替换 Machine 来掩盖恢复失败。
+按[空闲与唤醒](/zh-CN/build/idle-and-wake)在同一 Session 中继续任务。恢复失败时，使用原 App ID 完成[资源对账](/zh-CN/operate/reconciliation)，再提交后续工作。
 
-## 分开判断资源观察结果
+## 排查资源状态
 
-| 观察结果 | 能证明什么 | 下一步 |
+| 资源状态 | 含义 | 下一步 |
 | --- | --- | --- |
 | App 存在，Machine 列表为空 | 仍有部分创建的资源归平台管理 | 保留 App ID，对账或关闭该 Session |
 | 唯一 Machine 为 suspended | 计算已暂停，尚未删除 | 向同一 Session 提交任务，唤醒后验证文件与 Runtime |
-| 唯一 Machine 为 stopped | 不属于当前接受的恢复状态 | 调查原资源，不用替换 Machine 掩盖失败 |
+| 唯一 Machine 为 stopped | 不属于当前接受的恢复状态 | 检查原 Machine 状态并对账 Session |
 | App 查询成功后，Machine 列表返回 404 | 子资源查询失败，不能证明 App 不存在 | 保留不确定状态，再检查 App |
 | close 后专属 App 查询明确返回 404 | 平台拥有的资源组不存在 | 再核对平台清理完成状态与保留产物 |
-
-[11 月 18 日 MiniMax 矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-minimax-matrix.md)记录了 Fly Machines 上的公开 OCI 任务，包括固定 digest 的 OpenCode 组合。验证范围是双 SDK 的原生对话继续、远程 Tool、环境、产物与清理，不代表每个单元都重新执行了 Web/预览或空闲旅程。使用精确组合记录中的镜像、协议和模型条目，不能仅凭镜像名称推断兼容。
 
 ## 清理与对账
 

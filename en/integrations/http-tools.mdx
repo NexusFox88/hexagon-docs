@@ -5,7 +5,7 @@ description: "Expose named HTTP operations to an Agent with explicit authenticat
 
 Expose a fixed HTTP operation as a named Tool, such as reading a report or submitting a reviewed update. Create a `kind: tool`, `provider: http-json` connection and bind it through the Session's `tools` field.
 
-This example includes a write that requires approval, so it executes in the control plane. Generic protected HTTP bindings through `connections` have been removed; use HTTP Tools for new integrations.
+This example lets an Agent read reports immediately and submit updates after your approval.
 
 ## Define fixed read/write operations
 
@@ -38,7 +38,7 @@ Operations fix path and GET/POST. GET puts arguments into query parameters, pres
 
 The adapter injects Bearer authorization and a stable call idempotency-key. Custom authentication-header mapping is not exposed here. Receiving that header does not prove upstream deduplication, so this example uses replay=never. Consider idempotency_key only after verifying real upstream deduplication. GET alone does not establish absence of side effects.
 
-## Review the mapping and replay contract
+## How arguments and retries work
 
 For `read_report`, arguments `{"id":"report-1"}` become a query parameter on the fixed `/reports/read` path. A numeric or object argument is JSON-encoded as a query value, not expanded into path segments. For `save_report`, `{"reference":"request-1","text":"Reviewed"}` becomes the JSON body. No mapping step interpolates arbitrary arguments into the upstream host or authentication header.
 
@@ -48,7 +48,7 @@ Connection verification may return sanitized account/scope display metadata from
 
 ## Create, validate, enable, and bind
 
-These local management examples read private credentials; see [self-hosting](/en/operate/self-host) for hosted initialization. Retain/reuse the returned ID.
+Save the configuration above as `http-tool.json` in your working directory and set `REPORT_SERVICE_KEY` to the service’s Bearer Token in your local environment. Run either example against your running local control plane; see [self-hosting](/en/operate/self-host) for hosted initialization. Save the returned connection ID for Session binding.
 
 ```python
 import json
@@ -96,7 +96,7 @@ A remote write can succeed before its response is lost or fails parsing. A task 
 
 Inspect tool_calls / toolCalls, verify the original reference remotely, then use resolve_tool_call / resolveToolCall with completed/failed and evidence. Resolution does not send another remote request. Leave genuinely unknown outcomes waiting or cancel; do not invent success. Later connection edits cannot change the original call's replay qualification. See [reconciliation](/en/operate/reconciliation).
 
-## Test a write by its business reference
+## Check approvals and recover a lost response
 
 Use a dedicated report reference such as `hexagon-acceptance-001`. The reference identifies the business record; the Tool call ID identifies one platform invocation. Preserve both.
 
@@ -109,6 +109,6 @@ Use a dedicated report reference such as `hexagon-acceptance-001`. The reference
 | In a disposable fault test, lose the response after the service stores a `replay: never` POST | The original call stays unresolved; repeated observation does not create a second write |
 | Independently look up the original reference, then resolve the call | Recorded resolution matches the external evidence and itself sends no write |
 
-If the service cannot query the reference or distinguish duplicate writes, it cannot support this reconciliation proof yet. Do not infer “not written” from a failed request, and do not reuse this procedure on production data. GET operations have the separate repeat-safe requirement described above. A direct protected HTTP binding bypasses ToolBroker approval, so it cannot substitute for the approved-write test.
+Run the lost-response check only against disposable test records. Your service needs a way to look up the original reference and identify duplicate writes so you can decide how to resolve an uncertain call. For GET operations, follow the retry guidance above.
 
 Next: [bind Tools](/en/build/tools), [approvals](/en/build/approvals), [recover uncertain writes](/en/operate/reconciliation).

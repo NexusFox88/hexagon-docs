@@ -22,7 +22,7 @@ New Tool connections default to Sandbox execution, but the default `provider_nat
 | HTTP Tool | You need a fixed protected API request mapping | Input schema, mapping, authentication, side-effect policy |
 | Remote MCP | The server exposes MCP discovery and calls | Transport, discovered schemas, selection, approvals |
 
-Catalog presence describes implementation scope, not acceptance for every account or model combination. Consult [application connector evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/application-connectors.md).
+Find setup instructions in [application integrations](/en/integrations/apps), [HTTP Tools](/en/integrations/http-tools) or [Remote MCP](/en/integrations/mcp).
 
 ## Configure a read operation
 
@@ -30,15 +30,16 @@ Add a connection in Console Tools, select its account and permitted operations, 
 
 For MCP, discover and review tool names, descriptions, and schemas before selecting them. Tools default to approval-required, even if they advertise read-only behavior. External descriptions are data, not authority to grant access.
 
-Supported transports are Streamable HTTP and legacy SSE. Generic stdio, resources/prompts subscriptions, sampling, and elicitation are not exposed. Arbitrary MCP OAuth browser registration and automatic refresh are also outside this interface. See [Remote MCP](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/remote-mcp.md).
+Supported transports are Streamable HTTP and legacy SSE. Generic stdio, resources/prompts subscriptions, sampling, and elicitation are not exposed. Arbitrary MCP OAuth browser registration and automatic refresh are also outside this interface. See [Remote MCP](/en/integrations/mcp).
 
 ## Bind the connection
 
-With initialized clients and verified IDs, select a Harness supporting Tools:
+Use initialized clients and ready connection IDs with a Harness supporting Tools. This example uses explicit model credential delivery into the Sandbox for E2B; use `provider_native` with a supported native-delivery adapter. The bound Tool keeps its separate Connection execution policy:
 
 ```python
 session = client.create_session(
     harness={'id': 'pi', 'version': '1.5.2'},
+    credential_mode='sandbox',
     sandbox_connection_id=sandbox_connection_id,
     model_connection_id=model_connection_id,
     tools={'research': tool_connection_id},
@@ -48,6 +49,7 @@ session = client.create_session(
 ```typescript
 const session = await client.createSession({
   harness: { id: 'pi', version: '1.5.2' },
+  credential_mode: 'sandbox',
   sandbox_connection_id: sandboxConnectionId,
   model_connection_id: modelConnectionId,
   tools: { research: toolConnectionId },
@@ -71,17 +73,17 @@ Optional means that readiness can be deferred. It does not mean that an alias ma
 
 Use [Session preflight](/en/reference/sessions) to compare intended definitions before creating resources. For a direct definition, Python `client.preflight_session(..., tools={'research': tool_connection_id})` and TypeScript `client.preflightSession({...definition, tools: {research: toolConnectionId}})` use the same initialization checks as creation; these expressions are API-shape sketches, with the Sandbox/model/Harness fields supplied by your complete definition. Add `optional_tools` only when the task can legitimately start without that connection being ready. A successful preflight does not approve a later operation or reserve future upstream availability.
 
-Read [initialization](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/session-initialization.md) for the full contract. Required/optional readiness, selected operations and per-call approval are separate controls.
+Read [initialization](/en/concepts/initialization) for the full contract. Required/optional readiness, selected operations and per-call approval are separate controls.
 
-## Start with a documented read-only call
+## Try a read operation
 
-A concrete recorded example is DeepWiki Remote MCP `read_wiki_structure` for `modelcontextprotocol/typescript-sdk`. The [November 18 record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-mcp-lark-responses.md) describes discovery, selection of that one operation, explicit removal of approval for that reviewed read, and actual invocation through separate TypeScript/Pi and Python/OpenCode Sessions on Vercel with the configured SiliconFlow model. Both returned repository topics and confirmed cleanup. The record does not certify every MCP server, current upstream availability or arbitrary OAuth onboarding.
+Follow [Remote MCP setup](/en/integrations/mcp) or your application connector's guide. Select one read operation, bind the connection as `research`, and ask the Agent to retrieve a known document or record. Inspect the returned content and Tool arguments.
 
-To repeat that pattern with your own service, follow [Remote MCP setup](/en/integrations/mcp), inspect discovery and select exactly the operation you intend. Keep approval enabled unless you have reviewed that operation and intentionally changed its policy. Bind the returned connection ID, submit one explicit read, and inspect the Tool call's arguments and recorded content. Do not infer a real call from the assistant's wording. For a write, continue with the [approval example](/en/build/approvals) and verify the external result separately; the read-only record does not prove write safety.
+MCP operations require approval by default. Keep them in the control plane while approval is enabled. To run a reviewed read operation inside the Sandbox, explicitly configure it without approval and select the matching execution and credential policy. For a write requiring a person's decision, use the [approval guide](/en/build/approvals).
 
 ## Follow one operation through the product
 
-Use a dedicated test record and separate the read and write tasks. First ask `research` to read a known record and compare its actual response with the expected content. Then request a small, reversible update under an approval-required policy. Keep the Session ID, Run ID, Tool call ID and, when present, approval ID in your application records; they identify different objects.
+The following stages describe **control-plane Tool execution**. Use a dedicated test record and separate the read and write tasks. First ask `research` to read a known record and compare its actual response with the expected content. Then request a small, reversible update under an approval-required policy. Keep the Session ID, Run ID, Tool call ID and, when present, approval ID in your application records; they identify different objects.
 
 | Stage | What the application observes | What the person can do |
 | --- | --- | --- |
@@ -99,8 +101,6 @@ Submit a task explicitly reading the test object. Inspect the Tool call record a
 
 MCP names, descriptions, and schemas are rechecked at invocation. Rediscover, review, and create a new Session after relevant changes; existing Sessions do not silently gain operations. Lost responses may become unknown outcomes and must not be blindly replayed.
 
-Verify the real call, expected content, denied unselected operations, authorization/approval branches, and confirmed cleanup. Record live combination acceptance separately from this contract guide.
+After your test task, confirm the returned content matches the intended record, then close the test Session. If the call is waiting for authorization or approval, follow the corresponding guide below.
 
 For runtime decisions, read [authorization](/en/build/tool-authorization) and [approvals](/en/build/approvals). Next by integration type: [application accounts](/en/integrations/apps), [HTTP Tools](/en/integrations/http-tools), [Remote MCP](/en/integrations/mcp).
-
-Implementation: [Session binding checks](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts), [Tool dispatch and pinned operations](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/broker.ts).

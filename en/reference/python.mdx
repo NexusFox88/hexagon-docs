@@ -3,7 +3,7 @@ title: "Python SDK reference"
 description: "The current package is hexagon-agent-sdk version 0.1.0, imported as hexagon, requiring Python 3.10+."
 ---
 
-The current package is `hexagon-agent-sdk` version `0.1.0`, imported as `hexagon`, requiring Python 3.10+. Install from this checkout until a verified public distribution is available:
+The current package is `hexagon-agent-sdk` version `0.1.0`, imported as `hexagon`, requiring Python 3.10+. Install from the product checkout prepared in [installation](/en/start/install). Run these commands in the `Hexagon` repository root:
 
 ```sh
 python3 -m venv .venv
@@ -11,7 +11,9 @@ python3 -m venv .venv
 python3 -m pip install ./sdk/python
 ```
 
-The client uses synchronous standard-library HTTP calls. It is not an async client; calls and stream iteration block the calling thread. Package version alone does not identify every development snapshot. Record your installed artifact alongside the server revision. See [package metadata](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/python/pyproject.toml).
+The client uses synchronous standard-library HTTP calls. It is not an async client; calls and stream iteration block the calling thread. Package version alone does not identify every development snapshot. Record your installed artifact alongside the server revision. See [package metadata](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/sdk/python/pyproject.toml).
+
+For your first integration, follow [backend integration](/en/build/backend-integration) and the [complete examples](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/README.md). Use this page to look up individual calls and their return values.
 
 ## Client and identity
 
@@ -29,94 +31,127 @@ client = Hexagon.local()
 
 `base_url` is the control-plane origin without `/v1`; the client appends `/v1`. The constructor does not validate credentials by making a request. `timeout` defaults to 90 seconds and applies to HTTP operations, including reads; it is not a Run execution deadline.
 
-`local(data_directory=None, base_url=None, timeout=90)` reads local discovery and owner files. Explicit data directory selects that workspace; otherwise discovery checks the workspace and configured/user descriptor. The optional base URL checks endpoint consistency rather than turning local mode into remote authentication. Private-file/loopback checks can fail before HTTP. See [local.py](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/python/hexagon/local.py). Local calls disable redirects; explicit clients use urllib's default redirect behavior, so configure the actual trusted origin without relying on redirects.
+`local(data_directory=None, base_url=None, timeout=90)` reads local discovery and owner files. Explicit data directory selects that workspace; otherwise discovery checks the workspace and configured/user descriptor. The optional base URL checks endpoint consistency rather than turning local mode into remote authentication. Private-file/loopback checks can fail before HTTP. See [local.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/sdk/python/hexagon/local.py). Local calls disable redirects; explicit clients use urllib's default redirect behavior, so configure the actual trusted origin without relying on redirects.
 
 No client-wide `close()` or async context manager exists. `client.close(session_id)` closes a Session and initiates its resource lifecycle; it is not HTTP-client disposal. Ordinary responses use context managers internally. Explicitly close a partially consumed generator if you retain it; stopping observation does not cancel a Run.
 
 ## Public method inventory
 
-The following signatures and request expressions are generated from the Python AST, including keyword-only parameters and defaults. Paths are SDK expressions: `{...}` denotes values inserted/encoded by the implementation. Except binary downloads, event generators, constructors and HTTP 204, methods return the JSON-decoded HTTP value (normally a dict), without typed model-object conversion. Collection envelopes remain intact, for example `events()['events']` and `artifacts()['artifacts']`; there is no automatic pagination.
+The table lists method signatures and their HTTP endpoints. Endpoint paths are relative to `/v1`; braces denote resource IDs or query values. Except binary downloads, event generators, constructors and HTTP 204, methods return the JSON-decoded HTTP value (normally a dict), without typed model-object conversion. Collection envelopes remain intact, for example `events()['events']` and `artifacts()['artifacts']`; there is no automatic pagination.
+
+### Client and requests
 
 | Signature (self/cls omitted) | HTTP mapping / return mode | Call context |
 | --- | --- | --- |
-| `local(*, data_directory=None, base_url=None, timeout=90)` | Local discovery → Hexagon instance / 本地发现 | [Contract/errors](/en/operate/local-workspace) · [Example](/en/reference/python#client-and-identity) |
-| `__init__(base_url, token, timeout=90)` | Hexagon instance; no HTTP request / 无请求 | [Contract/errors](/en/operate/local-workspace) · [Example](/en/reference/python#client-and-identity) |
+| `local(*, data_directory=None, base_url=None, timeout=90)` | Local discovery → Hexagon instance | [Contract/errors](/en/operate/local-workspace) · [Example](/en/reference/python#client-and-identity) |
+| `__init__(base_url, token, timeout=90)` | Hexagon instance; no HTTP request | [Contract/errors](/en/operate/local-workspace) · [Example](/en/reference/python#client-and-identity) |
 | `request(method, path, body=None, headers=None)` | JSON-decoded value; 204 → None | [Contract/errors](/en/reference/http) · [Example](/en/reference/monitoring) |
-| `create_preview(session_id, port, ttl_seconds=600)` | `POST` `f"/sessions/{quote(session_id, safe='')}/previews"` | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/private-preview) |
-| `revoke_preview(preview_id)` | `DELETE` `f"/previews/{quote(preview_id, safe='')}"` | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/private-preview) |
-| `register_harness(*, image, **configuration)` | `POST` `'/harnesses'` | [Contract/errors](/en/reference/harness-registration) · [Example](/en/integrations/harnesses/oci) |
-| `register_harness_package(**package)` | `POST` `'/harness-packages'` | [Contract/errors](/en/reference/harness-registration) · [Example](/en/integrations/harnesses/source-package) |
-| `catalog()` | `GET` `'/catalog'` | [Contract/errors](/en/reference/harness-registration) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
-| `applications()` | `GET` `'/applications'` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
-| `configure_application_oauth(provider, **configuration)` | `PUT` `f"/applications/{quote(provider, safe='')}/oauth-client"` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
-| `authorize_connection(connection_id)` | `POST` `f"/connections/{quote(connection_id, safe='')}/authorize"` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
-| `authorization_flow(flow_id)` | `GET` `f"/authorization-flows/{quote(flow_id, safe='')}"` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
-| `cancel_authorization(flow_id)` | `DELETE` `f"/authorization-flows/{quote(flow_id, safe='')}"` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
-| `create_secret(*, name, value)` | `POST` `'/secrets'` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
-| `session_environment(session_id)` | `GET` `f"/sessions/{quote(session_id, safe='')}/environment"` | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
-| `session_authorization(session_id)` | `GET` `f"/sessions/{quote(session_id, safe='')}/authorization"` | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
-| `revoke_session_connection(session_id, connection_id)` | `DELETE` `f"/sessions/{quote(session_id, safe='')}/connections/{quote(connection_id, safe='')}"` | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
-| `list_secrets()` | `GET` `'/secrets'` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
-| `secret(secret_id)` | `GET` `f"/secrets/{quote(secret_id, safe='')}"` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
-| `update_secret(secret_id, **changes)` | `PATCH` `f"/secrets/{quote(secret_id, safe='')}"` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
-| `delete_secret(secret_id)` | `DELETE` `f"/secrets/{quote(secret_id, safe='')}"` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
-| `create_access(session, connection_id)` | `POST` `f"/sessions/{quote(session, safe='')}/access"` | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
-| `list_access(session)` | `GET` `f"/sessions/{quote(session, safe='')}/access"` | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
-| `revoke_access(grant_id)` | `DELETE` `f"/access/{quote(grant_id, safe='')}"` | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
-| `overview()` | `GET` `'/overview'` | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
-| `list_sessions(**query)` | `GET` `'/sessions?' + urlencode(query)` | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
-| `list_runs(**query)` | `GET` `'/runs?' + urlencode(query)` | [Contract/errors](/en/reference/runs) · [Example](/en/reference/python#read-bounded-pages-of-run-summaries) |
-| `pending(limit=25, offset=0)` | `GET` `f'/pending?limit={limit}&offset={offset}'` | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
-| `approvals(run_id)` | `GET` `f"/runs/{quote(run_id, safe='')}/approvals"` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/approvals) |
-| `connection_dependencies(connection_id)` | `GET` `f"/connections/{quote(connection_id, safe='')}/dependencies"` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
-| `list_tokens()` | `GET` `'/tokens'` | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
-| `create_token(label, expires_in_days=30)` | `POST` `'/tokens'` | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
-| `rotate_token(token_id)` | `POST` `f"/tokens/{quote(token_id, safe='')}/rotate"` | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
-| `revoke_token(token_id)` | `DELETE` `f"/tokens/{quote(token_id, safe='')}"` | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
-| `deployment()` | `GET` `'/deployment'` | [Contract/errors](/en/reference/deployment) · [Example](/en/reference/deployment) |
-| `update_deployment(config, expected_revision)` | `PUT` `'/deployment'` | [Contract/errors](/en/reference/deployment) · [Example](/en/reference/deployment) |
-| `retry_ingress()` | `POST` `'/deployment/ingress/retry'` | [Contract/errors](/en/reference/deployment) · [Example](/en/reference/deployment) |
-| `resource_operations(limit=50, offset=0)` | `GET` `f'/resource-operations?limit={limit}&offset={offset}'` | [Contract/errors](/en/reference/resource-operations) · [Example](/en/operate/reconciliation) |
-| `resource_operation(operation_id)` | `GET` `f"/resource-operations/{quote(operation_id, safe='')}"` | [Contract/errors](/en/reference/resource-operations) · [Example](/en/operate/reconciliation) |
-| `review_resource_operation(operation_id, action, note='')` | `POST` `f"/resource-operations/{quote(operation_id, safe='')}/review"` | [Contract/errors](/en/reference/resource-operations) · [Example](/en/operate/reconciliation) |
-| `list_agents()` | `GET` `'/agents'` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| `agent(agent_id)` | `GET` `f"/agents/{quote(agent_id, safe='')}"` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| `revise_agent(agent_id, definition, expected_revision)` | `PUT` `f"/agents/{quote(agent_id, safe='')}"` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| `archive_agent(agent_id)` | `POST` `f"/agents/{quote(agent_id, safe='')}/archive"` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| `copy_agent(agent_id, name)` | `POST` `f"/agents/{quote(agent_id, safe='')}/copy"` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| `preflight_agent(definition, bindings)` | `POST` `'/agents/preflight'` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| `preflight_session(**definition)` | `POST` `'/sessions/preflight'` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/sandbox-policy) |
-| `list_connections()` | `GET` `'/connections'` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
-| `connection(connection_id)` | `GET` `f"/connections/{quote(connection_id, safe='')}"` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
-| `create_connection(**definition)` | `POST` `'/connections'` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
-| `discover_mcp_tools(connection_id)` | `POST` `f"/connections/{quote(connection_id, safe='')}/discover-mcp"` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
-| `connection_authorization(connection_id)` | `GET` `f"/connections/{quote(connection_id, safe='')}/authorization"` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
-| `disconnect_connection(connection_id)` | `POST` `f"/connections/{quote(connection_id, safe='')}/disconnect"` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
-| `validate_connection(connection_id)` | `POST` `f"/connections/{quote(connection_id, safe='')}/validate"` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
-| `update_connection(connection_id, **changes)` | `PATCH` `f"/connections/{quote(connection_id, safe='')}"` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
-| `delete_connection(connection_id)` | `DELETE` `f"/connections/{quote(connection_id, safe='')}"` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
-| `create_agent(*, env=None, **definition)` | `POST` `'/agents'` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| `create_session(*, env=None, **definition)` | `POST` `'/sessions'` | [Contract/errors](/en/reference/sessions) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.py) |
-| `session_initialization(session_id)` | `GET` `f"/sessions/{quote(session_id, safe='')}/initialization"` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/agent-templates) |
-| `session(session_id)` | `GET` `f"/sessions/{quote(session_id, safe='')}"` | [Contract/errors](/en/reference/sessions) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.py) |
-| `upload(session_id, files)` | `POST` `f"/sessions/{quote(session_id, safe='')}/files"` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/project-context) |
-| `submit(session_id, text, idempotency_key, *, origin=None)` | `POST` `f"/sessions/{quote(session_id, safe='')}/runs"` | [Contract/errors](/en/reference/runs) · [Example](/en/build/backend-integration) |
-| `run(run_id)` | `GET` `f"/runs/{quote(run_id, safe='')}"` | [Contract/errors](/en/reference/runs) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.py) |
-| `tool_calls(run_id)` | `GET` `f"/runs/{quote(run_id, safe='')}/tool-calls"` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/tool-authorization) |
-| `deny_tool_authorization(run_id, call_id, request_hash)` | `POST` `f"/runs/{quote(run_id, safe='')}/tool-calls/{quote(call_id, safe='')}/deny-authorization"` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/tool-authorization) |
-| `resolve_tool_call(run_id, call_id, **resolution)` | `POST` `f"/runs/{quote(run_id, safe='')}/tool-calls/{quote(call_id, safe='')}/resolve"` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/reference/approvals-tools) |
-| `cancel(run_id)` | `POST` `f"/runs/{quote(run_id, safe='')}/cancel"` | [Contract/errors](/en/reference/runs) · [Example](/en/build/recovery) |
-| `pause(session_id, scope='session')` | `POST` `f"/sessions/{quote(session_id, safe='')}/pause"` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/idle-and-wake) |
-| `resume(session_id)` | `POST` `f"/sessions/{quote(session_id, safe='')}/resume"` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/idle-and-wake) |
-| `session_activity(period='24h')` | `GET` `f'/sessions/activity?period={period}'` | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
-| `close(session_id)` | `POST` `f"/sessions/{quote(session_id, safe='')}/close"` | [Contract/errors](/en/reference/sessions) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.py) |
-| `decide(approval_id, approved)` | `POST` `f"/approvals/{quote(approval_id, safe='')}/decision"` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/approvals) |
-| `events(run_id, after='0')` | `GET` `f"/runs/{quote(run_id, safe='')}/events?after={quote(str(after), safe='')}"` | [Contract/errors](/en/reference/runs) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.py) |
-| `artifacts(run_id)` | `GET` `f"/runs/{quote(run_id, safe='')}/artifacts"` | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/artifacts) |
-| `download_artifact(artifact_id)` | `GET` `f"/artifacts/{quote(artifact_id, safe='')}/content"`; bytes | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/artifacts) |
-| `stream(run_id, after='0')` | `GET` `f"/runs/{quote(run_id, safe='')}/stream?after={quote(str(after), safe='')}"`; generator[dict] | [Contract/errors](/en/reference/runs) · [Example](/en/build/stream-events) |
 
-Regenerate with `python3 tooling/generate-python-doc-index.py`. This extracts signatures and request mapping, not server schemas or authorization. `**definition`, `**changes`, `**package`, `**resolution` and `**configuration` forward JSON fields validated by the server. See [configuration](/en/reference/configuration), [limits](/en/reference/limits), and linked workflow guides below. A method's existence does not grant the caller management permission.
+### Sessions and Runs
+
+| Signature (self/cls omitted) | HTTP mapping / return mode | Call context |
+| --- | --- | --- |
+| `session_environment(session_id)` | `GET` `/sessions/{session_id}/environment` | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
+| `session_authorization(session_id)` | `GET` `/sessions/{session_id}/authorization` | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
+| `list_sessions(**query)` | `GET` `/sessions?{query}` | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
+| `list_runs(**query)` | `GET` `/runs?{query}` | [Contract/errors](/en/reference/runs) · [Example](/en/reference/python#read-bounded-pages-of-run-summaries) |
+| `preflight_session(**definition)` | `POST` `/sessions/preflight` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/sandbox-policy) |
+| `discover_mcp_tools(connection_id)` | `POST` `/connections/{connection_id}/discover-mcp` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
+| `create_session(*, env=None, **definition)` | `POST` `/sessions` | [Contract/errors](/en/reference/sessions) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.py) |
+| `session_initialization(session_id)` | `GET` `/sessions/{session_id}/initialization` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/agent-templates) |
+| `session(session_id)` | `GET` `/sessions/{session_id}` | [Contract/errors](/en/reference/sessions) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.py) |
+| `upload(session_id, files)` | `POST` `/sessions/{session_id}/files` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/project-context) |
+| `submit(session_id, text, idempotency_key, *, origin=None)` | `POST` `/sessions/{session_id}/runs` | [Contract/errors](/en/reference/runs) · [Example](/en/build/backend-integration) |
+| `run(run_id)` | `GET` `/runs/{run_id}` | [Contract/errors](/en/reference/runs) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.py) |
+| `cancel(run_id)` | `POST` `/runs/{run_id}/cancel` | [Contract/errors](/en/reference/runs) · [Example](/en/build/recovery) |
+| `pause(session_id, scope='session')` | `POST` `/sessions/{session_id}/pause` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/idle-and-wake) |
+| `resume(session_id)` | `POST` `/sessions/{session_id}/resume` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/idle-and-wake) |
+| `close(session_id)` | `POST` `/sessions/{session_id}/close` | [Contract/errors](/en/reference/sessions) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.py) |
+| `events(run_id, after='0')` | `GET` `/runs/{run_id}/events?after={after}` | [Contract/errors](/en/reference/runs) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.py) |
+| `stream(run_id, after='0')` | `GET` `/runs/{run_id}/stream?after={after}`; generator[dict] | [Contract/errors](/en/reference/runs) · [Example](/en/build/stream-events) |
+
+### Results and approvals
+
+| Signature (self/cls omitted) | HTTP mapping / return mode | Call context |
+| --- | --- | --- |
+| `create_preview(session_id, port, ttl_seconds=600)` | `POST` `/sessions/{session_id}/previews` | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/private-preview) |
+| `revoke_preview(preview_id)` | `DELETE` `/previews/{preview_id}` | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/private-preview) |
+| `approvals(run_id)` | `GET` `/runs/{run_id}/approvals` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/approvals) |
+| `tool_calls(run_id)` | `GET` `/runs/{run_id}/tool-calls` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/tool-authorization) |
+| `deny_tool_authorization(run_id, call_id, request_hash)` | `POST` `/runs/{run_id}/tool-calls/{call_id}/deny-authorization` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/tool-authorization) |
+| `resolve_tool_call(run_id, call_id, **resolution)` | `POST` `/runs/{run_id}/tool-calls/{call_id}/resolve` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/reference/approvals-tools) |
+| `decide(approval_id, approved)` | `POST` `/approvals/{approval_id}/decision` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/approvals) |
+| `artifacts(run_id)` | `GET` `/runs/{run_id}/artifacts` | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/artifacts) |
+| `download_artifact(artifact_id)` | `GET` `/artifacts/{artifact_id}/content`; bytes | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/artifacts) |
+
+### Connections and OAuth
+
+| Signature (self/cls omitted) | HTTP mapping / return mode | Call context |
+| --- | --- | --- |
+| `applications()` | `GET` `/applications` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
+| `configure_application_oauth(provider, **configuration)` | `PUT` `/applications/{provider}/oauth-client` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
+| `authorize_connection(connection_id)` | `POST` `/connections/{connection_id}/authorize` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
+| `authorization_flow(flow_id)` | `GET` `/authorization-flows/{flow_id}` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
+| `cancel_authorization(flow_id)` | `DELETE` `/authorization-flows/{flow_id}` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
+| `revoke_session_connection(session_id, connection_id)` | `DELETE` `/sessions/{session_id}/connections/{connection_id}` | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
+| `connection_dependencies(connection_id)` | `GET` `/connections/{connection_id}/dependencies` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
+| `list_connections()` | `GET` `/connections` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
+| `connection(connection_id)` | `GET` `/connections/{connection_id}` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
+| `create_connection(**definition)` | `POST` `/connections` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
+| `connection_authorization(connection_id)` | `GET` `/connections/{connection_id}/authorization` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
+| `disconnect_connection(connection_id)` | `POST` `/connections/{connection_id}/disconnect` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
+| `validate_connection(connection_id)` | `POST` `/connections/{connection_id}/validate` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
+| `update_connection(connection_id, **changes)` | `PATCH` `/connections/{connection_id}` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
+| `delete_connection(connection_id)` | `DELETE` `/connections/{connection_id}` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/python#connection-lifecycle-calls) |
+
+### Secrets and tokens
+
+| Signature (self/cls omitted) | HTTP mapping / return mode | Call context |
+| --- | --- | --- |
+| `create_secret(*, name, value)` | `POST` `/secrets` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
+| `list_secrets()` | `GET` `/secrets` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
+| `secret(secret_id)` | `GET` `/secrets/{secret_id}` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
+| `update_secret(secret_id, **changes)` | `PATCH` `/secrets/{secret_id}` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
+| `delete_secret(secret_id)` | `DELETE` `/secrets/{secret_id}` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
+| `list_tokens()` | `GET` `/tokens` | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
+| `create_token(label, expires_in_days=30)` | `POST` `/tokens` | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
+| `rotate_token(token_id)` | `POST` `/tokens/{token_id}/rotate` | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
+| `revoke_token(token_id)` | `DELETE` `/tokens/{token_id}` | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/python#managed-secret-and-application-token-calls) |
+
+### Agent templates
+
+| Signature (self/cls omitted) | HTTP mapping / return mode | Call context |
+| --- | --- | --- |
+| `list_agents()` | `GET` `/agents` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+| `agent(agent_id)` | `GET` `/agents/{agent_id}` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+| `revise_agent(agent_id, definition, expected_revision)` | `PUT` `/agents/{agent_id}` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+| `archive_agent(agent_id)` | `POST` `/agents/{agent_id}/archive` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+| `copy_agent(agent_id, name)` | `POST` `/agents/{agent_id}/copy` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+| `preflight_agent(definition, bindings)` | `POST` `/agents/preflight` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+| `create_agent(*, env=None, **definition)` | `POST` `/agents` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+
+### Catalog and Harnesses
+
+| Signature (self/cls omitted) | HTTP mapping / return mode | Call context |
+| --- | --- | --- |
+| `register_harness(*, image, **configuration)` | `POST` `/harnesses` | [Contract/errors](/en/reference/harness-registration) · [Example](/en/integrations/harnesses/oci) |
+| `register_harness_package(**package)` | `POST` `/harness-packages` | [Contract/errors](/en/reference/harness-registration) · [Example](/en/integrations/harnesses/source-package) |
+| `catalog()` | `GET` `/catalog` | [Contract/errors](/en/reference/harness-registration) · [Example](/en/reference/python#catalogs-and-oauth-consent-calls) |
+
+### Monitoring and operations
+
+| Signature (self/cls omitted) | HTTP mapping / return mode | Call context |
+| --- | --- | --- |
+| `overview()` | `GET` `/overview` | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
+| `pending(limit=25, offset=0)` | `GET` `/pending?limit={limit}&offset={offset}` | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
+| `deployment()` | `GET` `/deployment` | [Contract/errors](/en/reference/deployment) · [Example](/en/reference/deployment) |
+| `update_deployment(config, expected_revision)` | `PUT` `/deployment` | [Contract/errors](/en/reference/deployment) · [Example](/en/reference/deployment) |
+| `resource_operations(limit=50, offset=0)` | `GET` `/resource-operations?limit={limit}&offset={offset}` | [Contract/errors](/en/reference/resource-operations) · [Example](/en/operate/reconciliation) |
+| `resource_operation(operation_id)` | `GET` `/resource-operations/{operation_id}` | [Contract/errors](/en/reference/resource-operations) · [Example](/en/operate/reconciliation) |
+| `review_resource_operation(operation_id, action, note='')` | `POST` `/resource-operations/{operation_id}/review` | [Contract/errors](/en/reference/resource-operations) · [Example](/en/operate/reconciliation) |
+| `session_activity(period='24h')` | `GET` `/sessions/activity?period={period}` | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
+
+`**definition`, `**changes`, `**package`, `**resolution` and `**configuration` forward JSON fields validated by the server. See [configuration](/en/reference/configuration), [limits](/en/reference/limits), and linked workflow guides below. A method's existence does not grant the caller management permission.
 
 ## Workflows and return handling
 
@@ -134,15 +169,16 @@ Regenerate with `python3 tooling/generate-python-doc-index.py`. This extracts si
 | create_preview, revoke_preview, artifacts, download_artifact | Preview grant is sensitive; download returns bytes | [Previews](/en/build/private-preview), [artifacts](/en/build/artifacts) |
 | pause, resume, close, session_activity | Lifecycle requests are not proof of provider cleanup; period accepts only 24h/7d | [Idle and wake](/en/build/idle-and-wake) |
 | Secret, access, OAuth and Token methods | Sensitive management operations; preserve tenant boundaries and do not log returned credentials/grants | [Access control](/en/operate/access-control), [credentials](/en/operate/credentials) |
-| deployment, update_deployment, retry_ingress, resource_operation* | Revision checks and persisted resource investigation; review does not prove absence | [CLI/configuration](/en/reference/configuration), [reconciliation](/en/operate/reconciliation) |
+| deployment, update_deployment, resource_operation* | Revision checks and persisted resource investigation; review does not prove absence | [CLI/configuration](/en/reference/configuration), [reconciliation](/en/operate/reconciliation) |
 
 ## Minimal contextual call sequence
 
-This excerpt requires an initialized client, ready connection IDs, an application-saved key and persistence callbacks. It is not a complete cleanup-safe executable; use the [full program](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.py) for that workflow.
+This excerpt requires an initialized client, ready connection IDs, an application-saved key and persistence callbacks. It explicitly delivers model credentials into the Sandbox, as required for E2B. Use `provider_native` with a supported native-delivery adapter. For persistence, recovery and cleanup, follow [backend integration](/en/build/backend-integration).
 
 ```python
 session = client.create_session(
     harness={'id': 'pi', 'version': '1.5.2'},
+    credential_mode='sandbox',
     sandbox_connection_id=sandbox_id, model_connection_id=model_id,
 )
 save_session_id(session['id'])
@@ -160,15 +196,15 @@ Save the creation intent before creating; Session creation does not inherit Run 
 
 ## Types, errors and coverage limits
 
-`SessionPreflight` is imported by `hexagon`; supporting TypedDict definitions live in [contracts.py](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/python/hexagon/contracts.py). They describe JSON shape and do not validate runtime data or convert dicts into objects. Most methods have no annotated response type; do not infer a richer typed API.
+`SessionPreflight` is imported by `hexagon`; supporting TypedDict definitions live in [contracts.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/sdk/python/hexagon/contracts.py). They describe JSON shape and do not validate runtime data or convert dicts into objects. Most methods have no annotated response type; do not infer a richer typed API.
 
 HTTP errors become `HexagonError(status, code)` with `http_error` fallback. Network errors, timeouts, JSON decoding and local discovery failures may be different exceptions. `stream` raises ConnectionError on truncated/unexpected EOF and returns normally on `stream.end`; there is no infinite reconnect loop. `session_activity` rejects invalid periods locally with ValueError. See [errors](/en/reference/errors) before retrying.
 
-`request(method, path, body=None, headers=None)` is the JSON escape hatch for implemented routes without convenience methods, such as listing one Session's Runs. It prepends `/v1`; it does not invent routes or bypass permissions. Browser preview transport, credential proxy traffic and OAuth browser redirects are not generic JSON SDK operations. The SDK has no full HTTP-schema model layer or built-in durable application journal.
+`request(method, path, body=None, headers=None)` is the JSON escape hatch for implemented routes without convenience methods, such as listing one Session's Runs. It prepends `/v1`; it does not invent routes or bypass permissions. Browser preview transport and OAuth browser redirects are not generic JSON SDK operations. The SDK has no full HTTP-schema model layer or built-in durable application journal.
 
 ## Managed Secret and application Token calls
 
-These independent helpers require an initialized **owner** client. Defining them makes no request; call only the operation you intend. Supply same-tenant resource IDs from your private management record and values from your credential storage. The snippets propagate errors and do not retry writes. TypeScript snippets use the `Hexagon` import shown above.
+These independent helpers require an initialized **owner** client. Defining them makes no request; call only the operation you intend. Supply same-tenant resource IDs from your private management record and values from your credential storage. The snippets propagate errors and do not retry writes. The examples use the client initialized above.
 
 ### Store and inspect provider credentials
 
@@ -217,7 +253,7 @@ The create and rotate helpers return **plaintext-bearing objects** with `id`, `t
 
 Metadata listing includes expired and revoked application rows; the role filter does not make them active. Rotation returns a **new ID**, invalidates the old token immediately and preserves its original expiry. There is no overlap window, and replaying the old rotation cannot retrieve the replacement. Revocation returns JSON with `revoked_at`, unlike Secret deletion's empty response. It tolerates repeated revocation of the same application row and does not cancel already accepted Runs.
 
-Before invoking a write, record the intended operation and target privately. A lost create/rotate response requires investigation using metadata; names and labels alone cannot identify a unique result. Use the [Token contract](/en/reference/tokens) for response-loss recovery and the [identity operations guide](/en/operate/access-control) for deployment and credential verification. These examples describe SDK calls; syntax/type checking does not verify live credential creation, external provider revocation or a complete rotation rollout.
+Before invoking a write, record the intended operation and target privately. A lost create/rotate response requires investigation using metadata; names and labels alone cannot identify a unique result. Use the [Token contract](/en/reference/tokens) for response-loss recovery and the [identity operations guide](/en/operate/access-control) for deployment and credential verification.
 
 ## Connection lifecycle calls
 
@@ -280,13 +316,13 @@ Choose the helper for the current stage; do not run the entire block as a create
 
 Validation can contact providers, refresh OAuth credentials and incur model usage. A concurrent configuration change can yield `connection_changed_during_validation`; reread the connection and review the intended config before another attempt. The validation/enable pair is not one atomic request, and there is no client-side compare-and-set guard. Coordinate management changes in your application.
 
-Updating `config` replaces the whole config object. Credential/config changes reset readiness, so do not combine them with `enabled: true`. Even repeated disablement, disconnect or an empty PATCH can advance versions. The snippets propagate HTTP/network errors without retrying; after a lost response, inspect the original ID and state. The inspect helper may return private account metadata and is not a logging payload.
+Updating `config` replaces the whole config object. Credential/config/execution changes reset readiness, so do not combine them with `enabled: true`. Even repeated disablement, disconnect or an empty PATCH can advance versions. The snippets propagate HTTP/network errors without retrying; after a lost response, inspect the original ID and state. The inspect helper may return private account metadata and is not a logging payload.
 
 See [connection response contracts](/en/reference/connections) for exact fields/errors, [connection changes](/en/build/connection-lifecycle) for existing Session handling, and [OAuth](/en/reference/oauth) for consent.
 
 ## Catalogs and OAuth consent calls
 
-These helpers require an initialized owner client. Catalog reads let you inspect advertised integrations and application operation requirements; they do not validate your account or prove an execution combination. Select an OAuth-capable application, create its Tool connection with the intended operations, and use the provider's registered client ID/secret and matching callback URL. The callback path must be `/oauth/callback`; see [OAuth configuration constraints](/en/reference/oauth).
+Use an initialized owner client. Choose an OAuth-capable application and create its Tool connection with the intended operations and an explicit execution policy. Operations requiring approval must use `control_plane`. Configure the provider's registered client ID/secret and matching callback URL. The callback path must be `/oauth/callback`; see [OAuth configuration constraints](/en/reference/oauth).
 
 ```python
 def read_integration_catalogs(client):
@@ -335,25 +371,15 @@ Connection authorization uses its own `state` values (`oauth`, `manual`, `discon
 
 Starting consent again cancels pending flows for that connection. A lost start response is therefore not safely recovered by blindly calling the start helper again; preserve the uncertainty and deliberately replace the attempt only when appropriate. Cancelling a flow does not revoke existing provider credentials, cancel a Run or decide a Tool approval. `app_oauth_setup_required`, `app_oauth_unsupported`, `app_oauth_flow_not_found` and authentication errors propagate through the SDK; network failures remain distinct. See [OAuth responses and errors](/en/reference/oauth) and [application integration](/en/integrations/apps).
 
-These functions are contextual SDK examples with caller-supplied credentials and IDs. Local code checks do not establish browser consent, token exchange or provider account verification.
-
-Agent list/read, preflight, revision, copy, archive and pinned-initialization examples are in [prepare and apply a template revision](/en/build/agent-templates). The examples preserve the observed revision and explain environment preservation and lost-response recovery.
-
-For six contextual Session environment/authorization and access-grant methods, see [SDK access examples](/en/reference/session-access). The examples separate plaintext reads, token issuance, one-grant revocation and Session binding revocation.
-
-Operational SDK examples cover [overview, Session/pending pages, activity and health](/en/reference/monitoring), and [deployment revision updates plus ingress retry/stop](/en/reference/deployment). These keep observation, saved configuration and running-process actions separate.
-
-Explicit [pause/resume examples](/en/build/idle-and-wake) and [verified Tool resolution](/en/reference/approvals-tools) cover lifecycle intent, partial response loss and exact-body reconciliation replay.
-
 ## Response contracts by resource
 
-The generated signatures show how to invoke the client. Use the corresponding HTTP contract for exact response projections, status codes, required role, state preconditions and effects. Most management methods return the decoded JSON directly; a successful promise/call can still carry invalid connection validation or reconciliation_error. Do not infer success from the absence of an SDK exception.
+Use the resource references below for response fields, status codes, permissions and errors. Check result fields as well as exceptions: for example, connection validation can return HTTP 200 with `status: invalid`.
 
 | Resource | Contract |
 | --- | --- |
 | Runs, events and cancellation | [Runs, events and cancellation](/en/reference/runs) |
 | Session creation, files and lifecycle | [Session creation, files and lifecycle](/en/reference/sessions) |
-| Session environment, authorization and grants | [Session environment, authorization and grants](/en/reference/session-access) |
+| Session environment and connection authorization | [Session environment and connection authorization](/en/reference/session-access) |
 | Artifact bytes and private previews | [Artifact bytes and private previews](/en/reference/artifacts-previews) |
 | Approvals and Tool recovery | [Approvals and Tool recovery](/en/reference/approvals-tools) |
 | Connections, validation and usage | [Connections, validation and usage](/en/reference/connections) |
@@ -366,7 +392,7 @@ The generated signatures show how to invoke the client. Use the corresponding HT
 | Monitoring and collection queries | [Monitoring and collection queries](/en/reference/monitoring) |
 | Local deployment configuration | [Local deployment configuration](/en/reference/deployment) |
 
-Binary artifact download and streaming are special return paths described above. HTTP DELETE is not uniformly empty: Token revoke returns JSON, while preview/access/Secret/connection deletion uses 204. OAuth flow cancellation returns a flow object. Preserve these differences when building a generic application wrapper.
+Binary artifact download and streaming are special return paths described above. HTTP DELETE is not uniformly empty: Token revoke returns JSON, while preview/Secret/connection deletion uses 204. OAuth flow cancellation returns a flow object. Preserve these differences when building a generic application wrapper.
 
 ## Inspect an existing Run without submitting work
 
@@ -381,7 +407,7 @@ It checks the Run/Session association, queries Session state, reads up to the re
 
 Event IDs stay decimal strings, with arbitrary-precision comparisons. `last_observed_cursor` is a diagnostic observation, not a persisted application-consumer checkpoint: the program counts events rather than storing their payloads. An empty page only means the query was drained at that moment. The later Run query and artifact listing are separate reads, so this is not an atomic snapshot. If the page bound is reached, continue with the reported cursor for diagnostics; do not discard unprocessed application events based on that cursor.
 
-Local syntax and deterministic fake-client checks are separate from real API acceptance. Use [Run contracts](/en/reference/runs) and [recovery](/en/build/recovery) to interpret the result.
+Use [Run states](/en/reference/runs) and [recovery actions](/en/build/recovery) to interpret the result.
 
 [Example setup, stages and recovery](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/README.md).
 
@@ -422,6 +448,6 @@ def read_run_summary_pages(client, *, max_pages=10):
     return {"runs": rows, "next_offset": offset}
 ```
 
-`runs` here contains summaries, so fetch `client.run(id)` (with `await` in TypeScript) when full input/output is needed. Concurrent inserts can shift offsets; this helper does not provide a stable export or certify that every Run was seen. A returned next offset is a continuation hint, not a durable event cursor. For event replay, use the original Run ID and event `after` contract instead. See [collection semantics](/en/reference/runs) and the [bounded diagnostic example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/README.md).
+`runs` here contains summaries, so fetch `client.run(id)` (with `await` in TypeScript) when full input/output is needed. Concurrent inserts can shift offsets. Use this helper for bounded browsing; for a stable export, coordinate writes or collect from an application-owned snapshot. Use the returned next offset to continue pagination. For event replay, use the original Run ID and event `after` contract instead. See [collection semantics](/en/reference/runs) and the [bounded diagnostic example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/README.md).
 
 Continue with the [complete first Session](/en/start/first-session), [backend integration](/en/build/backend-integration), or [event/state reference](/en/reference/events-and-states).

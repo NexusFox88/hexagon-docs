@@ -5,7 +5,7 @@ description: "把 HTTP 操作接入 Agent，并配置鉴权与审批策略。"
 
 把固定的 HTTP 操作变成 Agent 可调用的 Tool，例如读取报告或提交已审批的更新。创建 `kind: tool`、`provider: http-json` 连接，通过 Session 的 `tools` 字段绑定。
 
-本例包含需要审批的写入操作，因此在控制平面执行。通过 `connections` 绑定的通用受保护 HTTP 访问已移除，新集成请使用 HTTP Tools。
+本例让 Agent 直接读取报告，并在你批准后提交更新。
 
 ## 定义固定的读写操作
 
@@ -38,7 +38,7 @@ description: "把 HTTP 操作接入 Agent，并配置鉴权与审批策略。"
 
 adapter 注入 `Authorization: Bearer` 和稳定调用 idempotency-key，不提供自定义 header 映射。服务收到该 header 不代表它真的实现了去重，示例因此保留 replay=never；只有上游确实以该键去重并验证契约后才考虑 idempotency_key 策略。即便 GET 也不应仅凭方法名认定没有副作用。
 
-## 审查参数映射与重放契约
+## 参数如何传递、调用何时重试
 
 `read_report` 的 `{"id":"report-1"}` 会成为固定 `/reports/read` 路径的查询参数。数字或对象参数被 JSON 编码为查询值，不展开为路径片段。`save_report` 的 `{"reference":"request-1","text":"Reviewed"}` 会成为 JSON 请求体。映射步骤不会将任意参数插入上游 host 或认证头。
 
@@ -48,7 +48,7 @@ adapter 注入 `Authorization: Bearer` 和稳定调用 idempotency-key，不提�
 
 ## 创建、验证、启用与绑定
 
-以下示例使用本地管理客户端，凭据由私有环境提供；hosted 初始化见[自托管](/zh-CN/operate/self-host)。保存返回 ID 后复用。
+将上面的配置保存为当前工作目录下的 `http-tool.json`，在本地环境中把 `REPORT_SERVICE_KEY` 设置为该服务的 Bearer Token。选择任一示例连接已运行的本地控制平面；远程客户端配置见[自托管](/zh-CN/operate/self-host)。保存返回的连接 ID，用于绑定 Session。
 
 ```python
 import json
@@ -96,9 +96,9 @@ await client.updateConnection(connection.id, { enabled: true });
 
 用 tool_calls / toolCalls 查看原调用，在远端按 reference 核对后用 resolve_tool_call / resolveToolCall 记录 completed 或 failed 和证据。解析结论不会再发送远端请求；仍未知时保留等待或取消 Run，不能编造成功。连接后续修改不能改变原调用的重放资格。完整流程见[对账](/zh-CN/operate/reconciliation)。
 
-## 按业务 reference 验证写入
+## 检查审批与响应丢失后的恢复
 
-使用专用报告标识，例如 `hexagon-acceptance-001`。reference 标识业务记录，Tool call ID 标识一次平台调用，两者都应保留。以下是供受控服务执行的验收步骤，不是本次文档更新的执行结果。
+使用专用报告标识，例如 `hexagon-acceptance-001`。reference 标识业务记录，Tool call ID 标识一次平台调用，两者都应保留。
 
 | 步骤 | 必须观察到的结果 |
 | --- | --- |
@@ -109,6 +109,6 @@ await client.updateConnection(connection.id, { enabled: true });
 | 在专用故障测试中，让 `replay: never` 的 POST 在服务保存后丢失响应 | 原调用保持未决，重复观察不产生第二次写入 |
 | 独立查询原 reference，再解决该调用 | 记录的结论与外部证据一致，对账操作本身不发送写请求 |
 
-如果服务无法按 reference 查询或区分重复写入，就还不能完成这项对账证明。请求失败不能证明“没有写入”，也不要对生产数据执行这项故障测试。GET 另有前文说明的可重复安全要求。直接受保护 HTTP 绑定不经过 ToolBroker 审批，不能替代这里的批准写入测试。
+响应丢失测试只使用可丢弃的测试记录。服务需要支持按原 reference 查询并识别重复写入，你才能据此处理结果未知的调用。GET 操作的重试条件见前文。
 
 下一步：[绑定 Tools](/zh-CN/build/tools)、[审批](/zh-CN/build/approvals)、[处理结果不明的写入](/zh-CN/operate/reconciliation)。

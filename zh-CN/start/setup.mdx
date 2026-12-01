@@ -12,7 +12,7 @@ description: "安装前选择一套评估配置，核对账户、费用和凭据
 | 控制平面 | 本地自托管，使用 PostgreSQL | 在 Console 配置连接、查看结果 |
 | 云 Sandbox | E2B，使用自己账户可用的模板 | 在应用服务器之外执行 Agent |
 | Agent 引擎（Harness） | 内置 Pi `1.5.2` | 运行模型与工具循环，无需自定义 Harness 包 |
-| 模型 | 账户可用的 MiniMax-M3，OpenAI Chat Completions 协议 | 对应建议配置的已记录验收 |
+| 模型 | 账户可用的 MiniMax-M3，OpenAI Chat Completions 协议 | 为规划、搜索和文件编辑提供模型响应 |
 | 搜索 Tool | 在 Sandbox 中执行的 Exa | 实际读取外部信息并生成带来源的文件 |
 
 确认你的账户可以访问所选模型，E2B 模板可用且配额充足。需要调整配置时，参考[已测试组合](/zh-CN/integrations/verified-combinations)。
@@ -30,11 +30,11 @@ description: "安装前选择一套评估配置，核对账户、费用和凭据
 - 模型 API 权限、准确的 Chat Completions base URL、模型 ID 与额度。仅有聊天订阅或供应商名称不够。
 - Exa 搜索 API Key。连接验证本身也可能消耗搜索额度。
 
-Console 教程不需要 Python、SDK 程序或已保存的 Agent 模板，也不需要公开入站凭据隧道。计算、模型和 Tool 使用自己的账户计费；停止本地服务不等于停止仍在运行的云资源计费。
+Console 教程不需要 Python、SDK 程序或已保存的 Agent 模板。计算、模型和 Tool 使用自己的账户计费；停止本地服务不等于停止仍在运行的云资源计费。
 
 ## 已经使用其他供应商或模型？
 
-先在[连接与兼容性](/zh-CN/integrations/choose)核对具体供应商、Harness 版本、模型协议和凭据模式。目录中有适配器、连接校验通过，都不等于任务已验证。确认要求匹配后才复用现有配置，不要只替换协议而照搬整套步骤。
+先在[连接与兼容性](/zh-CN/integrations/choose)核对具体供应商、Harness 版本、模型协议和凭据模式。要求匹配时可以复用现有配置。如果模型采用另一种协议，先选择兼容的 Harness 并按对应说明配置，再执行任务。
 
 ## 选择下一步
 

@@ -39,10 +39,10 @@ The storage and handling functions are application callbacks, not SDK methods. D
 
 [event-checkpoint.py](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/event-checkpoint.py) implements the persistence callback with SQLite. `EventStore.commit(run_id, event)` stores the full event and updates the Run's cursor in one transaction. A replay with identical content is ignored; conflicting content under the same ID stops processing. IDs remain strings in storage and use arbitrary-precision integers only for comparison. Gaps are allowed: event IDs are not a per-Run contiguous counter.
 
-Run its offline restart demonstration without SDK installation or credentials:
+From a clone of the [documentation repository](https://github.com/NexusFox88/hexagon-docs), run the SQLite restart example. It needs Python 3; no SDK or credentials are required:
 
 ```sh
-python3 -B examples/documentation/event-checkpoint.py
+python3 -B resources/examples/documentation/event-checkpoint.py
 ```
 
 For integration, replace the Python callback above with `store.commit` and load the starting cursor using `store.cursor(run_id)`. Use a private database path and one ordered consumer per Run. The demo uses temporary storage and synthetic events; it does not connect to Hexagon or implement authentication, a web server, distributed consumer leasing or browser delivery. The transaction pattern applies equally to a TypeScript backend using its own database driver. Persisting events can retain user content and Tool output; apply your application's access and retention rules.
@@ -86,14 +86,14 @@ The viewer stores its timeline in memory in this minimal example. After a page r
 Run the offline delivery checks:
 
 ```sh
-node examples/documentation/check-event-delivery.mjs
+node resources/examples/documentation/check-event-delivery.mjs
 ```
 
-The check deliberately drops delivery after a committed row is read, reconnects at the viewer's old cursor, replays a duplicate, then commits a later event after an empty read. It asserts two unique timeline entries, the same Run throughout, IDs beyond JavaScript's safe-integer range, and execution state unchanged by disconnect. It uses an in-memory stored-event adapter; it does not prove real browser or HTTP stream behavior. Run the separate SQLite checkpoint demo to check the database transaction boundary.
+The check covers reconnects, duplicate delivery, events arriving after an empty read, and large event IDs. Use the browser example below to try disconnecting and reconnecting yourself.
 
 ## Open the server and browser example
 
-Run `node examples/documentation/event-delivery-server.mjs` from the repository root and open the printed loopback URL. The server reuses `forwardStoredEvents`; the browser reuses `RunTimeline`. Disconnect, wait for several source events, reconnect, and query the Run. Check that the Run ID stays fixed, missing rows appear once, and connection loss does not change the queried execution state. Reloading rebuilds the timeline from cursor `0`.
+Run `node resources/examples/documentation/event-delivery-server.mjs` from the repository root and open the printed loopback URL. The server reuses `forwardStoredEvents`; the browser reuses `RunTimeline`. Disconnect, wait for several source events, reconnect, and query the Run. Check that the Run ID stays fixed, missing rows appear once, and connection loss does not change the queried execution state. Reloading rebuilds the timeline from cursor `0`.
 
 The standalone [server](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/event-delivery-server.mjs) and [viewer](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/event-delivery-viewer.html) use a synthetic twelve-event source, with IDs larger than JavaScript's safe integer range. They demonstrate actual SSE transport and browser rendering, not cloud execution, authentication, or database durability. The server only binds to loopback and submits no Run. Stop it with Ctrl-C. Replace `readAfter` with authorized committed database reads and `queryRun` with the backend's query of its saved Run; keep the control-plane Token on that backend. The earlier SQLite example supplies the persistence pattern.
 
@@ -121,4 +121,4 @@ Authorize backend forwarding through your business records. Do not expose contro
 
 Disconnect and reconnect deliberately. Confirm the same Run, no duplicated event IDs, and final state matching a durable query. Simulate a crash between event persistence and UI delivery. Confirm that stopping observation leaves execution running, while explicit cancellation follows its separate lifecycle.
 
-Sources: [stream route](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts), [event queries](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts), [SDK](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md). Next: [Tool authorization](/en/build/tool-authorization), [approvals](/en/build/approvals), [recovery](/en/build/recovery). See [events and states](/en/reference/events-and-states) for exact payloads and state-refresh requirements.
+Sources: [stream route](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/server.ts), [event queries](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/runs.ts), [SDK](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/sdk/README.md). Next: [Tool authorization](/en/build/tool-authorization), [approvals](/en/build/approvals), [recovery](/en/build/recovery). See [events and states](/en/reference/events-and-states) for exact payloads and state-refresh requirements.

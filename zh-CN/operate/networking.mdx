@@ -1,22 +1,89 @@
 ---
-title: "网络方向与部署"
-description: "网络方向与部署：当前直接凭据交付版本的职责、配置和安全限制。"
+title: "配置网络访问"
+description: "连通客户端、控制平面与云 Sandbox，并定位发生故障的网络路径。"
 ---
 
-## 请求方向与职责
+Hexagon 有两处需要配置网络：控制平面主机负责管理云资源，Sandbox 负责调用模型和 Tool。两者分别配置；本机代理不会自动配置云 Sandbox。
 
-应用后端与 Console 访问已鉴权的控制平面 API。控制平面持有 Session/Run 状态、事件和云资源操作，并主动访问 Sandbox Runtime。Runtime 管理 Harness，Harness 直接调用配置的模型和普通 Sandbox 内 Tool。不需要 Sandbox 回调控制平面的凭据请求、8789 凭据监听器或 Cloudflared。
+## 放行必要连接
 
-API/Console 与经过授权的应用预览是不同流量角色。托管 API 需要鉴权和 HTTPS；暴露预览不等于授权管理访问。出站代理和供应商网络白名单应允许实际 Runtime、模型与 Tool 目的地址。检查失败的网络段，不靠打开反向隧道解决。
+```mermaid
+flowchart TB
+  B[应用后端与 Console] -->|已鉴权 API| C[控制平面]
+  C -->|管理与 Runtime 请求| S[云 Sandbox]
+  S -->|直接请求| M[模型端点]
+  S -->|Sandbox 内执行| T[Tool 服务]
+  C -->|控制平面执行| T
+  U[已授权预览用户] --> P[预览监听器]
+  P -->|供应商私有传输| S
+```
 
-## 运维与恢复
+| 路径 | 配置内容 |
+| --- | --- |
+| 后端／Console → API | 可达的 API 地址、鉴权；托管部署使用 HTTPS |
+| 控制平面 → 供应商与 Runtime | 所选供应商 API 及 Runtime 传输所需的出站访问 |
+| Sandbox → 模型与本地 Tool | 在 Sandbox 网络策略中允许模型和 Tool 端点 |
+| 控制平面 → 控制平面 Tool | 从服务器到所选 Tool 服务的出站访问 |
+| 用户 → 预览监听器 | 独立预览路由，与 Hexagon 返回的主机名和端口一致 |
 
-1. 核对固定的产品/SDK 版本和已鉴权 API 健康状态。凭据代理健康状态为 `not_required`。
-2. 验证连接后再运行真实云任务，配置校验不证明模型执行或额度。
-3. 失败时保留原 ID，查看 Run 事件与资源操作；未知远端结果需要协调，不重新分配替代资源。
-4. 轮换时更新连接并重新验证后再执行新调用；数据库备份需保留匹配的加密密钥。
-5. 升级前处理活动工作。旧 `external-v1` Session 不可静默按 direct-v1 恢复；历史结果和清理仍可访问。
+Sandbox 不需要通过公网回调取得凭据，无需凭据监听器、Cloudflared 或反向凭据隧道。
 
-已运行的普通模型／本地 Tool 计算可以在控制平面断开后继续；结果收集、审批、显式控制平面 Tool 和到期策略仍要求在线。停止观察不取消 Run，停止控制平面也不证明资源已删除。
+## 配置本地出站代理
 
-源码：[凭据契约](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/secret-management.md)、[执行契约](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/sandbox-execution.md)。继续[当前评估](/zh-CN/start/ui-quickstart)、[验证范围](/zh-CN/integrations/verified-combinations)或[资源协调](/zh-CN/operate/reconciliation)。
+控制平面主机需要代理时，保存完整部署配置。例如，代理监听 `127.0.0.1:7890` 时：
+
+```json
+{
+  "outbound_proxy": "http://127.0.0.1:7890",
+  "no_proxy": ["localhost", "127.0.0.1"]
+}
+```
+
+将其保存为私有 JSON 文件，再从产品源码目录应用：
+
+```sh
+npm run local -- configure /absolute/path/deployment.json
+```
+
+命令会替换已保存配置，并提示需要重启。先完成活动任务、关闭不再使用的 Session，再使用相同数据库和数据目录重启：
+
+```sh
+npm run local -- stop
+npm run local -- start
+npm run local -- status
+```
+
+保存的代理地址须为 HTTP(S) origin，不含用户名、密码、路径、查询参数或片段。`no_proxy` 指定绕过代理的主机；启动器还会加入 `localhost` 和 `127.0.0.1`。
+
+显式 `HTTPS_PROXY` / `https_proxy` 优先于已保存代理；`HTTP_PROXY` / `http_proxy` 可单独指定 HTTP 代理；`NO_PROXY` / `no_proxy` 会与保存的绕过列表合并。配置看似未生效时，检查启动进程继承的环境变量，显式空值也可能覆盖已保存值。
+
+托管启动读取进程代理变量，不读取这些本地保存设置，应在部署环境配置代理。这些设置影响控制平面请求；Sandbox 出站访问通过 [Sandbox 网络策略](/zh-CN/build/sandbox-policy)配置。
+
+## 为控制平面 MCP 请求配置可信代理
+
+Remote MCP 使用检查目标地址的专用传输。需要代理时，将 `HEXAGON_MCP_PROXY_URL` 设置为 HTTP(S) 代理 URL，并用 `HEXAGON_MCP_PROXY_HOSTS` 指定逗号分隔的端点主机名。主机名精确匹配、不区分大小写，不支持通配符。
+
+修改这些进程变量后重启。只有列表内的主机使用该代理，其他 MCP 目标继续接受直连地址检查。代理负责这些请求的 DNS 策略，应使用由部署方控制的代理。这些设置不配置 Sandbox 内 Tool 的网络。
+
+## 分别路由 API 与预览
+
+本地默认 API／Console 地址为 `127.0.0.1:8787`，预览为 `127.0.0.1:8788`。`HOST` / `PORT` 配置 API 监听器；`PREVIEW_HOST` / `PREVIEW_PORT` 配置预览监听器；`PREVIEW_SCHEME` / `PREVIEW_DOMAIN` 设置返回给用户的预览地址。
+
+托管预览需要把生成的预览子域名路由到预览监听器，并配置匹配的 DNS 与 TLS。对外协议、域名和端口必须与用户实际可访问的地址一致。预览 URL 携带访问授权，只向有权限的用户交付，并避免写入日志。参阅[私有预览](/zh-CN/build/private-preview)。
+
+修改监听地址不会自动配置鉴权、TLS 或 DNS。公开 API 前，先完成[托管部署准备](/zh-CN/operate/self-host)。
+
+## 定位连接故障
+
+| 现象 | 优先检查 |
+| --- | --- |
+| Console 无法加载工作区数据 | API 地址、鉴权、本地 `status` 和反向代理路由 |
+| Sandbox 分配失败 | 供应商密钥、额度，以及控制平面到供应商 API 的出站访问 |
+| Sandbox 存在，但 Runtime 不可达 | 原资源状态、供应商传输与控制平面出站连接 |
+| 模型或 Sandbox 内 Tool 请求失败 | Sandbox 内访问的端点、凭据和 allowlist |
+| 控制平面 Tool 请求失败 | 服务器出站访问和该连接的授权 |
+| 预览 URL 无法打开 | Session 状态、Web 服务进程及端口、预览路由和有效期 |
+
+重复创建资源前，先检查原 Run 和资源操作；请求响应中断时，云资源可能已经运行。结果未知时按[资源对账](/zh-CN/operate/reconciliation)处理。
+
+结果收集、审批、控制平面 Tool 和资源生命周期管理要求控制平面保持在线。模型或本地 Tool 任务可能在控制平面断开后继续运行；停止服务器不会释放它的云资源。

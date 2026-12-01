@@ -3,18 +3,7 @@ title: "Manage capacity, quotas, and cost"
 description: "Track control-plane/database resources, Sandbox compute/storage, model requests, and potentially billable Tools separately."
 ---
 
-Completed Runs or sleeping Sessions do not prove that every billing component has stopped.
-
-## Measure workload
-
-Record task volume, active duration, peak concurrency, turns per Session, artifact size, and retention. These are capacity methods, not Provider price quotes:
-
-- Steady-state active work is approximately arrival rate times mean active duration; account separately for bursts and tails.
-- Daily artifact growth is approximately completed Runs times mean exported bytes, plus events, inputs, history, and indexes.
-- Model/Tool usage follows actual requests and upstream metering; retries and verification can also consume usage.
-- Stopped compute may retain disks, snapshots, or associated endpoints.
-
-For example, 60 tasks/hour at 120 seconds of activity implies roughly two active tasks under smooth arrivals. It does not prove capacity for only two resources: arrivals burst, and provisioning/model latency has tails. Calibrate against real peak load and waiting time.
+Budget for the control plane, cloud resources, model requests and Tools separately. Close unused Sessions and check retained storage when reducing costs.
 
 ## A reproducible workload estimate
 
@@ -45,9 +34,9 @@ This is occupancy under a hypothetical resource lifecycle, not a bill or a recom
 
 ## Default worker capacity
 
-The current default startup creates one `ExecutionWorker`. Its loop claims a Run and waits for that `execute` call to return before claiming another. Database leases and fencing enable takeover and reject stale writes; they do not establish verified horizontal scaling for an arbitrary multiprocess deployment.
+The current default startup creates one `ExecutionWorker`. Its loop claims a Run and waits for that `execute` call to return before claiming another. Database leases support takeover after a worker failure. Configure and test shared state, resource locking and failover before adding worker processes.
 
-In the idealized example, one serial execution slot handles at most about 30 tasks/hour at 120 seconds each, before overhead. Sustained input of 60/hour therefore accumulates waiting work. This is an assumption-based capacity warning, not a benchmark. More Sessions alone do not prove higher throughput. One active Run per Session and simultaneous execution capacity for the whole deployment are separate limits. Multi-worker deployment requires validation of shared configuration, database, credential ingress, resource locking and failover.
+In the idealized example, one serial execution slot handles at most about 30 tasks/hour at 120 seconds each, before overhead. Sustained input of 60/hour therefore accumulates waiting work. Use this calculation to spot overload before testing with actual traffic. Creating more Sessions does not add workers. One active Run per Session and simultaneous execution capacity for the whole deployment are separate limits.
 
 ## Observe and respond
 
@@ -62,26 +51,26 @@ In the idealized example, one serial execution slot handles at most about 30 tas
 
 `/v1/overview` counts nonterminal active_runs. `/v1/sessions/activity` measures task activity and its categories can overlap. Neither measures CPU or bills. Fleet is a persisted snapshot capped at the latest 200 Sessions and cannot prove account-wide cleanup. Combine complete paginated records with Provider checks; see the [monitoring contract](/en/reference/monitoring).
 
-This page does not quote changing unit prices. In your budget record, capture the official Provider/model pricing page, lookup date, account plan, region, billing unit and storage/network components, then apply measured usage. Do not add unlike units or exclude failed attempts and cleanup waits from usage.
+To convert usage into a budget, record the official Provider/model pricing page, lookup date, account plan, region, billing unit and storage/network components, then apply measured usage. Do not add unlike units or exclude failed attempts and cleanup waits from usage.
 
 ## Concurrency and account limits
 
 A Session permits one active Run. Application queues, worker scheduling, and Provider allocation quotas are different limits. Splitting work into Sessions does not increase account quotas or preserve a shared workspace automatically.
 
-Check current official account settings for sizes and trial limits. This page does not turn historical account constraints into permanent rules or quote dynamic prices. Use actual allocation failures and quota observations before changing concurrency.
+Check current official account settings for sizes and trial limits. Use actual allocation failures and quota observations before changing concurrency.
 
 ## Idle and expiry
 
 Idle timeout controls eligibility for a supported strategy, not a universal billing switch. Provider standby timing is independent; storage can remain billable. Control-plane downtime prevents guaranteed timely platform-managed deletion.
 
-Close unused Sessions and confirm all owned resources. Monitor unknown/closing states. Stopping local processes is not proof of ended cloud usage. Approval waits remain active work and need an application handling policy.
+Close unused Sessions and confirm all owned resources. Monitor unknown/closing states. Check resource deletion at the provider after closing the Session. Approval waits remain active work and need an application handling policy.
 
 ## Operational controls
 
 Bound incoming concurrency, persist recoverable IDs, observe duration/wait causes, archive necessary output, and close completed workspaces. Preserve idempotency on retry and reconcile unknown creation to avoid duplicates.
 
-Measure startup, active execution, output volume, recovery, and cleanup confirmation on a small real workload for each combination. Include failed attempts. Compare optimizations using the same task and success criteria rather than dropping acceptance steps.
+Measure startup, active execution, output volume, recovery, and cleanup confirmation on a small real workload for each combination. Include failed attempts. Compare optimizations using the same task and success criteria while preserving the required output and recovery behavior.
 
-Next: [wake](/en/build/idle-and-wake), [reconciliation](/en/operate/reconciliation), [Sandbox capabilities](/en/integrations/sandboxes). Sources: [Serverless](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md), [resource interface](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts).
+Next: [wake](/en/build/idle-and-wake), [reconciliation](/en/operate/reconciliation), [Sandbox capabilities](/en/integrations/sandboxes). Sources: [Serverless](/en/concepts/serverless-lifecycle), [resource interface](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/sessions.ts).
 
 See [limits](/en/reference/limits) for numeric contracts; the arithmetic above is an estimate, not a configured platform limit.

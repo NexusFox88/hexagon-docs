@@ -3,18 +3,7 @@ title: "管理容量、配额与成本"
 description: "Hexagon 的使用涉及控制平面和数据库、Sandbox 计算与存储、模型请求，以及可能收费的外部 Tools。"
 ---
 
-分别记录这些资源，不能从“Run 已完成”或“Session 已休眠”推断全部计费已停止。
-
-## 从工作负载估算
-
-先记录每天任务数、平均活动时长、峰值并发、每 Session 轮数、平均产物大小和保留时长。以下是容量测量方法，不是供应商价格报价：
-
-- 稳态活动 Session 数可用到达速率乘平均活动时长估算；突发和长尾需单独预留。
-- 每日新增产物量约为完成 Run 数乘平均导出 bytes；数据库还有事件、输入、历史和索引开销。
-- 模型与工具调用由实际请求量和供应商计量决定；重试、授权验证和集成检查也可能产生使用量。
-- 计算停止后可能继续保留磁盘、快照或关联端点，必须检查相应 Provider 状态。
-
-例如每小时 60 个任务、平均活动 120 秒，平稳流量的平均活动量约为 2；这不能证明两台资源足够，因为任务可能同时到达，且云启动和模型延迟有长尾。用真实峰值和实测排队时间校正。
+分别估算控制平面、云资源、模型请求和 Tool 用量。需要减少费用时，关闭不再使用的 Session，并检查保留的存储资源。
 
 ## 一个可复算的工作负载样例
 
@@ -45,9 +34,9 @@ description: "Hexagon 的使用涉及控制平面和数据库、Sandbox 计算�
 
 ## 默认 worker 的容量边界
 
-当前默认启动入口构造一个 `ExecutionWorker`；其循环领取一个 Run 后等待该次 `execute` 返回，再领取下一个。数据库 lease / fencing 解决接管和过期写入，不自动证明某个多进程部署具有经过验收的横向扩展能力。
+当前默认启动入口构造一个 `ExecutionWorker`；其循环领取一个 Run 后等待该次 `execute` 返回，再领取下一个。数据库租约支持 worker 故障后的接管。增加 worker 进程前，需要配置并测试共享状态、资源锁和故障接管。
 
-在上述理想样例中，单个串行执行槽每小时最多处理约 30 个 120 秒任务，且尚未计入其他开销；60 个/小时的持续输入会积累等待。这是按假设推算的下限风险，不是基准测试。不要仅增加 Session 数量就宣称解决吞吐，也不要把“每 Session 一个活动 Run”和“整个部署能同时执行多少 Run”混为一谈。多 worker 部署需要另行验证共享配置、数据库、凭据入口、资源锁和故障接管。
+在上述理想样例中，单个串行执行槽每小时最多处理约 30 个 120 秒任务，且尚未计入其他开销；60 个/小时的持续输入会积累等待。可先用这个计算识别超载，再用实际流量测量。增加 Session 不会增加 worker；应区分“每 Session 一个活动 Run”和“整个部署能同时执行多少 Run”这两项限制。
 
 ## 观测与处理顺序
 
@@ -62,26 +51,26 @@ description: "Hexagon 的使用涉及控制平面和数据库、Sandbox 计算�
 
 `/v1/overview` 的 active_runs 统计非终态 Run；`/v1/sessions/activity` 衡量任务活动，分类可能重叠。这些都不是 CPU 或账单指标。Fleet 是持久状态快照且只返回最近至多 200 个 Session，不能用它证明账户全局资源已清空。结合完整分页记录和 Provider 侧检查，见[监控契约](/zh-CN/reference/monitoring)。
 
-本页不列动态单价。制作预算时，在自己的预算记录中填写所选 Provider / 模型官方价格页、查询日期、账户套餐、区域、计费单位及相关存储或网络项，再乘以实际测量的使用量。不同单位不能直接相加，测试失败与清理等待也不能从用量中删掉。
+制作预算时，记录所选 Provider / 模型官方价格页、查询日期、账户套餐、区域、计费单位及相关存储或网络项，再乘以实际测量的使用量。不同单位不能直接相加，测试失败与清理等待也不能从用量中删掉。
 
 ## 并发与账户限制
 
 单 Session 只有一个活动 Run。应用队列、worker 调度与 Provider 同时分配配额是不同限制。将任务拆成多个 Session 不会增加供应商账户配额，也不能绕过原任务需要的共享工作区。
 
-Provider 支持的规格和试用限制会变化；按你的账户当前官方控制台核对。本页不复制动态价格或将历史测试账户额度作为永久规则。查看实际 allocation 错误和配额，再决定排队或降低并发。
+Provider 支持的规格和试用限制会变化；按你的账户当前官方控制台核对。查看实际 allocation 错误和配额，再决定排队或降低并发。
 
 ## 空闲与到期
 
 idle_timeout 控制可用策略的空闲资格，不是统一计费开关。Provider managed standby 时序独立；睡眠可能产生存储费用。控制平面停机期间无法保证执行平台负责的删除期限。
 
-关闭不用的 Session 并确认关联资源清理。定期检查 unknown 和 closing，不用“本机进程已停止”当作费用结束证明。为长时间等待审批的任务制定业务处理方式，它们仍是活动 Run。
+关闭不用的 Session 并确认关联资源清理。定期检查 unknown 和 closing，关闭 Session 后，在供应商侧确认资源已删除。为长时间等待审批的任务制定业务处理方式，它们仍是活动 Run。
 
 ## 应用控制措施
 
 限制入口并发、为任务保存可恢复标识、监控运行时长与等待原因、主动归档需要保留的产物、关闭完成的工作区。重试保留幂等键，未知创建结果对账，避免意外重复资源。
 
-对每个候选组合做小规模真实测量：启动时间、有效执行时间、产物量、恢复时间和清理确认时间。把失败尝试也计入使用分析。优化前后保持同一任务和成功标准，不以减少验收步骤获得好看的结果。
+对每个候选组合做小规模真实测量：启动时间、有效执行时间、产物量、恢复时间和清理确认时间。把失败尝试也计入使用分析。优化前后保持同一任务和成功标准，同时保留任务需要的输出和恢复能力。
 
-下一步：[自动唤醒](/zh-CN/build/idle-and-wake)、[资源对账](/zh-CN/operate/reconciliation)、[Sandbox 能力](/zh-CN/integrations/sandboxes)。策略依据：[Serverless](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md)、[资源接口](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts)。
+下一步：[自动唤醒](/zh-CN/build/idle-and-wake)、[资源对账](/zh-CN/operate/reconciliation)、[Sandbox 能力](/zh-CN/integrations/sandboxes)。策略依据：[Serverless](/zh-CN/concepts/serverless-lifecycle)、[资源接口](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/sessions.ts)。
 
 具体数值契约见[限制](/zh-CN/reference/limits)；上述算例是估算，不是平台已配置的上限。

@@ -1,6 +1,6 @@
 ---
-title: "注册兼容 source Harness 包"
-description: "当你需要维护已有的 hexagon-json-v1 源码 Harness 时使用本页。 新集成优先采用 OCI 镜像，以明确解释器和依赖环境。"
+title: "注册源码 Harness 包"
+description: "上传 Python 或 Node.js 源码，注册固定版本，并在云 Sandbox 中执行。"
 sidebarTitle: "源码包注册"
 ---
 
@@ -12,11 +12,13 @@ sidebarTitle: "源码包注册"
 
 包包含 1—32 个 UTF-8 源文件，内容合计不超过 512 KiB；每个 content 字符串还受 262144 个 JavaScript 字符单元限制。文件路径最长 240 个字符，必须是符合 schema 的相对路径，不允许空段、`.`、`..`、重复路径或文件与目录冲突。入口文件必须实际包含在 files 中。
 
-这个格式没有 npm / pip lockfile 安装编排，也不是二进制归档上传接口。控制平面只检查结构和内容完整性，不证明代码能正确执行。依赖必须在 Sandbox 中可用，或由你明确管理。
+这个格式没有 npm / pip lockfile 安装编排，也不是二进制归档上传接口。依赖必须在 Sandbox 中可用，或由你明确管理。
 
 ## 注册与选择版本
 
-以下是接入片段，复用[首个 Session 教程](/zh-CN/start/first-session)中的已初始化客户端和连接 ID。从仓库根目录读取现成的 [Python Harness 示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/harnesses/python-agent/main.py)；它使用标准库调用 Messages 模型，支持 shell、声明的远程 Tools 和对话历史。
+以下是接入片段，复用[首个 Session 教程](/zh-CN/start/first-session)中的已初始化客户端和连接 ID。从文档仓库根目录读取现成的 [Python Harness 示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/harnesses/python-agent/main.py)；它使用标准库调用 Messages 模型，支持 shell、声明的远程 Tools 和对话历史。
+
+以下示例使用 E2B，并明确将模型密钥交付到 Sandbox；Harness 和任务代码可以读取它。源码包示例需要 Messages 模型连接。
 
 ```python
 from pathlib import Path
@@ -27,9 +29,10 @@ harness = client.register_harness_package(
     capabilities=["conversation", "tools", "initialization"],
     model_providers=["anthropic-compatible"],
     files=[{"path": "main.py", "content": Path(
-        "examples/harnesses/python-agent/main.py").read_text(encoding="utf-8")}],
+        "resources/examples/harnesses/python-agent/main.py").read_text(encoding="utf-8")}],
 )
 definition = dict(
+    credential_mode='sandbox',
     harness={"id": harness["id"], "version": harness["version"]},
     sandbox_connection_id=sandbox_connection_id,
     model_connection_id=model_connection_id,
@@ -49,9 +52,10 @@ const harness = await client.registerHarnessPackage({
   capabilities: ['conversation', 'tools', 'initialization'],
   model_providers: ['anthropic-compatible'],
   files: [{ path: 'main.py', content: await readFile(
-    'examples/harnesses/python-agent/main.py', 'utf8') }],
+    'resources/examples/harnesses/python-agent/main.py', 'utf8') }],
 });
 const definition = {
+  credential_mode: 'sandbox' as const,
   harness: { id: harness.id, version: harness.version },
   sandbox_connection_id: sandboxConnectionId,
   model_connection_id: modelConnectionId,
@@ -69,9 +73,9 @@ if (!check.ready) throw new Error('Review compatibility before creating the Sess
 
 Runtime 在 Session 工作区运行入口，并通过 stdin 传入一个 JSON 对象，然后关闭 stdin。对象包含 protocol、run_id、input、initialization、model、native_session、artifact_directory 和 tools；首轮 native_session 可能缺省。Harness 需要自行保存历史，后续通过返回的 opaque native_session 找回同一会话。
 
-使用传入的 `model.base_url` 和 `model.model`；不要将其替换为硬编码服务地址。当前 worker 提供的 `HEXAGON_MODEL_KEY` 是保护通道的委托访问凭据，原始模型账户密钥留在控制平面。`HEXAGON_TOOL_TOKEN` 只用于本 Run 的本地 Tool 邮箱。不要将这些值写到日志、模型上下文或产物。
+使用传入的 `model.base_url` 和 `model.model`。选择 `credential_mode: sandbox` 时，`HEXAGON_MODEL_KEY` 包含原始模型密钥，任务代码可读取它。使用受支持的 `provider_native` 交付时，进程拿到占位值，供应商在网络边界注入真实凭据。`HEXAGON_TOOL_TOKEN` 用于本 Run 的本地 Tool 邮箱鉴权；这些值不要写入日志、模型上下文或产物。
 
-远程 Tool 通过 `http://127.0.0.1:8765/tools/<run_id>/call` 调用，Authorization 为 `Bearer <HEXAGON_TOOL_TOKEN>`，JSON 为 `{"id":"<UUID>","name":"<declared name>","arguments":{}}`。同一逻辑调用使用相同 id 与参数轮询，直到 state 为 completed，再处理 result 和 isError。授权与审批等待由控制平面处理。为同一次调用重新生成 UUID 可能创建新的操作；不能以此重试未知外部副作用，也不能绕过邮箱直接获取绑定 Tool 凭据。
+远程 Tool 通过 `http://127.0.0.1:8765/tools/<run_id>/call` 调用，Authorization 为 `Bearer <HEXAGON_TOOL_TOKEN>`，JSON 为 `{"id":"<UUID>","name":"<declared name>","arguments":{}}`。同一逻辑调用使用相同 id 与参数轮询，直到 state 为 completed，再处理 result 和 isError。Tool 连接的执行策略决定在 Sandbox 还是控制平面调用。控制平面 Tool 支持授权和审批等待；Sandbox Tool 使用明确交付的凭据，不支持逐次审批。为同一次调用重新生成 UUID 可能创建新的操作；不能以此重试未知外部副作用，声明的 Tool 应通过邮箱调用。
 
 ## 最终结果与失败
 
@@ -89,7 +93,7 @@ Runtime 管理进程和取消。用户断开事件连接不等于取消，取消
 
 将每个 package id/version 视为不可变。服务端为内容 digest 规范化文件顺序与能力集合；同版本改变可执行内容或其他定义字段属于冲突，不是更新。新内容注册为新版本，再由新 Session 选择，不要修改既有 Session 安装的源码来模拟版本升级。
 
-package API 验证源码布局与内容大小，不验证依赖是否存在或模型行为是否正确。应分别检查解释器、实际 import、委托模型访问、最终结果解析和对话历史。仅打印成功形状 JSON、却没有实际执行工作的脚本不能充当有效验收 fixture。
+切换应用版本前，确认 Sandbox 能加载依赖、调用已配置模型，并让后续 Run 恢复保存的对话。
 
 程序失败时，使用契约支持的失败字段，并在适用时以非零退出；不要向严格的最终结果对象添加任意诊断键。诊断作为独立普通日志输出并脱敏。中断后保留原 invocation，调查 Tool 副作用再决定恢复操作。
 
@@ -105,8 +109,8 @@ package API 验证源码布局与内容大小，不验证依赖是否存在或�
 
 源码包 API 检查上传字节并固定已注册版本。同一版本只能对应相同内容；修改包后请注册新版本。
 
-## 验证完成条件
+## 试运行已注册的 Harness
 
-至少验证两轮对话、一个实际 Tool、初始化（如声明）、产物、失败结果、取消和最终云资源清理。Python 与 TypeScript 客户端分别走完整旅程；自定义 Harness 使用 Python 并不能替代 Python SDK 的独立验证。保留准确版本、digest、组合与验证范围。
+使用上述定义创建 Session，让它在产物目录写入一个小文件，再下载检查。向同一 Session 追加任务，确认能延续此前对话。绑定 Tool 时，先选择结果可核对的只读操作。完成后关闭 Session。
 
-依据：[源码包契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/custom-harnesses.md)、[源码包实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts)、[worker](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts)。下一步：[Harness 适配器](/zh-CN/contribute/harness-adapters)、[OCI 注册](/zh-CN/integrations/harnesses/oci)、[HTTP API](/zh-CN/reference/http)。
+实现和测试可复用适配器时，按 [Harness 开发指南](/zh-CN/contribute/harness-adapters)操作。其他分发方式见 [OCI 注册](/zh-CN/integrations/harnesses/oci)。

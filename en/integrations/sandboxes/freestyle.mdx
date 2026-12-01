@@ -3,13 +3,13 @@ title: "Connect Freestyle VMs"
 description: "The current connector uses Freestyle VMs for files, commands, private preview, and pause/start."
 ---
 
-The repository pins `freestyle@0.2.23`; do not copy older SDK interfaces without checking compatibility. OCI Harness and domain allowlists are not currently declared.
+Run Agent tasks in a Freestyle VM and continue in the same workspace after idle pause. This Hexagon connector supports provider snapshots and private previews; for OCI Harnesses or domain allowlists, choose another [Sandbox provider](/en/integrations/sandboxes).
 
 ## Configure a connection
 
 Prepare an API key with VM management permissions. The only config field is snapshot, accepting `freestyle/ubuntu-sm` (default) or `freestyle/ubuntu`. This selects a provider snapshot, not an arbitrary OCI reference. There are no separate CPU/memory config fields; inspect allocated resources from provider information.
 
-These local management examples read a private key. See [self-hosting](/en/operate/self-host) for hosted initialization. Credentials stay in the control plane, not project files. Each execution creates a connection; retain and reuse its ID.
+Set `FREESTYLE_API_KEY` in your local environment, then run either example against your running local control plane. For remote client setup, see [self-hosting](/en/operate/self-host). Save the returned connection ID for Session binding.
 
 ```python
 import os
@@ -40,21 +40,23 @@ if (checked.status !== 'ready') throw new Error('Inspect Freestyle connection di
 await client.updateConnection(connection.id, { enabled: true });
 ```
 
-Validation only lists VMs; ready does not establish allocation quota or every execution permission. Explicitly enable, then use connection.id for Session creation. Revalidate/enable after snapshot or credential changes; existing Sessions remain pinned.
+Validation checks account access by listing VMs. The example enables the connection after validation returns `ready`. After changing the snapshot or credential, validate and enable again, then create a new Session to use those settings.
+
+## Start your first Session
+
+For this provider, set the Session's model `credential_mode` to `sandbox` and explicitly allow delivery of the model key to the Sandbox. The connector does not support `provider_native`; selecting it returns `native_credential_isolation_unsupported`.
+
+The Sandbox account key remains in the control plane. Guest code can read the model key delivered in Sandbox mode. Configure Tool credentials separately: control-plane Tools keep their keys on the server, while Sandbox Tools require their own delivery setting. See [credential settings](/en/operate/credentials).
+
+After enabling the connection below, select it in API Playground and generate a [Python or TypeScript program](/en/start/first-session) with these settings. Use the SDK you need; you do not need to run both languages to get started.
 
 ## Execution and file permissions
 
-Run the [first Session](/en/start/first-session) independently in Python and TypeScript. In addition to artifacts, verify that the Harness actually reads an uploaded file. File API success alone is insufficient.
+Run the [first Session](/en/start/first-session) with your preferred SDK. To provide project files, follow [initial project files](/en/build/project-context), then ask the Agent to read them in its first task.
 
 The filesystem API creates root-owned 0600 files. The connector explicitly runs foreground/background commands as guest root to avoid a mismatch with the provider's default uid. A non-root process launched by your task may not read those files. Set minimum required permissions explicitly when another user needs access; do not make the whole workspace publicly readable.
 
 Guest root does not provide control-plane account credentials or isolation between untrusted processes in the same Sandbox. Original provider credentials are not injected into the guest. Commands have remote deadlines, defaulting to 60 seconds with a 1–3600 range. A background pid still requires Runtime/service health checks.
-
-## Check the reader, not only the upload
-
-Use the [project input workflow](/en/build/project-context) to upload `permission-check.txt` with known content. Ask the Harness to run `id`, inspect that file's owner/mode with `stat`, and read its bytes from the task workspace. Save the actual exit status and compare the content with the uploaded input. A successful upload followed by permission denied is a failed task. If the application intentionally drops privileges, repeat the read through that application's actual user and grant access only to the needed file and parent directories. A read by root does not prove a read by the application user.
-
-After confirmed pause/start, repeat the read in the original Session, check conversation continuation and required service health, and finally close and confirm VM absence. These are verification instructions, not fresh cloud results. The local connector test verifies that both foreground and background requests specify `linuxUser: root`; it does not exercise live guest ownership or application users.
 
 ## Private preview and transport
 
@@ -66,11 +68,11 @@ Diagnose running VM state, listening application, PTY setup, Runtime health, and
 
 ## Idle pause and active deadlines
 
-The platform uses native pause/start with a memory-and-filesystem preservation strategy. This does not prove that every Harness, connection, or service is immediately usable after arbitrary suspension. The next turn still needs health checks and exact-combination evidence. Submit to the same Session for automatic wake; the application need not call provider start.
+Idle pause preserves memory and the filesystem. Submit the next task to the same Session to wake the VM automatically, then check Runtime and any preview service before continuing. Your application does not need to call the provider’s start API.
 
 Creation disables provider TTL, automatic deletion, idle timeout, and automaticRestart. The control plane manages active deadlines and idle policy. Downtime can delay pause/cleanup. Pause is not deletion and does not establish zero billing.
 
-Following [idle and wake](/en/build/idle-and-wake), verify first-turn writes, second-turn reads, conversation, required preview, and close. A preservation strategy is not proof of fault-free recovery.
+Following [idle and wake](/en/build/idle-and-wake), verify first-turn writes, second-turn reads, conversation, required preview, and close.
 
 ## Ownership and cleanup
 
@@ -86,7 +88,5 @@ Close deletes the VM and inspects again. Confirm deletion only after absence; a 
 | freestyle_command_completion_unknown | Original command before repeating effects |
 | freestyle_tunnel_disconnected | PTY, deadline, consumption rate, service/connection state |
 | freestyle_deletion_unconfirmed | Original VM deletion state |
-
-The [scoped retained-evidence review](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-provider-recovery-reuse.json) connects the recorded paths: the real OpenCode 1.2.27 project journey uploaded seven files, verified their input receipt, produced `filter.mjs` and `test-report.txt`, retained the unchanged fixed test, passed independent tests through both SDK journeys, and confirmed deletion. Separate OpenCode idle/wake records verify workspace and native conversation retention through both SDKs, followed by closure. This supports the tested execution-user path; it does not guarantee readability under arbitrary users or prove arbitrary process/memory retention.
 
 Sources: [connector](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/freestyle.ts), [transport](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/freestyle-transport.ts). Next: [project files](/en/build/project-context), [idle and wake](/en/build/idle-and-wake), [troubleshooting](/en/operate/troubleshooting).

@@ -18,6 +18,12 @@ description: "根据应用需要，选择 Sandbox、Agent 引擎、模型和 Too
 | 闲置后继续任务 | [支持恢复的生命周期配置](/zh-CN/build/idle-and-wake) | 工作区和对话恢复方式，以及后台服务是否需要重启 |
 | 调用外部服务 | [HTTP Tool](/zh-CN/integrations/http-tools)、[MCP 服务](/zh-CN/integrations/mcp)或[应用连接器](/zh-CN/integrations/apps) | 已选操作、账户权限和审批策略 |
 
+## 选择模型凭据交付方式
+
+Session 默认使用 `provider_native`，当前由 Vercel 适配器实现。使用 E2B、Modal 等没有原生交付能力的适配器时，需要明确设置 `credential_mode: sandbox`，任务代码可以读取模型密钥。Tool 的执行位置和凭据另按 [Tool 配置](/zh-CN/build/tools)设置。
+
+任务还需要网络白名单或 OCI 镜像时，应同时检查这些能力；Vercel 的原生凭据交付不会增加这两项功能。
+
 ## 让模型与 Harness 匹配
 
 从当前部署的 `catalog()` 中选择准确的 Harness ID 和版本，再为模型连接设置[对应协议](/zh-CN/integrations/model-protocols)。
@@ -50,3 +56,4 @@ description: "根据应用需要，选择 Sandbox、Agent 引擎、模型和 Too
 | `sandbox_private_image_unsupported` | 配置受支持的私有镜像访问方式，或使用公开镜像 |
 | `missing_capability` / `network_policy_unsupported` | 选择实现所需能力的 Provider |
 | `connection_not_ready` / `tool_not_ready` | 修复、验证并启用对应连接 |
+| `native_credential_isolation_unsupported` | 选择支持原生交付的适配器，或明确允许凭据交付到 Sandbox |

@@ -1,14 +1,14 @@
 ---
-title: "监控与集合查询 HTTP 契约"
-description: "这些读取模型反映持久化控制平面状态，不是直接 Provider 检查、账单测量或模型执行成功证明。 全部 /v1 路由要求认证和租户归属。"
+title: "监控与集合查询"
+description: "检查服务健康、查询 Session 列表，并找出需要处理的任务和资源操作。"
 sidebarTitle: "监控查询"
 ---
 
-这些读取模型反映持久化控制平面状态，不是直接 Provider 检查、账单测量或模型执行成功证明。全部 `/v1` 路由要求认证和租户归属。Health、Run 集合与 Session 列表/活动允许应用 Token；overview、pending、Fleet 要求 owner。
+这些接口根据控制平面保存的状态提供运维视图。查询任务结果时读取对应 Run；检查远程资源清理时读取对应资源操作。全部 `/v1` 路由要求认证和租户归属。Health、Run 集合与 Session 列表/活动允许应用 Token；overview、pending、Fleet 要求 owner。
 
 ## 健康检查
 
-`GET /v1/health` 查询数据库，返回 process_id、布尔 active_runs、api/database 就绪、credentials、credential_access、execution。可选健康服务可能返回 not_configured。Credentials.state=unavailable 时返回 **503**，其他正常响应为 **200**；数据库异常进入服务器错误处理。必须检查字段，不能只看状态码：处理器不会把每一种 execution/access 降级情况都转换成 503。
+`GET /v1/health` 查询数据库，返回 process_id、布尔 active_runs、api/database 就绪、credentials、execution。可选健康服务可能返回 not_configured。Credentials.state=unavailable 时返回 **503**，其他正常响应为 **200**；数据库异常进入服务器错误处理。必须检查字段，不能只看状态码：处理器不会把每一种 execution 降级情况都转换成 503。
 
 ```sh
 curl --fail-with-body --silent --show-error \
@@ -68,7 +68,7 @@ curl --fail-with-body --silent --show-error \
 
 ## 待处理工作
 
-`GET /v1/pending` 返回 **200**、`{items:[...],offset,next_offset}`，limit/offset 与集合查询相同。共享解析器虽然接受 search/state，但当前 SQL 不应用这两个过滤条件，因此不能将它们宣传为此接口的筛选功能。
+`GET /v1/pending` 返回 **200**、`{items:[...],offset,next_offset}`，limit/offset 与集合查询相同。此接口仅支持分页；`search` 和 `state` 不会筛选返回结果。
 
 ```sh
 curl --fail-with-body --silent --show-error --get \
@@ -88,9 +88,9 @@ curl --fail-with-body --silent --show-error \
   -H "Authorization: Bearer $HEXAGON_API_TOKEN" "$HEXAGON_API_URL/v1/fleet"
 ```
 
-Closed Session 的 runtime_state 显示 stopped，其他使用持久绑定状态。Latest_run 含 id/state/updated_at，按创建时间倒序选取。资源操作包含 id、kind、state、provider_resource_id、reason（仅 unknown/rejected 时填入）、updated_at，按创建时间/ID 排列，无记录为空数组。它不是实时 Provider 轮询，不能证明所有远端资源不存在；200 个 Session 的上限也不能用于确认全局清理。
+Closed Session 的 runtime_state 显示 stopped，其他使用持久绑定状态。Latest_run 含 id/state/updated_at，按创建时间倒序选取。资源操作包含 id、kind、state、provider_resource_id、reason（仅 unknown/rejected 时填入）、updated_at，按创建时间/ID 排列，无记录为空数组。它不是实时 Provider 轮询，不能证明所有远端资源不存在；需要检查更早的 Session 时，使用分页列表，再查询对应资源操作。
 
-查询值不合法返回 `400 invalid_request`；应用 Token 访问 owner 路由返回 `403 owner_token_required`；未认证返回 401。具体调查使用[资源操作](/zh-CN/reference/resource-operations)与 [Runs](/zh-CN/reference/runs)。来源：[查询实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/queries.ts)、[Fleet 投影](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts)、[HTTP 路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。
+查询值不合法返回 `400 invalid_request`；应用 Token 访问 owner 路由返回 `403 owner_token_required`；未认证返回 401。具体调查使用[资源操作](/zh-CN/reference/resource-operations)与 [Runs](/zh-CN/reference/runs)。来源：[查询实现](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/queries.ts)、[Fleet 投影](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/sessions.ts)、[HTTP 路由](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/server.ts)。
 
 ## SDK 示例：分别读取运维视图
 
@@ -128,11 +128,11 @@ async function readAuthenticatedHealth(client: Hexagon) {
 
 `read_operations_page` / `readOperationsPage` 返回四次独立查询的观察，不是一个一致快照。Session 页的 `next_offset` 用作下一次 `session_offset` / `sessionOffset`，pending 页的游标则单独用作 `pending_offset` / `pendingOffset`。null 表示对应集合已到本次观察的末尾；不要把 Session offset 用于 pending，也不要由单页推断租户总量。并发变化可能移动 offset 分页。
 
-示例只选 open Session，不包含所有未关闭 Session。overview 的未知操作计数可能包含已 acknowledged、因而不在 pending 队列中的操作；activity 类别也可能重叠，不能直接相加得到总资源数。pending 行用于提示调查：行动前读取对应审批、Tool 调用或资源操作，并重新核对当前状态。不要把这个只读函数扩展为自动批准循环。
+示例只选 open Session，不包含所有未关闭 Session。overview 的未知操作计数可能包含已 acknowledged、因而不在 pending 队列中的操作；activity 类别也可能重叠，不能直接相加得到总资源数。pending 行用于提示调查：行动前读取对应审批、Tool 调用或资源操作，并重新核对当前状态。
 
-通用 `request` 接收 `/health`，SDK 会补 `/v1`；传 `/v1/health` 会重复前缀。成功时返回 JSON，health 的 503 会成为 SDK 异常，不会由该函数作为普通状态对象返回。200 中仍可能有降级的执行或访问状态。读取结果不证明实时 Provider 状态或全局资源清理。鉴权、角色、校验、网络和解码错误向调用方传播；组合函数在首次失败时停止，没有内置部分结果恢复。
+通用 `request` 接收 `/health`，SDK 会补 `/v1`；传 `/v1/health` 会重复前缀。成功时返回 JSON，health 的 503 会成为 SDK 异常，不会由该函数作为普通状态对象返回。200 中仍可能有降级的执行状态。鉴权、角色、校验、网络和解码错误向调用方传播；组合函数在首次失败时停止，没有内置部分结果恢复。
 
-## 比较不同视图，不拼出虚假的总数
+## 为什么不同视图的计数不同
 
 考虑这样一组持久状态：A 为 open，存在 running Run；B 为 paused，存在 queued Run；C 为 open，没有活动 Run；D 已 closed，但其 completed Run 曾在最近一小时执行。另有两条 unknown 资源操作，其中一条已 acknowledged，另一条仍待检查。
 

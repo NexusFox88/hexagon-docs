@@ -5,7 +5,7 @@ description: "@hexagon/agent-sdk is an ESM package, currently version 0.1.0, wit
 
 `@hexagon/agent-sdk` is an ESM package, currently version `0.1.0`, with Node.js >=20 in its package manifest. The control-plane repository separately requires Node.js >=22.19.0. Do not infer browser or edge-runtime support from the Node package requirement. Local identity discovery imports Node filesystem/path/OS modules and belongs in a trusted backend.
 
-Build from this checkout, then install it into your own Node application:
+Use the product checkout prepared in [installation](/en/start/install). Install its repository dependencies with `npm ci`, then build the SDK and install it into your own Node application:
 
 ```sh
 # Hexagon repository root
@@ -14,7 +14,7 @@ npm --prefix sdk/typescript run build
 npm install /absolute/path/to/Hexagon/sdk/typescript
 ```
 
-The absolute path is a placeholder. This does not claim public npm publication. See [package.json](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/typescript/package.json); record the artifact and source revision as well as version.
+Replace the absolute path with your product checkout path. See [package.json](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/sdk/typescript/package.json); record the artifact and source revision as well as version.
 
 ## Install a packaged snapshot
 
@@ -31,6 +31,8 @@ node --input-type=module -e 'import { Hexagon } from "@hexagon/agent-sdk"; conso
 
 The last command should print `function`. Use the filename printed by `npm pack` if the version changes. `--ignore-scripts` skips the package's prepack build, so the explicit build must succeed first. Packing writes a local archive; it does not publish to npm. Keep the archive with the source revision for reproducibility. The package exports ESM and TypeScript declarations from `dist`; a CommonJS `require` entry is not declared.
 
+For your first integration, follow [backend integration](/en/build/backend-integration) and the [complete examples](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/README.md). Use this page to look up individual calls and their return values.
+
 ## Initialize a client
 
 ```typescript
@@ -41,101 +43,135 @@ const client = await Hexagon.local();
 // const client = new Hexagon(apiOrigin, applicationToken);
 ```
 
-The explicit base URL excludes `/v1`, which the SDK appends. Construction makes no validation request. `local({dataDirectory, baseUrl})` returns a Promise and verifies private workspace files/loopback identity; optional baseUrl checks the discovered endpoint, rather than switching to hosted authentication. See [local.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/typescript/local.ts).
+The explicit base URL excludes `/v1`, which the SDK appends. Construction makes no validation request. `local({dataDirectory, baseUrl})` returns a Promise and verifies private workspace files/loopback identity; optional baseUrl checks the discovered endpoint, rather than switching to hosted authentication. See [local.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/sdk/typescript/local.ts).
 
 Never embed control-plane Tokens in frontend bundles. Authenticate business users in your backend and forward authorized results. The SDK does not have a client-wide dispose method; `close(session)` requests Session closure. Breaking out of stream iteration releases its reader but does not cancel execution.
 
 ## Public methods and actual return types
 
-This inventory is generated with the installed TypeScript compiler from the source declarations and inferred return types. Initializers show real defaults; `Promise<any>` is preserved rather than replaced with an invented response model. JSON responses are not runtime-validated by these types. Generic request returns `undefined` for HTTP 204 even when a caller supplies an incompatible generic type.
+The table lists methods, default arguments and return types. Methods returning `Promise<any>` use the JSON response documented in the linked resource reference. JSON responses are not runtime-validated by these types. Generic request returns `undefined` for HTTP 204 even when a caller supplies an incompatible generic type.
+
+### Client and requests
 
 | Declaration | Inferred return | Call context |
 | --- | --- | --- |
-| &lt;code>static async local(options:import('./local.js').LocalOptions=&#123;&#125;)&lt;/code> | &lt;code>Promise&lt;Hexagon&gt;&lt;/code> | [Contract/errors](/en/operate/local-workspace) · [Example](/en/reference/typescript#initialize-a-client) |
-| &lt;code>constructor(base: string, private token: string)&lt;/code> | &lt;code>Hexagon&lt;/code> | [Contract/errors](/en/operate/local-workspace) · [Example](/en/reference/typescript#initialize-a-client) |
-| &lt;code>async request&lt;T = any&gt;(method: string, path: string, body?: unknown, headers: Record&lt;string, string&gt; = &#123;&#125;, signal?: AbortSignal): Promise&lt;T&gt;&lt;/code> | &lt;code>Promise&lt;T&gt;&lt;/code> | [Contract/errors](/en/reference/http) · [Example](/en/reference/monitoring) |
-| &lt;code>createPreview(session: string, port: number, ttlSeconds = 600)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/private-preview) |
-| &lt;code>revokePreview(id: string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/private-preview) |
-| &lt;code>registerHarness(input: HarnessImageInput)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/harness-registration) · [Example](/en/integrations/harnesses/oci) |
-| &lt;code>registerHarnessPackage(input: unknown)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/harness-registration) · [Example](/en/integrations/harnesses/source-package) |
-| &lt;code>applications()&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
-| &lt;code>configureApplicationOAuth(provider:string,input:&#123;client_id:string;client_secret:string;redirect_uri:string&#125;)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
-| &lt;code>authorizeConnection(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
-| &lt;code>authorizationFlow(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
-| &lt;code>cancelAuthorization(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
-| &lt;code>overview()&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
-| &lt;code>listSessions(query:&#123;limit?:number;offset?:number;search?:string;state?:string&#125;=&#123;&#125;)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
-| &lt;code>listRuns(query:&#123;limit?:number;offset?:number;search?:string;state?:string&#125;=&#123;&#125;)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/runs) · [Example](/en/reference/typescript#read-bounded-pages-of-run-summaries) |
-| &lt;code>pending(limit=25,offset=0)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
-| &lt;code>approvals(run:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/approvals) |
-| &lt;code>connectionDependencies(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
-| &lt;code>listTokens()&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
-| &lt;code>createToken(label:string,expiresInDays=30)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
-| &lt;code>rotateToken(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
-| &lt;code>revokeToken(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
-| &lt;code>deployment()&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/deployment) · [Example](/en/reference/deployment) |
-| &lt;code>updateDeployment(config:unknown,expectedRevision:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/deployment) · [Example](/en/reference/deployment) |
-| &lt;code>retryIngress()&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/deployment) · [Example](/en/reference/deployment) |
-| &lt;code>resourceOperations(limit=50,offset=0)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/resource-operations) · [Example](/en/operate/reconciliation) |
-| &lt;code>resourceOperation(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/resource-operations) · [Example](/en/operate/reconciliation) |
-| &lt;code>reviewResourceOperation(id:string,action:'acknowledge'&#124;'reopen'&#124;'reconcile',note='')&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/resource-operations) · [Example](/en/operate/reconciliation) |
-| &lt;code>catalog()&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/harness-registration) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
-| &lt;code>createSecret(input: &#123;name:string;value:string&#125;)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
-| &lt;code>sessionEnvironment(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
-| &lt;code>sessionAuthorization(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
-| &lt;code>revokeSessionConnection(id:string,connection:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
-| &lt;code>listSecrets()&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
-| &lt;code>secret(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
-| &lt;code>updateSecret(id:string,input:&#123;name?:string;value?:string;enabled?:boolean&#125;)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
-| &lt;code>deleteSecret(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
-| &lt;code>preflightSession(input:SessionInput)&lt;/code> | &lt;code>Promise&lt;SessionPreflight&gt;&lt;/code> | [Contract/errors](/en/reference/sessions) · [Example](/en/build/sandbox-policy) |
-| &lt;code>createAccess(session:string,connectionId:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
-| &lt;code>listAccess(session:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
-| &lt;code>revokeAccess(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
-| &lt;code>listConnections()&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
-| &lt;code>connection(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
-| &lt;code>createConnection(input: unknown)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
-| &lt;code>discoverMcpTools(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
-| &lt;code>connectionAuthorization(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
-| &lt;code>disconnectConnection(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
-| &lt;code>validateConnection(id: string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
-| &lt;code>updateConnection(id: string, input: unknown)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
-| &lt;code>deleteConnection(id: string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
-| &lt;code>listAgents()&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| &lt;code>agent(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| &lt;code>reviseAgent(id:string,definition:AgentInput,expectedRevision:number)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| &lt;code>archiveAgent(id:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| &lt;code>copyAgent(id:string,name:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| &lt;code>preflightAgent(definition:AgentInput,bindings:Omit&lt;SessionInput,'agent_id'&gt;)&lt;/code> | &lt;code>Promise&lt;SessionPreflight&gt;&lt;/code> | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| &lt;code>createAgent(input: AgentInput)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
-| &lt;code>createSession(input: SessionInput)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/sessions) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.ts) |
-| &lt;code>sessionInitialization(id:string)&lt;/code> | &lt;code>Promise&lt;SessionInitialization&gt;&lt;/code> | [Contract/errors](/en/reference/sessions) · [Example](/en/build/agent-templates) |
-| &lt;code>session(id: string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/sessions) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.ts) |
-| &lt;code>upload(session: string, files: &#123; path: string; content_base64: string &#125;[])&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/sessions) · [Example](/en/build/project-context) |
-| &lt;code>submit(session: string, input: string, idempotencyKey: string, origin?:RunOrigin)&lt;/code> | &lt;code>Promise&lt;Run&gt;&lt;/code> | [Contract/errors](/en/reference/runs) · [Example](/en/build/backend-integration) |
-| &lt;code>run(id: string)&lt;/code> | &lt;code>Promise&lt;Run&gt;&lt;/code> | [Contract/errors](/en/reference/runs) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.ts) |
-| &lt;code>toolCalls(run: string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/tool-authorization) |
-| &lt;code>denyToolAuthorization(run: string, call: string, requestHash: string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/tool-authorization) |
-| &lt;code>resolveToolCall(run: string, call: string, resolution: &#123; request_hash: string; outcome: 'completed' &#124; 'failed'; text: string; evidence: string &#125;)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/reference/approvals-tools) |
-| &lt;code>cancel(id: string)&lt;/code> | &lt;code>Promise&lt;Run&gt;&lt;/code> | [Contract/errors](/en/reference/runs) · [Example](/en/build/recovery) |
-| &lt;code>pause(session:string,scope:'session'&#124;'sandbox'='session')&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/sessions) · [Example](/en/build/idle-and-wake) |
-| &lt;code>resume(session:string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/sessions) · [Example](/en/build/idle-and-wake) |
-| &lt;code>sessionActivity(period:'24h'&#124;'7d'='24h')&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
-| &lt;code>close(session: string)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/sessions) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.ts) |
-| &lt;code>decide(approval: string, approved: boolean)&lt;/code> | &lt;code>Promise&lt;any&gt;&lt;/code> | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/approvals) |
-| &lt;code>events(run: string, after = '0')&lt;/code> | &lt;code>Promise&lt;&#123; events: RunEvent[]; &#125;&gt;&lt;/code> | [Contract/errors](/en/reference/runs) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.ts) |
-| &lt;code>artifacts(run: string)&lt;/code> | &lt;code>Promise&lt;&#123; artifacts: Artifact[]; &#125;&gt;&lt;/code> | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/artifacts) |
-| &lt;code>async downloadArtifact(id: string): Promise&lt;Uint8Array&gt;&lt;/code> | &lt;code>Promise&lt;Uint8Array&lt;ArrayBufferLike&gt;&gt;&lt;/code> | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/artifacts) |
-| &lt;code>async *stream(run: string, after = '0', signal?: AbortSignal): AsyncGenerator&lt;RunEvent&gt;&lt;/code> | &lt;code>AsyncGenerator&lt;RunEvent, any, any&gt;&lt;/code> | [Contract/errors](/en/reference/runs) · [Example](/en/build/stream-events) |
+| `static async local(options:import('./local.js').LocalOptions={})` | `Promise<Hexagon>` | [Contract/errors](/en/operate/local-workspace) · [Example](/en/reference/typescript#initialize-a-client) |
+| `constructor(base: string, private token: string)` | `Hexagon` | [Contract/errors](/en/operate/local-workspace) · [Example](/en/reference/typescript#initialize-a-client) |
+| `async request<T = any>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}, signal?: AbortSignal): Promise<T>` | `Promise<T>` | [Contract/errors](/en/reference/http) · [Example](/en/reference/monitoring) |
 
-Regenerate using `node tooling/generate-typescript-doc-index.mjs`. Server schemas still validate `unknown`, input objects and query values. Optional query fields should be omitted rather than explicitly set to undefined: list methods stringify supplied entries. Pagination is explicit; events and artifacts retain their collection envelopes.
+### Sessions and Runs
+
+| Declaration | Inferred return | Call context |
+| --- | --- | --- |
+| `listSessions(query:{limit?:number;offset?:number;search?:string;state?:string}={})` | `Promise<any>` | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
+| `listRuns(query:{limit?:number;offset?:number;search?:string;state?:string}={})` | `Promise<any>` | [Contract/errors](/en/reference/runs) · [Example](/en/reference/typescript#read-bounded-pages-of-run-summaries) |
+| `sessionEnvironment(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
+| `sessionAuthorization(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
+| `preflightSession(input:SessionInput)` | `Promise<SessionPreflight>` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/sandbox-policy) |
+| `discoverMcpTools(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
+| `createSession(input: SessionInput)` | `Promise<any>` | [Contract/errors](/en/reference/sessions) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.ts) |
+| `sessionInitialization(id:string)` | `Promise<SessionInitialization>` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/agent-templates) |
+| `session(id: string)` | `Promise<any>` | [Contract/errors](/en/reference/sessions) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.ts) |
+| `upload(session: string, files: { path: string; content_base64: string }[])` | `Promise<any>` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/project-context) |
+| `submit(session: string, input: string, idempotencyKey: string, origin?:RunOrigin)` | `Promise<Run>` | [Contract/errors](/en/reference/runs) · [Example](/en/build/backend-integration) |
+| `run(id: string)` | `Promise<Run>` | [Contract/errors](/en/reference/runs) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.ts) |
+| `cancel(id: string)` | `Promise<Run>` | [Contract/errors](/en/reference/runs) · [Example](/en/build/recovery) |
+| `pause(session:string,scope:'session'\|'sandbox'='session')` | `Promise<any>` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/idle-and-wake) |
+| `resume(session:string)` | `Promise<any>` | [Contract/errors](/en/reference/sessions) · [Example](/en/build/idle-and-wake) |
+| `close(session: string)` | `Promise<any>` | [Contract/errors](/en/reference/sessions) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.ts) |
+| `events(run: string, after = '0')` | `Promise<{ events: RunEvent[]; }>` | [Contract/errors](/en/reference/runs) · [Example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.ts) |
+| `async *stream(run: string, after = '0', signal?: AbortSignal): AsyncGenerator<RunEvent>` | `AsyncGenerator<RunEvent, any, any>` | [Contract/errors](/en/reference/runs) · [Example](/en/build/stream-events) |
+
+### Results and approvals
+
+| Declaration | Inferred return | Call context |
+| --- | --- | --- |
+| `createPreview(session: string, port: number, ttlSeconds = 600)` | `Promise<any>` | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/private-preview) |
+| `revokePreview(id: string)` | `Promise<any>` | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/private-preview) |
+| `approvals(run:string)` | `Promise<any>` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/approvals) |
+| `toolCalls(run: string)` | `Promise<any>` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/tool-authorization) |
+| `denyToolAuthorization(run: string, call: string, requestHash: string)` | `Promise<any>` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/tool-authorization) |
+| `resolveToolCall(run: string, call: string, resolution: { request_hash: string; outcome: 'completed' \| 'failed'; text: string; evidence: string })` | `Promise<any>` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/reference/approvals-tools) |
+| `decide(approval: string, approved: boolean)` | `Promise<any>` | [Contract/errors](/en/reference/approvals-tools) · [Example](/en/build/approvals) |
+| `artifacts(run: string)` | `Promise<{ artifacts: Artifact[]; }>` | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/artifacts) |
+| `async downloadArtifact(id: string): Promise<Uint8Array>` | `Promise<Uint8Array<ArrayBufferLike>>` | [Contract/errors](/en/reference/artifacts-previews) · [Example](/en/build/artifacts) |
+
+### Connections and OAuth
+
+| Declaration | Inferred return | Call context |
+| --- | --- | --- |
+| `applications()` | `Promise<any>` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
+| `configureApplicationOAuth(provider:string,input:{client_id:string;client_secret:string;redirect_uri:string})` | `Promise<any>` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
+| `authorizeConnection(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
+| `authorizationFlow(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
+| `cancelAuthorization(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
+| `connectionDependencies(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
+| `revokeSessionConnection(id:string,connection:string)` | `Promise<any>` | [Contract/errors](/en/reference/session-access) · [Example](/en/reference/session-access) |
+| `listConnections()` | `Promise<any>` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
+| `connection(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
+| `createConnection(input: unknown)` | `Promise<any>` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
+| `connectionAuthorization(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/oauth) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
+| `disconnectConnection(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
+| `validateConnection(id: string)` | `Promise<any>` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
+| `updateConnection(id: string, input: unknown)` | `Promise<any>` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
+| `deleteConnection(id: string)` | `Promise<any>` | [Contract/errors](/en/reference/connections) · [Example](/en/reference/typescript#connection-lifecycle-calls) |
+
+### Secrets and tokens
+
+| Declaration | Inferred return | Call context |
+| --- | --- | --- |
+| `listTokens()` | `Promise<any>` | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
+| `createToken(label:string,expiresInDays=30)` | `Promise<any>` | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
+| `rotateToken(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
+| `revokeToken(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/tokens) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
+| `createSecret(input: {name:string;value:string})` | `Promise<any>` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
+| `listSecrets()` | `Promise<any>` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
+| `secret(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
+| `updateSecret(id:string,input:{name?:string;value?:string;enabled?:boolean})` | `Promise<any>` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
+| `deleteSecret(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/secrets) · [Example](/en/reference/typescript#managed-secret-and-application-token-calls) |
+
+### Agent templates
+
+| Declaration | Inferred return | Call context |
+| --- | --- | --- |
+| `listAgents()` | `Promise<any>` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+| `agent(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+| `reviseAgent(id:string,definition:AgentInput,expectedRevision:number)` | `Promise<any>` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+| `archiveAgent(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+| `copyAgent(id:string,name:string)` | `Promise<any>` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+| `preflightAgent(definition:AgentInput,bindings:Omit<SessionInput,'agent_id'>)` | `Promise<SessionPreflight>` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+| `createAgent(input: AgentInput)` | `Promise<any>` | [Contract/errors](/en/reference/agents) · [Example](/en/build/agent-templates) |
+
+### Catalog and Harnesses
+
+| Declaration | Inferred return | Call context |
+| --- | --- | --- |
+| `registerHarness(input: HarnessImageInput)` | `Promise<any>` | [Contract/errors](/en/reference/harness-registration) · [Example](/en/integrations/harnesses/oci) |
+| `registerHarnessPackage(input: unknown)` | `Promise<any>` | [Contract/errors](/en/reference/harness-registration) · [Example](/en/integrations/harnesses/source-package) |
+| `catalog()` | `Promise<any>` | [Contract/errors](/en/reference/harness-registration) · [Example](/en/reference/typescript#catalogs-and-oauth-consent-calls) |
+
+### Monitoring and operations
+
+| Declaration | Inferred return | Call context |
+| --- | --- | --- |
+| `overview()` | `Promise<any>` | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
+| `pending(limit=25,offset=0)` | `Promise<any>` | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
+| `deployment()` | `Promise<any>` | [Contract/errors](/en/reference/deployment) · [Example](/en/reference/deployment) |
+| `updateDeployment(config:unknown,expectedRevision:string)` | `Promise<any>` | [Contract/errors](/en/reference/deployment) · [Example](/en/reference/deployment) |
+| `resourceOperations(limit=50,offset=0)` | `Promise<any>` | [Contract/errors](/en/reference/resource-operations) · [Example](/en/operate/reconciliation) |
+| `resourceOperation(id:string)` | `Promise<any>` | [Contract/errors](/en/reference/resource-operations) · [Example](/en/operate/reconciliation) |
+| `reviewResourceOperation(id:string,action:'acknowledge'\|'reopen'\|'reconcile',note='')` | `Promise<any>` | [Contract/errors](/en/reference/resource-operations) · [Example](/en/operate/reconciliation) |
+| `sessionActivity(period:'24h'\|'7d'='24h')` | `Promise<any>` | [Contract/errors](/en/reference/monitoring) · [Example](/en/reference/monitoring) |
+
+Server schemas still validate `unknown`, input objects and query values. Optional query fields should be omitted rather than explicitly set to undefined: list methods stringify supplied entries. Pagination is explicit; events and artifacts retain their collection envelopes.
 
 ## Exported types
 
 | Type | Meaning and limitation |
 | --- | --- |
 | SessionInput / AgentInput | Configuration inputs; TypeScript's optional fields do not enforce every server cross-field constraint, including exactly one of harness/agent_id |
-| AgentBehavior / AgentEnvironment | Initialization and guest environment; environment is readable by guest code and is not managed credential storage |
+| ToolExecutionPolicy | Tool `location` and credential mode; used in preflight Tool projections. Configure the policy on a Connection |
+| AgentBehavior / AgentEnvironment | Initialization, optional `output_schema`, and guest environment; environment values are readable by guest code |
 | HarnessImageInput | OCI registration fields and protocol union; server resolves/pins image digest and validates compatibility |
 | SessionPreflight | Readiness, combination, lifecycle and credential boundaries; structural support is separate from real execution evidence |
 | SessionInitialization | Historical pinned snapshot with environment names/redaction metadata, not secret-bearing replay data |
@@ -144,13 +180,13 @@ Regenerate using `node tooling/generate-typescript-doc-index.mjs`. Server schema
 | Artifact | Metadata; bytes are returned separately by downloadArtifact |
 | HexagonError | Error with numeric status and string code |
 
-Definitions live in [index.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/typescript/index.ts). LocalOptions is declared in local.ts; the package exports map exposes the root entry, not a promised public local subpath import.
+Definitions live in [index.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/sdk/typescript/index.ts). LocalOptions is declared in local.ts; the package exports map exposes the root entry, not a promised public local subpath import.
 
 ### Where declarations are narrower or wider than the HTTP contract
 
 | Declaration | Runtime contract to preserve |
 | --- | --- |
-| `preflightAgent(definition, bindings)` | The current `Omit<SessionInput, 'agent_id'>` annotation also permits Session-only fields. Send only `sandbox_connection_id`, `model_connection_id`, `tools` and `connections` in `bindings`; the server rejects additional fields. Put behavior in `definition` |
+| `preflightAgent(definition, bindings)` | The current `Omit<SessionInput, 'agent_id'>` annotation also permits Session-only fields. Send only `sandbox_connection_id`, `model_connection_id` and `tools` in `bindings` (legacy `connections` must remain empty); the server rejects additional fields. Put behavior in `definition` |
 | `Run` | The HTTP projection also includes `input`, `created_at` and `updated_at`, which this interface does not declare. The client returns the JSON unchanged; use the [Run contract](/en/reference/runs) and an application-owned validated shape if accessing additional fields |
 | `RunEvent` | JSON event-list entries include `created_at`; SSE entries do not. The shared interface omits this timestamp and leaves `data` unknown; validate a payload before using its fields |
 | Methods inferred as `Promise<any>` | This is not a promise of arbitrary fields. Their linked HTTP contract defines the response; `request<T>` does not validate it |
@@ -159,11 +195,12 @@ Server validation still applies when TypeScript accepts an object. Conversely, a
 
 ## Common calls with context
 
-The following excerpt requires an initialized client, ready connection IDs, saved submission intent and application-owned persistence functions. It does not include the complete recovery/cleanup path; use the [full first-Session program](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.ts) for that.
+The following excerpt requires an initialized client, ready connection IDs, saved submission intent and application-owned persistence functions. It explicitly delivers model credentials into the Sandbox, as required for E2B. Use `provider_native` with a supported native-delivery adapter. For persistence, recovery and cleanup, follow [backend integration](/en/build/backend-integration).
 
 ```typescript
 const session = await client.createSession({
   harness: {id: 'pi', version: '1.5.2'},
+  credential_mode: 'sandbox',
   sandbox_connection_id: sandboxId,
   model_connection_id: modelId,
 });
@@ -199,7 +236,7 @@ Generic `request<T>(method, path, ...)` can reach implemented JSON endpoints wit
 
 ## Managed Secret and application Token calls
 
-These independent helpers require an initialized **owner** client. Defining them makes no request; call only the operation you intend. Supply same-tenant resource IDs from your private management record and values from your credential storage. The snippets propagate errors and do not retry writes. TypeScript snippets use the `Hexagon` import shown above.
+These independent helpers require an initialized **owner** client. Defining them makes no request; call only the operation you intend. Supply same-tenant resource IDs from your private management record and values from your credential storage. The snippets propagate errors and do not retry writes. The examples use the client initialized above.
 
 ### Store and inspect provider credentials
 
@@ -256,7 +293,7 @@ The create and rotate helpers return **plaintext-bearing objects** with `id`, `t
 
 Metadata listing includes expired and revoked application rows; the role filter does not make them active. Rotation returns a **new ID**, invalidates the old token immediately and preserves its original expiry. There is no overlap window, and replaying the old rotation cannot retrieve the replacement. Revocation returns JSON with `revoked_at`, unlike Secret deletion's empty response. It tolerates repeated revocation of the same application row and does not cancel already accepted Runs.
 
-Before invoking a write, record the intended operation and target privately. A lost create/rotate response requires investigation using metadata; names and labels alone cannot identify a unique result. Use the [Token contract](/en/reference/tokens) for response-loss recovery and the [identity operations guide](/en/operate/access-control) for deployment and credential verification. These examples describe SDK calls; syntax/type checking does not verify live credential creation, external provider revocation or a complete rotation rollout.
+Before invoking a write, record the intended operation and target privately. A lost create/rotate response requires investigation using metadata; names and labels alone cannot identify a unique result. Use the [Token contract](/en/reference/tokens) for response-loss recovery and the [identity operations guide](/en/operate/access-control) for deployment and credential verification.
 
 ## Connection lifecycle calls
 
@@ -328,13 +365,13 @@ Choose the helper for the current stage; do not run the entire block as a create
 
 Validation can contact providers, refresh OAuth credentials and incur model usage. A concurrent configuration change can yield `connection_changed_during_validation`; reread the connection and review the intended config before another attempt. The validation/enable pair is not one atomic request, and there is no client-side compare-and-set guard. Coordinate management changes in your application.
 
-Updating `config` replaces the whole config object. Credential/config changes reset readiness, so do not combine them with `enabled: true`. Even repeated disablement, disconnect or an empty PATCH can advance versions. The snippets propagate HTTP/network errors without retrying; after a lost response, inspect the original ID and state. The inspect helper may return private account metadata and is not a logging payload.
+Updating `config` replaces the whole config object. Credential/config/execution changes reset readiness, so do not combine them with `enabled: true`. Even repeated disablement, disconnect or an empty PATCH can advance versions. The snippets propagate HTTP/network errors without retrying; after a lost response, inspect the original ID and state. The inspect helper may return private account metadata and is not a logging payload.
 
 See [connection response contracts](/en/reference/connections) for exact fields/errors, [connection changes](/en/build/connection-lifecycle) for existing Session handling, and [OAuth](/en/reference/oauth) for consent.
 
 ## Catalogs and OAuth consent calls
 
-These helpers require an initialized owner client. Catalog reads let you inspect advertised integrations and application operation requirements; they do not validate your account or prove an execution combination. Select an OAuth-capable application, create its Tool connection with the intended operations, and use the provider's registered client ID/secret and matching callback URL. The callback path must be `/oauth/callback`; see [OAuth configuration constraints](/en/reference/oauth).
+Use an initialized owner client. Choose an OAuth-capable application and create its Tool connection with the intended operations and an explicit execution policy. Operations requiring approval must use `control_plane`. Configure the provider's registered client ID/secret and matching callback URL. The callback path must be `/oauth/callback`; see [OAuth configuration constraints](/en/reference/oauth).
 
 ```typescript
 async function readIntegrationCatalogs(client: Hexagon) {
@@ -390,25 +427,15 @@ Connection authorization uses its own `state` values (`oauth`, `manual`, `discon
 
 Starting consent again cancels pending flows for that connection. A lost start response is therefore not safely recovered by blindly calling the start helper again; preserve the uncertainty and deliberately replace the attempt only when appropriate. Cancelling a flow does not revoke existing provider credentials, cancel a Run or decide a Tool approval. `app_oauth_setup_required`, `app_oauth_unsupported`, `app_oauth_flow_not_found` and authentication errors propagate through the SDK; network failures remain distinct. See [OAuth responses and errors](/en/reference/oauth) and [application integration](/en/integrations/apps).
 
-These functions are contextual SDK examples with caller-supplied credentials and IDs. Local code checks do not establish browser consent, token exchange or provider account verification.
-
-Agent list/read, preflight, revision, copy, archive and pinned-initialization examples are in [prepare and apply a template revision](/en/build/agent-templates). The examples preserve the observed revision and explain environment preservation and lost-response recovery.
-
-For six contextual Session environment/authorization and access-grant methods, see [SDK access examples](/en/reference/session-access). The examples separate plaintext reads, token issuance, one-grant revocation and Session binding revocation.
-
-Operational SDK examples cover [overview, Session/pending pages, activity and health](/en/reference/monitoring), and [deployment revision updates plus ingress retry/stop](/en/reference/deployment). These keep observation, saved configuration and running-process actions separate.
-
-Explicit [pause/resume examples](/en/build/idle-and-wake) and [verified Tool resolution](/en/reference/approvals-tools) cover lifecycle intent, partial response loss and exact-body reconciliation replay.
-
 ## Response contracts by resource
 
-The generated signatures show how to invoke the client. Use the corresponding HTTP contract for exact response projections, status codes, required role, state preconditions and effects. Most management methods return the decoded JSON directly; a successful promise/call can still carry invalid connection validation or reconciliation_error. Do not infer success from the absence of an SDK exception.
+Use the resource references below for response fields, status codes, permissions and errors. Check result fields as well as exceptions: for example, connection validation can return HTTP 200 with `status: invalid`.
 
 | Resource | Contract |
 | --- | --- |
 | Runs, events and cancellation | [Runs, events and cancellation](/en/reference/runs) |
 | Session creation, files and lifecycle | [Session creation, files and lifecycle](/en/reference/sessions) |
-| Session environment, authorization and grants | [Session environment, authorization and grants](/en/reference/session-access) |
+| Session environment and connection authorization | [Session environment and connection authorization](/en/reference/session-access) |
 | Artifact bytes and private previews | [Artifact bytes and private previews](/en/reference/artifacts-previews) |
 | Approvals and Tool recovery | [Approvals and Tool recovery](/en/reference/approvals-tools) |
 | Connections, validation and usage | [Connections, validation and usage](/en/reference/connections) |
@@ -421,7 +448,7 @@ The generated signatures show how to invoke the client. Use the corresponding HT
 | Monitoring and collection queries | [Monitoring and collection queries](/en/reference/monitoring) |
 | Local deployment configuration | [Local deployment configuration](/en/reference/deployment) |
 
-Binary artifact download and streaming are special return paths described above. HTTP DELETE is not uniformly empty: Token revoke returns JSON, while preview/access/Secret/connection deletion uses 204. OAuth flow cancellation returns a flow object. Preserve these differences when building a generic application wrapper.
+Binary artifact download and streaming are special return paths described above. HTTP DELETE is not uniformly empty: Token revoke returns JSON, while preview/Secret/connection deletion uses 204. OAuth flow cancellation returns a flow object. Preserve these differences when building a generic application wrapper.
 
 ## Inspect an existing Run without submitting work
 
@@ -479,6 +506,6 @@ async function readRunSummaryPages(client: Hexagon, maxPages = 10) {
 }
 ```
 
-`runs` here contains summaries, so fetch `client.run(id)` (with `await` in TypeScript) when full input/output is needed. Concurrent inserts can shift offsets; this helper does not provide a stable export or certify that every Run was seen. A returned next offset is a continuation hint, not a durable event cursor. For event replay, use the original Run ID and event `after` contract instead. See [collection semantics](/en/reference/runs) and the [bounded diagnostic example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/README.md).
+`runs` here contains summaries, so fetch `client.run(id)` (with `await` in TypeScript) when full input/output is needed. Concurrent inserts can shift offsets. Use this helper for bounded browsing; for a stable export, coordinate writes or collect from an application-owned snapshot. Use the returned next offset to continue pagination. For event replay, use the original Run ID and event `after` contract instead. See [collection semantics](/en/reference/runs) and the [bounded diagnostic example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/README.md).
 
 Continue with the [complete first Session](/en/start/first-session), [backend integration](/en/build/backend-integration), or [event/state reference](/en/reference/events-and-states).

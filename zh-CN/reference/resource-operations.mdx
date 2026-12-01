@@ -24,7 +24,7 @@ curl --fail-with-body --silent --show-error --get \
 | id、session_id | 操作与所属 Session 标识 |
 | kind、state | 资源操作类型与状态，不是 Run 状态 |
 | provider_resource_id | 已知时记录的远端资源 ID |
-| attempt_count | 已记录尝试次数，不代表允许重复副作用 |
+| attempt_count | 生命周期尝试次数；acknowledge/reopen 不递增它 |
 | review_state | 独立审阅状态，例如 automatic/needs_review/acknowledged |
 | last_checked_at、next_check_at | 检查与调度时间，可能为 null |
 | created_at、updated_at | 记录时间 |
@@ -79,28 +79,14 @@ curl --fail-with-body --silent --show-error \
 3. Kind=restore：恢复 Session。
 4. 其他情况：调用 Session provisioning 对账路径。
 
-这是 Session 级操作，不是通用的只读 Provider 查询，可能执行对应路径授权的生命周期处理。必须保留原操作/资源身份，不能盲建替代资源。不要假定任意新增操作类型都有专门的派发分支。
+这是 Session 级操作，不是通用的只读 Provider 查询，可能执行对应路径授权的生命周期处理。必须保留原操作/资源身份，不能盲建替代资源。
 
-成功返回 **200** 和当前详情对象。立即对账期间捕获的领域 ExecutionError 也返回 **200**，增加 reconciliation_error 字段存放错误码。因此 HTTP 200 不能证明问题解决：要核对操作 state、review_state、reconciliation_error、Session 状态及可用的 Provider 证据。非领域异常通过服务器常规错误处理返回，但审阅事务可能已经提交。
+成功返回 **200** 和当前详情对象。立即对账期间捕获的领域 ExecutionError 也返回 **200**，增加 reconciliation_error 字段存放错误码。调用后检查 state、review_state 和 reconciliation_error，再刷新 Session 与供应商资源状态。非领域异常通过服务器常规错误处理返回，但审阅事务可能已经提交。
 
 请求体不合法返回 `400 invalid_request`；操作不存在或属于其他租户返回 404；当前 state 不是 unknown 返回 `409 resource_operation_not_pending`。接口没有 Idempotency-Key 支持，操作仍为 unknown 时重复接受审阅可能新增多条记录。响应丢失先查询最新 reviews 和状态，再决定是否再次动作。
 
 Acknowledge 不会将 unknown 改为 completed/deleted，reopen 不保证自动尝试已执行。确认实际清理前保留未解决资源 ID。Provider 调查与核对见[对账流程](/zh-CN/operate/reconciliation)。
 
-来源：[操作查询与审阅派发](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/operations.ts)、[路由参数](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)、[生命周期对账](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts)。
-
-## 跟踪同一未解决操作的审阅过程
-
-假设操作最初为 `state: unknown`、`review_state: automatic`，还没有审阅记录。下面描述的是审阅记录变化，不断言 Provider 结果：
-
-| 请求 | 已记录结果 | 尚未解决的事项 |
-| --- | --- | --- |
-| acknowledge | 新增第一条审阅，review_state 为 acknowledged，清空 next_check_at | 操作仍是 unknown，不调用生命周期处理器 |
-| 再次 acknowledge | 再新增一条审阅，仍为 acknowledged | 即使 Idempotency-Key 请求头相同，也不会去重 |
-| reopen | 新增审阅，恢复 automatic 调度 | 不同步调用生命周期处理器，worker 可能稍后处理 |
-| reconcile | 先提交审阅，再调用所选生命周期处理器 | 回调执行完不保证 state 已离开 unknown |
-
-`attempt_count` 记录生命周期尝试，不是审阅次数，acknowledge/reopen 本身不会递增它。最新 50 条 reviews 是有界历史，详情中看不到旧 note 不证明从未记录过该审阅。应保存自己的私有操作/动作意图，并将其与服务端回执区分。
 
 ## 处理响应，不自动重放变更
 

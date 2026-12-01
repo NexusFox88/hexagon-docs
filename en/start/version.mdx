@@ -1,38 +1,41 @@
 ---
-title: "Version and verification scope"
-description: "Pin the public product and SDK revision, understand credential delivery, and distinguish current evaluation from historical evidence."
+title: "Versions and upgrades"
+description: "Keep the control plane and SDKs on matching versions, plan an upgrade and report a reproducible issue."
 ---
 
-## Public source version
+## Which version should I install?
 
-This documentation's current evaluation path targets **`30900821d88597e9f2da01511a083adc259b573b`**, inspected on November 30, 2026. Check out this commit rather than a moving `main`. Use the Python and TypeScript SDKs from that same checkout (both declare `0.1.0`); the package version alone does not identify this source snapshot. This is a **self-managed Developer Preview**, not a stable release or a published-package installation promise.
+Hexagon is currently a self-hosted **Developer Preview**. Follow the [installation guide](/en/start/install) for the source revision and setup commands used by these tutorials. Install the Python or TypeScript SDK from the same checkout as the control plane.
 
-The public commit contains the direct-delivery implementation and the November 30 acceptance report. The report records execution in the maintainer's working tree before publication; it does not identify a clean execution of this exact Git SHA. Public source availability and historical acceptance are separate facts. This documentation review did not rerun cloud acceptance.
+The documentation targets commit [`3090082`](https://github.com/NexusFox88/Hexagon/tree/30900821d88597e9f2da01511a083adc259b573b). Both SDKs declare package version `0.1.0`, so use the source commit to identify your installation when comparing behavior or reporting a problem.
 
-## One credential and network contract
+From your Hexagon checkout, run:
 
-- Sandbox account management credentials remain in the control plane.
-- `credential_mode: sandbox` explicitly delivers the model key to guest code. Sandbox-local authenticated Tools require their own explicit guest-credential consent.
-- `provider_native` keeps the model key outside guest code only through an implemented provider adapter. Vercel is the documented native implementation; E2B native mode is rejected. There is no automatic fallback.
-- The control plane initiates Runtime requests; the Sandbox calls model and ordinary Tool endpoints. No credential listener, inbound Sandbox callback or Cloudflared tunnel is required.
-- Collection of results, approvals and explicitly selected control-plane Tools still need the control plane online. Guest-delivered keys cannot be recalled; revoke them upstream.
+```bash
+git rev-parse HEAD
+```
 
-## Choose an entry
+If you use another revision, check its release notes and API changes before copying examples from these docs. For provider, Harness and model choices, see [tested combinations](/en/integrations/verified-combinations).
 
-| Goal | Entry | Evidence boundary |
-| --- | --- | --- |
-| Evaluate execution | [Deploy](/en/start/install) → [UI evaluation](/en/start/ui-quickstart), or [download and run an SDK program](/en/start/first-session) | E2B / Pi 1.5.2 / MiniMax-M3 Chat Completions / Exa is the starting configuration; use your own accounts |
-| Embed a business task | [Application journey](/en/start/embed) | Public persistence and replay examples; application login and full business HTTP flow remain integration work |
-| Compare other combinations | [Verified combinations](/en/integrations/verified-combinations) | Exact SDK, protocol, behavior and cleanup matter |
+## Before upgrading
 
-## Historical and development material
+Follow the [upgrade procedure](/en/operate/upgrades) to stop new work, back up the database and matching encryption key, and install matching SDKs. Keep the previous checkout and backup until you have checked the upgraded service.
 
-November 18–20 proxy-based records are historical. They do not certify direct delivery, removed Session access-grant APIs, or present-day networking. The older Vercel/DeepSeek examples are not the recommended E2B onboarding recipe. A future development-only guide must identify a publicly accessible branch or full commit before offering reproducible commands; unpublished working-tree evidence must remain labelled as such.
+When upgrading from the older proxy-based credential architecture:
 
-Experimental provider/Harness intersections and failures stay visible in the evidence matrix. A successful connection check validates configuration from the control plane, not cloud execution. No Windows/Linux/macOS support matrix or stable SLA follows from a single host's clean-install test.
+- Close old `external-v1` Sessions before switching to `direct-v1`; create new Sessions with the intended credential policy.
+- Review [credential handling](/en/operate/credentials). Direct Sandbox execution can expose model and Tool keys to Agent code, and each delivery policy must be selected explicitly.
+- Remove calls to the retired Session access-grant API. For connection status and Tool revocation, use the [Session access API](/en/reference/session-access). Use the [private preview guide](/en/build/private-preview) for browser access to a running service.
 
-## Help and upgrades
+Older examples and test reports may describe the proxy-based architecture. Use the current guides for setup and API calls; consult historical reports only for their stated configuration.
 
-Report a reproducible issue through [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues), with product SHA, SDK source revision, Harness version, protocol and sanitized failure stage. Never include keys, owner tokens or private resource journals. Keep unknown cloud-operation IDs privately for reconciliation. Back up the database and matching encryption key before upgrading. Old `external-v1` Sessions cannot resume under a silently changed `direct-v1` security boundary.
+## Get help
 
-Source contract and recorded acceptance: [credentials](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/secret-management.md), [November 30 journey](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md), [support](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/release/support.md).
+Open a [GitHub issue](https://github.com/NexusFox88/Hexagon/issues) with:
+
+- The control-plane and SDK source commits.
+- Your Sandbox provider, Harness version and model protocol.
+- The steps to reproduce, expected result and actual error.
+- Relevant logs with credentials and private content removed.
+
+Keep failed cloud-operation IDs in your private records so you can retry cleanup. Do not include API keys, owner tokens or private resource journals in a public issue. See [troubleshooting](/en/operate/troubleshooting) for recovery steps you can try first.

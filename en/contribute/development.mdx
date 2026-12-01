@@ -1,6 +1,6 @@
 ---
 title: "Set up a development environment"
-description: "Use this tutorial to run the control plane and make a first documentation change without provider or model credentials."
+description: "Prepare isolated development databases, start the control plane and run checks for your code change."
 ---
 
 Local development refers to the control plane; real execution still uses cloud sandboxes. Project code is Apache-2.0. Get the source from the main repository, [NexusFox88/Hexagon](https://github.com/NexusFox88/Hexagon).
@@ -19,16 +19,14 @@ npm --prefix sdk/typescript run build
 export DATABASE_URL='postgres://hexagon@127.0.0.1:5432/hexagon_dev'
 export TEST_DATABASE_URL='postgres://hexagon@127.0.0.1:5432/hexagon_test'
 export HEXAGON_DATA_DIR="$PWD/.local/contributor-dev"
+export HEXAGON_LOCAL_DISCOVERY_FILE="$HEXAGON_DATA_DIR/local-discovery.json"
 export PORT=18787
 export PREVIEW_PORT=18788
-export HEXAGON_ACCESS_PORT=18789
-export HEXAGON_ACCESS_TUNNEL=
-export HEXAGON_ACCESS_URL=
 ```
 
 The URLs are examples: substitute existing databases and your local authentication configuration. These commands do not create PostgreSQL or its databases. Keep credentials out of committed files. The virtual environment supplies Python packaging tools required by installed-package verification; package installation may access registries.
 
-The three ports isolate the management API, private preview and credential listener from a default local installation. Check that all three are free. The explicit empty ingress environment values suppress the default development tunnel for this no-cloud exercise; this does not make protected cloud model calls usable. Keep these values in the same shell for start/status/stop. Before a separate cloud exercise, choose its intended ingress policy using the installation guide. A different data directory alone does not isolate a reused database.
+The two ports isolate the management API and private preview from a default local installation; check that both are free. The discovery file is also kept inside this development workspace so starting it does not replace your personal SDK discovery file. Keep these variables in the same shell for start/status/stop. Use a separate database as well as a separate data directory.
 
 ## Start and inspect the control plane
 
@@ -38,23 +36,17 @@ npm run local -- start
 npm run local -- status
 ```
 
-The managed launcher applies migrations and stores identity, encryption material, settings, and logs in the selected data directory. Open `http://127.0.0.1:18787/console/`. Inspect authenticated health through the launcher; a listening socket alone is not readiness. `doctor` reports optional cloudflared and OpenSSH availability too: cloudflared is needed for temporary development credential ingress, and OpenSSH is needed for Instabox. See [installation](/en/start/install) for ingress configuration before cloud execution.
+The managed launcher applies migrations and stores identity, encryption material, settings, and logs in the selected data directory. Open `http://127.0.0.1:18787/console/`. Inspect authenticated health through the launcher; a listening socket alone is not readiness. `doctor` also checks Python for the Python SDK and OpenSSH for Instabox. Before cloud execution, select the model credential mode and Tool execution settings in [the quickstart](/en/start/ui-quickstart).
 
 A development Console can be inspected without creating cloud connections. Do not enable cloud runners as part of this first change. If the port is occupied or startup remains pending, inspect the selected private service log and process identity before attempting another start. Keep development and personal installations in separate databases/data directories and use distinct ports if running simultaneously.
 
 For foreground debugging, stop the managed instance first, then use `npm run db:migrate` followed by `npm run dev` with the same selected development environment. `dev` is not a file-watching command. Do not run two workers against your development dataset accidentally.
 
-## Make one small, reviewable change
+## Make a focused change
 
-A suitable first task is clarifying the E2B template prerequisites in both translations of [the E2B guide](/en/integrations/sandboxes/e2b). Read the linked connector and dated evidence; change only wording justified by those sources. Preserve the distinction between the built-in OpenCode memory requirement and Session-owned OCI template preparation. Follow the concrete workflow in [documentation contributions](/en/contribute/documentation).
+Use the [codebase map](/en/contribute/codebase) to find the module responsible for the behavior you want to change. Read its existing tests, reproduce the problem and add or update a test for the expected behavior. Keep the implementation and test change together for review.
 
-For that documentation-only edit, run the structural checker and compare both translations:
-
-```sh
-python3 tooling/check-product-docs.py --report testing/evidence/2026-11-19-product-docs-structure.json
-```
-
-Use a new dated report filename when recording a later review. Confirm valid local links, equivalent prerequisites, and unchanged evidence scope. The checker cannot certify prose accuracy or cloud execution. No provider account is required for this exercise.
+For documentation-only contributions, use the separate [documentation repository and checks](/en/contribute/documentation). You do not need to start this development service or prepare databases to edit the public docs.
 
 For implementation changes, select relevant tests and then the repository gates:
 
@@ -82,8 +74,8 @@ Both verification commands require the exported `TEST_DATABASE_URL`. `verify` ru
 npm run local -- stop
 ```
 
-The launcher refuses to stop while Runs are active. If you went beyond this exercise and created cloud Sessions, cancel/close them and reconcile resource cleanup first; stopping the control plane does not destroy provider resources. Keep the data directory needed to decrypt credentials and investigate unfinished operations. This tutorial requires no commit or publication.
+The launcher can stop while Runs are active. If you went beyond this exercise and created cloud Sessions, cancel/close them and reconcile resource cleanup first; stopping the control plane does not destroy provider resources. Keep the data directory needed to decrypt credentials and investigate unfinished operations. This tutorial requires no commit or publication.
 
-A successful first change has a readable bilingual diff, an actual checker result, and an honest list of checks not run. Product behavior changes additionally require reading [architecture](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/architecture.md) and [acceptance](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/acceptance.md), preserving the complete user journey.
+Describe the behavior change and the checks you ran in your pull request. Console copy and public documentation changes need both language versions. Product behavior changes additionally require reading [architecture](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/architecture.md) and [acceptance](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/acceptance.md), preserving the complete user journey.
 
 Next: [codebase map](/en/contribute/codebase), [testing and evidence](/en/contribute/testing), [proposals and PRs](/en/contribute/proposals-and-prs).

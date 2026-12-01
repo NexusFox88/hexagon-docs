@@ -3,7 +3,9 @@ title: "Choose and configure a Harness"
 description: "A Harness executes Agent logic, model interaction, conversation, and Tools."
 ---
 
-Runtime supervises its process; the control plane manages tasks, authorization, and cloud resources.
+Choose built-in Pi or OpenCode to start without maintaining an image. Use OCI when your application needs another agent CLI or custom dependencies.
+
+## Distribution options
 
 | Distribution | Selection | Boundary |
 | --- | --- | --- |
@@ -17,10 +19,12 @@ Built-in Pi 1.5.2 and OpenCode 1.2.27 currently declare conversation, Tools, ini
 
 These preflight excerpts reuse an initialized client and enabled connection IDs from the [first Session](/en/start/first-session). They do not register an image or allocate a Sandbox. Choose one exact selector; replacing Pi with OpenCode changes the Harness, not the model protocol.
 
+The examples below use E2B with explicit model credential delivery into the Sandbox; Harness and task code can read the key.
+
 ```python
 selector = {"id": "pi", "version": "1.5.2"}
 # Alternative: {"id": "opencode", "version": "1.2.27"}
-definition = dict(harness=selector,
+definition = dict(credential_mode='sandbox', harness=selector,
                   sandbox_connection_id=sandbox_connection_id,
                   model_connection_id=model_connection_id)
 check = client.preflight_session(**definition)
@@ -31,14 +35,14 @@ if not check['ready']:
 ```typescript
 const selector = { id: 'pi', version: '1.5.2' };
 // Alternative: { id: 'opencode', version: '1.2.27' }
-const definition = { harness: selector,
+const definition = { credential_mode: 'sandbox' as const, harness: selector,
   sandbox_connection_id: sandboxConnectionId,
   model_connection_id: modelConnectionId };
 const check = await client.preflightSession(definition);
 if (!check.ready) throw new Error('Review the preflight diagnostics');
 ```
 
-Continue with the tutorial's durable create/submit/observe/close flow. A ready preflight checks configuration compatibility; it does not install the CLI, call the model or prove that a task succeeds. Keep the Harness selector fixed for an existing Session. To compare engines, create separate Sessions and compare actual task results, Tools, artifacts and cleanup.
+After preflight, continue with the tutorial to create a Session and submit a task. The first Run installs and starts the Harness. Keep the Harness selector fixed for an existing Session. To compare engines, create separate Sessions and compare actual task results, Tools, artifacts and cleanup.
 
 ## Choose an OCI template
 
@@ -46,53 +50,17 @@ Use a built-in Harness for the shortest setup. Choose OCI when you need a partic
 
 | Harness | Image setup | Model protocol | What to consider |
 | --- | --- | --- | --- |
-| [Codex](#codex) 0.169.0 | Community image or build recipe | Responses | Tools use the MCP bridge |
-| [Hermes](#hermes) 2026.9.24 | Upstream image or build recipe | Chat Completions | Tools use the MCP bridge |
-| [OpenClaw](#openclaw) 2026.11.5 | Upstream image or build recipe | Chat Completions, Messages, Responses | Match the protocol to your model endpoint |
-| [DeepSeek](#deepseek-harness) 0.2.2-rc.1 | Build and publish the recipe yourself | Messages | The adapter has limited initialization support |
-| [OpenCode](#opencode) 1.2.27 | Upstream image or build recipe | Chat Completions, Messages, Responses | Also available as a built-in Harness |
-| [Aider](#aider) 0.86.2 | Upstream image or build recipe | Messages | Connected Tools and initialization are unavailable |
-| [Pi](#pi) 1.5.2 | Build and publish the recipe yourself | Chat Completions, Messages, Responses | Use built-in Pi to avoid managing an image |
-| [Claude Code](#claude-code) 2.1.327 | Build and publish the recipe yourself | Messages | Configure permissions for the Sandbox user |
-| [Python Agent](#python-agent) 1.0.0 | Build and publish the recipe yourself | Messages | Your code manages conversation persistence |
+| Codex 0.169.0 | Community image or build recipe | Responses | Tools use the MCP bridge |
+| Hermes 2026.9.24 | Upstream image or build recipe | Chat Completions | Tools use the MCP bridge |
+| OpenClaw 2026.11.5 | Upstream image or build recipe | Chat Completions, Messages, Responses | Match the protocol to your model endpoint |
+| DeepSeek 0.2.2-rc.1 | Build and publish the recipe yourself | Messages | Initialization is unavailable |
+| OpenCode 1.2.27 | Upstream image or build recipe | Chat Completions, Messages, Responses | Also available as a built-in Harness |
+| Aider 0.86.2 | Upstream image or build recipe | Messages | Connected Tools and initialization are unavailable |
+| Pi 1.5.2 | Build and publish the recipe yourself | Chat Completions, Messages, Responses | Use built-in Pi to avoid managing an image |
+| Claude Code 2.1.327 | Build and publish the recipe yourself | Messages | Configure permissions for the Sandbox user |
+| Python Agent 1.0.0 | Build and publish the recipe yourself | Messages | Your code manages conversation persistence |
 
 Find image addresses and build instructions in the [image catalog](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/harness-images.md). Protocol support describes the adapter; use [tested combinations](/en/integrations/verified-combinations) to choose a starting configuration. For idle Sessions, also check your [Sandbox's recovery behavior](/en/integrations/sandboxes).
-
-### Codex
-
-codex-v1 uses Responses, MCP-bridged Tools, and native continuation. Verify the registered image source/digest and execution evidence.
-
-### Hermes
-
-hermes-v1 uses Chat Completions, MCP Tools, and native continuation.
-
-### OpenClaw
-
-openclaw-v1 declares all three protocols and MCP Tools. Evidence for one protocol does not certify the others.
-
-### DeepSeek Harness
-
-deepseek-v1 currently uses Messages and a build recipe. Do not declare unsupported initialization. Build, distribution, and cloud execution are separate steps.
-
-### OpenCode
-
-opencode-v1 declares all three protocols and Tools. Built-in and OCI OpenCode have different distribution/Provider requirements.
-
-### Aider
-
-aider-v1 uses Messages and restored history. Its current adapter has no connected Tools and does not accept initialization capability.
-
-### Pi
-
-pi-v1 supports three protocols and extension-based Tools. A buildable recipe is not automatically a published image.
-
-### Claude Code
-
-claude-code-v1 uses Messages and MCP Tools. Respect actual permissions rather than assuming root-incompatible bypass modes.
-
-### Python Agent
-
-hexagon-json-v1 is a Messages-based example with mailbox Tools and custom continuation. Custom code owns correct conversation persistence.
 
 ## Select and verify
 
@@ -100,4 +68,4 @@ Match [model protocols](/en/integrations/model-protocols), Tools/initialization 
 
 Capabilities cannot create missing adapter behavior. Registering Tools for Aider cannot implement them, and changing a version label cannot change image behavior.
 
-Next: [OCI](/en/integrations/harnesses/oci), [source packages](/en/integrations/harnesses/source-package), [model protocols](/en/integrations/model-protocols). Sources: [protocols](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/protocols.ts), [registration](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/images.ts).
+Next: [OCI](/en/integrations/harnesses/oci), [source packages](/en/integrations/harnesses/source-package), [model protocols](/en/integrations/model-protocols). Sources: [protocols](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/harnesses/protocols.ts), [registration](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/harnesses/images.ts).

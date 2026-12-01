@@ -48,6 +48,10 @@ curl --fail-with-body --silent --show-error \
 
 `POST /v1/tokens/{id}/rotate` 无必需请求体，返回 **200**，字段与创建一致，并包含 Cache-Control:no-store。
 
+事务要求目标为当前租户未撤销、未过期的 application Token。它撤销原行，插入新的 ID/Token，保留 label 和**原到期时间**，不会延长有效期。没有旧新并存的宽限期；轮换事务提交后，旧 Token 不能再通过新的认证，因此需要安排后端 Secret 更新。
+
+需要逐步切换时，先创建独立 Token，部署并验证后再撤销旧 Token。可以立即切换时，再使用下面的轮换操作。
+
 ```sh
 umask 077
 curl --fail-with-body --silent --show-error --request POST \
@@ -55,8 +59,6 @@ curl --fail-with-body --silent --show-error --request POST \
   --output application-token-rotated.json \
   "$HEXAGON_API_URL/v1/tokens/$HEXAGON_TOKEN_ID/rotate"
 ```
-
-事务要求目标为当前租户未撤销、未过期的 application Token。它撤销原行，插入新的 ID/Token，保留 label 和**原到期时间**，不会延长有效期。没有旧新并存的宽限期；轮换事务提交后，旧 Token 不能再通过新的认证，因此需要安排后端 Secret 更新。
 
 对旧 ID 重复轮换返回 `404 application_token_not_found`，不能找回丢失的替代明文。目标不存在、属于其他租户、为 owner、已过期或已撤销也返回此错误。响应丢失时用 owner 列表调查，撤销能明确识别但无法使用的替代项，再主动签发其他 Token；不能因为响应丢失就假定旧 Token 仍有效。撤销不会收回已经通过认证的请求，也不会取消其 Run。
 
@@ -76,11 +78,10 @@ curl --fail-with-body --silent --show-error --request DELETE \
 
 ## 角色边界与核对
 
-Application Token 可以使用允许的任务路由，包括创建 Session、提交/观察/取消 Run、下载产物、创建/撤销预览或 access，以及部分 Agent/catalog/connection 读取。它不能管理凭据、作出审批决定或确认未知 Tool 结果。精确路由分类由 [HTTP 总览](/zh-CN/reference/http)生成；路由匹配仍须通过归属、参数和状态校验。
+Application Token 可以使用允许的任务路由，包括创建 Session、提交/观察/取消 Run、下载产物、创建/撤销预览，以及部分 Agent/catalog/connection 读取。它不能管理凭据、作出审批决定或确认未知 Tool 结果。精确路由分类见 [HTTP 总览](/zh-CN/reference/http)；路由匹配仍须通过归属、参数和状态校验。
 
 安装替代凭据后，使用它执行一个允许的读取，并确认旧凭据的新请求返回 401。Owner 凭据与应用后端运行 Token、浏览器客户端分开管理。轮换是凭据操作，不是应用部署，也不保证零停机。
 
-来源：[Token 操作与角色白名单](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts)、[认证](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/api-auth.ts)、[路由状态码和响应头](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。
 
 ## 按操作选择恢复方式
 

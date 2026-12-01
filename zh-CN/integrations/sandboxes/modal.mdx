@@ -1,6 +1,6 @@
 ---
 title: "接入 Modal"
-description: "当你需要云 Sandbox、OCI 镜像、域名出站限制或文件系统快照恢复时，可选择 Modal。 应用继续使用相同 Session / Run API；底层镜像构建、资源创建和恢复由控制平面管理。"
+description: "使用 Modal 运行云端 Agent，支持 OCI 镜像、域名出站限制和文件系统快照恢复。"
 ---
 
 ## 账户与配置
@@ -15,7 +15,7 @@ description: "当你需要云 Sandbox、OCI 镜像、域名出站限制或文件
 | cpu | 2 | 正数 |
 | region | 不指定 | 可选；实际可用性由账户和 Provider 决定 |
 
-不要为这张表以外的资源字段猜测配置。首次创建可能触发云端镜像构建。下面是本地管理客户端示例；hosted 初始化见[自托管](/zh-CN/operate/self-host)。环境变量来自你的私有配置，重复运行会创建额外连接，保存 ID 后复用。
+在本地环境中设置 `MODAL_TOKEN_ID` 和 `MODAL_TOKEN_SECRET`，再选择任一示例连接本地控制平面。远程客户端配置见[自托管](/zh-CN/operate/self-host)。首次创建可能触发镜像构建。每次运行都会创建连接，请保存连接 ID 用于绑定 Session。
 
 ```python
 import json
@@ -55,20 +55,23 @@ await client.updateConnection(connection.id, { enabled: true });
 
 配置或凭据变更需要重新验证、启用。Token 必须属于目标账户与工作区；浏览器当前登录身份不会改变已保存 Token 的归属。
 
+## 启动首个 Session
+
+使用此服务商时，将 Session 的模型 `credential_mode` 设为 `sandbox`，并明确允许把模型密钥交付到 Sandbox。连接器不支持 `provider_native`；选择该模式会返回 `native_credential_isolation_unsupported`。
+
+Sandbox 账户密钥仍保留在控制平面。guest 代码可以读取以 Sandbox 模式交付的模型密钥。Tool 凭据需单独配置：控制平面 Tool 的密钥保留在服务端，Sandbox Tool 则需要自己的交付设置。详见[凭据设置](/zh-CN/operate/credentials)。
+
+完成下方连接配置并启用后，在 API Playground 选择此连接，生成包含上述设置的 [Python 或 TypeScript 程序](/zh-CN/start/first-session)。选择你需要的 SDK 即可，不必运行两种语言才能完成入门。
+
 ## 运行内置 Harness 或 OCI Harness
 
 内置路线使用 connection.image 构建环境并增加 Node/npm、curl、git 和 CA。以返回的 connection ID 配合模型连接，按[首个 Session](/zh-CN/start/first-session)执行固定小任务，检查实际回答、文件产物与关闭结果。
 
-OCI 路线通过[镜像注册](/zh-CN/integrations/harnesses/oci)选择固定 digest，Session 使用注册镜像而非 connection.image。可作为历史起点的一条路线是：
-
-- 镜像：`docker.io/nousresearch/hermes-agent@sha256:2fd023efbb8d3d2b0ce1a73d028b07370cff34f567cfe0e999553e8c327ea283`。
-- protocol：`hermes-v1`；command：`["/opt/hermes/.venv/bin/hermes"]`。
-- 历史组合：Modal、openai-compatible、`deepseek-ai/DeepSeek-V4-Flash`，Python 和 TypeScript 分别验证继续会话、远程 Tool、环境、产物和清理。
-- 记录日期：2026-11-18，见[Harness 交付证据](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-harness-delivery.md)。
+OCI 路线通过[镜像注册](/zh-CN/integrations/harnesses/oci)选择固定 digest，Session 使用注册镜像而非 connection.image。可从[已测试组合](/zh-CN/integrations/verified-combinations)选择起始配置，再按 OCI 指南注册镜像和启动命令。
 
 私有镜像使用注册时关联的 registry Secret，包含 username/password。镜像拉取凭据与 Modal Token 是不同用途，不能相互替代。
 
-OCI 准备阶段以 root 安装 Python、Node、Bash 等 Runtime 依赖，支持 Alpine / Debian 系包管理器，并清空 Entrypoint / Cmd；Runtime 另行启动注册命令。当前代码将镜像记录的 USER 写回派生镜像，但仓库既有运行说明指出 Modal 实际执行为 root。**不能将 USER 声明作为已验证的权限隔离保证**；需要依赖执行身份时，应在精确组合中核对实际 uid。源镜像 digest 不代表依赖安装后的整个文件系统未变化。
+OCI 准备阶段以 root 安装 Python、Node、Bash 等 Runtime 依赖，支持 Alpine / Debian 系包管理器，并清空 Entrypoint / Cmd；Runtime 另行启动注册命令。派生镜像会恢复记录的 `USER`，但 Modal 实际执行仍可能使用 root。如果任务必须以非 root 用户运行，请先在运行中的 Sandbox 检查实际 UID。准备过程会向源镜像添加依赖。
 
 ## 私有访问与网络策略
 
@@ -82,7 +85,9 @@ Modal 使用文件系统快照、终止旧 Sandbox、从快照创建新 Sandbox 
 
 下一次 submit 会触发恢复和 Runtime 准备。文件及受管理对话数据可以延续，任意进程、内存、网络连接不会因此保证延续；预览服务可能需要重新启动。一个 Run 等待授权或审批时仍属活动，不应被当作空闲任务。
 
-快照、恢复有独立持久操作记录。快照结果不确定或恢复响应丢失时保留待对账状态，不能重复创建来猜测上一操作。按[空闲与唤醒](/zh-CN/build/idle-and-wake)验证两轮、文件、对话、资源映射与清理；单轮 OCI 成功不证明恢复通过。
+唤醒后，重新查询 Session 获取当前 Sandbox ID，避免继续使用旧 ID。检查恢复后的文件和对话，按需重新启动预览服务。保留快照 ID，直到清理完成。
+
+快照、恢复有独立持久操作记录。快照结果不确定或恢复响应丢失时保留待对账状态，不能重复创建来猜测上一操作。按[空闲与唤醒](/zh-CN/build/idle-and-wake)检查所选 Harness 的任务延续和清理。
 
 ## 关闭与排查
 
@@ -97,11 +102,3 @@ close 终止当前 Session 计算资源并处理其跟踪的快照。共享 Moda
 | close 或恢复 unknown | 保留原 operation、快照及资源标识，执行对账 |
 
 依据：[Modal 连接器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/modal.ts)、[快照操作](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/checkpoints.ts)、[清理生命周期](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts)。下一步：[OCI Harness](/zh-CN/integrations/harnesses/oci)、[资源对账](/zh-CN/operate/reconciliation)。
-
-## 检查一次快照恢复
-
-等待空闲前，记录 Session S、首个 Sandbox A 及 checkpoint 操作。完成 snapshot/recreate 后，重新查询 S 取得当前 Sandbox B，不继续把 A 当作执行目标。第二个 Run 仍属于 S；分别核对文件字节和原生对话身份。即使 B 执行成功，也应保留 snapshot ID，直到其清理得到确认。
-
-该快照路径不承诺保留任意镜像的 UID、运行中的 HTTP 进程、活跃 socket 或任意内存。按实际 digest 检查执行身份；确认恢复的工作区和原 invocation 状态后再重建必要服务，不通过盲目启动另一个 Harness 掩盖恢复歧义。
-
-补充依据：[Modal 集成说明](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/modal.md)、[镜像契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/harness-images.md)。下一步：[OCI 注册](/zh-CN/integrations/harnesses/oci)、[空闲与唤醒](/zh-CN/build/idle-and-wake)、[资源对账](/zh-CN/operate/reconciliation)。

@@ -25,22 +25,22 @@ description: "理解首个任务背后的记录，区分执行完成与资源清
 
 一个 Session 当前允许一个活动 Run。应用需要保存 Session 和 Run ID，并在对用户暴露它们时检查业务所有权。参阅[后端集成](/zh-CN/build/backend-integration)。
 
-## 任务完成不等于资源清理
+## 检查结果并结束任务
 
-| 观察到的状态 | 表示什么 | 不证明什么 |
-| --- | --- | --- |
-| Run completed | 本次任务到达成功终态 | 模型每句话都正确，或云资源已删除 |
-| 浏览器事件流结束 | 观察停止或已读完 | 任务被取消；应查询原 Run |
-| 出现 Artifact | 有结果被导出 | 工作区所有文件都有备份 |
-| Runtime unreachable | 当前无法观察其状态 | 进程已经停止 |
-| Session closing | 正在协调清理 | 供应商已确认资源不存在 |
+| 看到什么 | 下一步做什么 |
+| --- | --- |
+| Run 为 `completed` | 阅读回答，打开导出文件，检查是否完成了要求的工作 |
+| 浏览器事件流结束 | 查询原 Run；任务仍在执行时重新连接 |
+| 出现 Artifact | 关闭工作区前下载需要的文件 |
+| Runtime 为 `unreachable` | 先检查现有 Sandbox 的连接，再决定后续任务 |
+| Session 为 `closing` | 跟进资源操作直到清理完成；结果持续未知时使用[资源对账](/zh-CN/operate/reconciliation) |
 
-检查任务输出与实际产物，再通过 Session 和资源操作记录确认清理。未知结果应继续保留并进行[协调](/zh-CN/operate/reconciliation)。
+任务完成后，Session 仍可用于后续工作。确认不再需要它时，关闭 Session 以释放云资源。
 
 ## 继续、断开与关闭
 
 关闭浏览器不会取消 Run，重新连接原 Run 即可恢复观察。取消 Run 是单独动作，不撤回已经发生的外部副作用，也不能代替关闭 Session。
 
-需要继续任务时保留未关闭的 Session。关闭后，新工作需要新 Session。空闲休眠不同于关闭，文件、对话和进程能否保留取决于供应商与 Harness 契约。保留结果历史不承诺保留进程内存。
+需要继续任务时保留未关闭的 Session。关闭后，新工作需要新 Session。空闲休眠不同于关闭，文件、对话和进程能否保留取决于供应商与 Harness 契约。如果预览服务在唤醒期间停止，需要重新启动它。
 
 下一步：[SDK 接入](/zh-CN/start/first-session)、[应用接入](/zh-CN/start/embed)，或[持久化边界](/zh-CN/concepts/persistence)。

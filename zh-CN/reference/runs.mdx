@@ -1,10 +1,23 @@
 ---
-title: "Runs HTTP 契约"
+title: "Run API 参考"
 description: "使用这些接口向 Session 提交一个任务、恢复查询结果、观察持久事件并请求取消。 以下路径均包含 /v1。"
 sidebarTitle: "Run 与事件"
 ---
 
 向 Session 提交任务、查询进度、订阅事件或请求取消。路径包含 `/v1`。Owner 和应用 Token 均可访问这些接口，并受租户归属和状态检查约束。
+
+## 开始前准备
+
+先创建 [Session](/zh-CN/reference/sessions)，再设置示例所需的变量：
+
+| 变量 | 填写内容 |
+| --- | --- |
+| `HEXAGON_API_URL` | 不带 `/v1` 的控制平面地址 |
+| `HEXAGON_API_TOKEN` | 有效的 owner 或应用 Token |
+| `HEXAGON_SESSION_ID` | 创建时返回的 Session ID |
+| `HEXAGON_RUN_KEY` | 为本次任务保存的唯一键；重试沿用该键，新任务使用新键 |
+
+提交后，将返回的 `id` 保存为 `HEXAGON_RUN_ID`。首次读取事件设置 `HEXAGON_EVENT_CURSOR=0`，之后将最后处理的事件 ID 作为字符串保存。
 
 ## 提交 Run
 
@@ -25,7 +38,7 @@ sidebarTitle: "Run 与事件"
 
 ```json
 {
-  "input": "Read the uploaded project and explain its entry point.",
+  "input": "Return a short greeting.",
   "origin": {"message_id": "message-001", "request_id": "request-001", "channel": "project-ui"}
 }
 ```
@@ -41,7 +54,7 @@ curl --fail-with-body --silent --show-error \
   "$HEXAGON_API_URL/v1/sessions/$HEXAGON_SESSION_ID/runs"
 ```
 
-`HEXAGON_API_URL` 是不带 `/v1` 的控制平面 origin。这些 shell 变量是示例输入，不是服务器配置项；不要在录制的 shell 跟踪中暴露 Token。开始观察前先保存响应 ID。202 只说明任务被接受，不代表执行完成、Sandbox 已就绪、测试通过或产物已经导出。
+`HEXAGON_API_URL` 是不带 `/v1` 的控制平面 origin。这些 shell 变量是示例输入，不是服务器配置项；不要在录制的 shell 跟踪中暴露 Token。开始观察前先保存响应 ID。收到 202 后，查询返回的 Run 或订阅其事件，直到任务到达终态。
 
 ### 幂等与状态规则
 
@@ -49,7 +62,7 @@ curl --fail-with-body --silent --show-error \
 
 新键允许的 Session 状态是 `open`、`paused`、`pausing`、`resuming`，由 worker 执行唤醒或对账。同一 Session 只允许一个非终态 Run，繁忙时拒绝提交，不会自动排到当前任务之后。Sandbox 和模型连接仍需启用、ready 且未删除；引用的上下文文件在接受任务前核对上传内容。Run 与初始 `run.queued` 事件在同一事务提交。
 
-输入同时受两层限制。例如，40,001 个 `界` 符合 100,000 个 JavaScript 码元的限制，但占 120,003 个 UTF-8 字节，即使没有额外上下文也会返回 `413 input_too_large`。提交记录应保留精确的目标文本，不能在重试时静默截断。上下文文件与编译后上下文分支仍须满足上述独立要求，不在这份 HTTP 记录的验证范围内。
+输入同时受两层限制。例如，40,001 个 `界` 符合 100,000 个 JavaScript 码元的限制，但占 120,003 个 UTF-8 字节，即使没有额外上下文也会返回 `413 input_too_large`。提交记录应保留精确的目标文本，不能在重试时静默截断。引用的文件与编译后的上下文也计入提交大小限制。
 
 | 失败 | 状态码 | 处理动作 |
 | --- | --- | --- |
@@ -94,7 +107,7 @@ curl --fail-with-body --silent --show-error \
 | `id`、`session_id` | UUID 字符串 | 稳定 Run 标识和父 Session 标识 |
 | `state` | 字符串 | 下述 Run 状态之一 |
 | `input` | 字符串 | 原始任务输入 |
-| `output` | 可空 JSON 对象 | 当前 worker 成功输出为 `{role:"assistant", text, artifacts}`，不能替代状态或单独的产物查询 |
+| `output` | 可空 JSON 对象 | worker 结果包含 `schema_version`、`role`、`text`、`artifacts`、`usage` 和 `validation`；JSON 解析成功时还包含 `structured` |
 | `error` | 可空 JSON 对象 | 执行或恢复诊断，通常包含 `code`；非终态也可能有诊断 |
 | `origin` | 对象 | 已解析的调用方关联字段，或 `{}` |
 | `execution_identity` | 对象 | 持久执行上下文，见下文 |
@@ -114,9 +127,38 @@ curl --fail-with-body --silent --show-error \
 
 成功返回 **200**。不存在或其他租户的 Run 返回 `404 run_not_found`。
 
+## 请求结构化输出
+
+创建 Session 或保存 Agent 时设置 `output_schema`，不要放在 Run 提交请求中。例如，将此字段加入 [Session 创建请求](/zh-CN/reference/sessions)：
+
+```json
+{
+  "output_schema": {
+    "type": "object",
+    "properties": {"summary": {"type": "string"}},
+    "required": ["summary"],
+    "additionalProperties": false
+  }
+}
+```
+
+Harness 会收到返回 JSON 的指令。执行完成后，先检查 `output.validation`，再使用 `output.structured`：
+
+| 字段 | 含义 |
+| --- | --- |
+| `output.text` | 原始最终回答，校验失败时也会保留 |
+| `output.structured` | 解析成功的 JSON 值，使用前仍需检查校验状态 |
+| `validation.status` | `not_requested`、`valid` 或 `invalid` |
+| `validation.code` | 失败时为 `output_not_json` 或 `output_schema_mismatch` |
+| `validation.source` | 解析成功时为 `whole_response`、`json_suffix` 或 `json_fence` |
+
+解析器接受完整 JSON 回答，或无歧义的末尾 JSON／代码块。应用要求回答只能包含 JSON 时，还应要求 `source: "whole_response"`。同时检查 Run 状态和校验状态：执行结束时，输出仍可能不符合 schema。校验不会重新调用模型或重复任务副作用。
+
+Schema 编码后不超过 16,384 字节、深度不超过 20、遍历节点不超过 2,000。不支持远程引用、异步 schema、正则模式和 format 校验；无效或不支持的 schema 在配置时被拒绝。校验失败时保留原始回答，便于诊断。
+
 ## 公开响应示例与解读
 
-以下响应由真实 GET handler 配合确定性数据库 fixture 生成。ID、时间和 assistant 问候语都是示意，不是模型执行回执。[handler 检查](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-runs-http-reference-review.json)还覆盖缺失 Run、无效 UUID 和未提供身份的响应。
+以下是未配置输出 schema 的问候任务完成后的响应示例：
 
 ```json
 {
@@ -125,9 +167,12 @@ curl --fail-with-body --silent --show-error \
   "state": "completed",
   "input": "Return a short greeting.",
   "output": {
+    "schema_version": 1,
     "role": "assistant",
     "text": "Hello.",
-    "artifacts": []
+    "artifacts": [],
+    "usage": null,
+    "validation": {"status": "not_requested"}
   },
   "error": null,
   "created_at": "2026-11-20T00:00:00.000Z",
@@ -151,7 +196,7 @@ curl --fail-with-body --silent --show-error \
 需要结合字段判断：
 
 - `state: completed` 表示该 Run 结束，不会关闭父 Session。
-- `output.artifacts: []` 是这个 fixture 的结果，不是导出文件，也不证明工作区任意文件可下载；已记录的导出应查询产物端点。
+- `output.artifacts: []` 表示此任务没有导出文件。需要文件的任务可通过[产物接口](/zh-CN/reference/artifacts-previews)列出和下载导出结果。
 - 直接创建的 Session 可以有 `agent_id: null`、`agent_revision: null`，不能要求每个 Run 都有模板。
 - `origin.request_id` 是调用方元数据，`execution_identity.principal` 是持久化的认证上下文；二者都不是可复用凭据。
 - 响应不包含 `Idempotency-Key`、请求哈希、租约或 Runtime cursor。保留自己的原始提交记录，GET 无法为你找回幂等键。
@@ -226,7 +271,7 @@ curl --fail-with-body --silent --show-error --no-buffer --get \
   "$HEXAGON_API_URL/v1/runs/$HEXAGON_RUN_ID/stream"
 ```
 
-服务端观察到 Run 终态后会再次检查持久事件，再发送不带编号的 `stream.end`，其数据形如 `{ "state": "completed" }`，也可能为 failed/cancelled。此处是响应形状，不是执行记录。不要把 `stream.end` 保存为新游标。意外 EOF 后使用最后已提交游标重新查询或连接；关闭客户端流不会取消 Run。Run 不存在或属于其他租户时在建立流之前返回 404；发送响应头之后的异常则可能体现为断流。
+服务端观察到 Run 终态后会再次检查持久事件，再发送不带编号的 `stream.end`，其数据形如 `{ "state": "completed" }`，也可能为 failed/cancelled。不要把 `stream.end` 保存为新游标。意外 EOF 后使用最后已提交游标重新查询或连接；关闭客户端流不会取消 Run。Run 不存在或属于其他租户时在建立流之前返回 404；发送响应头之后的异常则可能体现为断流。
 
 ## 取消 Run
 

@@ -1,15 +1,15 @@
 ---
 title: "接入 Freestyle VMs"
-description: "当前连接器通过 Freestyle VM 接口提供文件、命令、私有预览和 pause/start。 它使用固定的 freestyle@0.2.23 SDK；旧版本示例的接口不应直接套用。"
+description: "在 Freestyle VM 中运行 Agent，通过暂停恢复继续使用工作区。"
 ---
 
-当前连接器通过 Freestyle VM 接口提供文件、命令、私有预览和 pause/start。它使用固定的 `freestyle@0.2.23` SDK；旧版本示例的接口不应直接套用。当前未声明 OCI Harness 或网络 allowlist。
+在 Freestyle VM 中运行 Agent 任务，空闲暂停后继续使用同一工作区。此 Hexagon 连接器支持服务商快照和私有预览；需要 OCI Harness 或域名允许列表时，选择其他 [Sandbox 服务商](/zh-CN/integrations/sandboxes)。
 
 ## 连接配置
 
 准备有 VM 管理权限的 API key。config 只有 snapshot，允许 `freestyle/ubuntu-sm`（默认）或 `freestyle/ubuntu`。这是 Provider 预置快照选择，不是任意 OCI 镜像引用。CPU、内存没有独立配置字段，实际 VM 资源从 Provider 返回信息核对。
 
-以下本地管理客户端示例从私有环境读取 key，hosted 初始化见[自托管](/zh-CN/operate/self-host)。凭据留在控制平面，不写进任务项目。示例每次创建连接，保存 ID 后复用。
+设置本地环境变量 `FREESTYLE_API_KEY`，再选择任一示例连接已运行的本地控制平面。远程客户端配置见[自托管](/zh-CN/operate/self-host)。保存返回的连接 ID，用于绑定 Session。
 
 ```python
 import os
@@ -40,21 +40,23 @@ if (checked.status !== 'ready') throw new Error('Inspect Freestyle connection di
 await client.updateConnection(connection.id, { enabled: true });
 ```
 
-验证只列举 VM；ready 不证明有创建配额或完整执行权限。明确启用后使用 connection.id 创建 Session。更换 snapshot 或凭据后重新验证和启用，已有 Session 保留固定配置。
+验证通过列出 VM 检查账户访问。示例在验证返回 `ready` 后启用连接。更换 snapshot 或凭据后，重新验证并启用，再创建新的 Session 使用更新后的设置。
+
+## 启动首个 Session
+
+使用此服务商时，将 Session 的模型 `credential_mode` 设为 `sandbox`，并明确允许把模型密钥交付到 Sandbox。连接器不支持 `provider_native`；选择该模式会返回 `native_credential_isolation_unsupported`。
+
+Sandbox 账户密钥仍保留在控制平面。guest 代码可以读取以 Sandbox 模式交付的模型密钥。Tool 凭据需单独配置：控制平面 Tool 的密钥保留在服务端，Sandbox Tool 则需要自己的交付设置。详见[凭据设置](/zh-CN/operate/credentials)。
+
+完成下方连接配置并启用后，在 API Playground 选择此连接，生成包含上述设置的 [Python 或 TypeScript 程序](/zh-CN/start/first-session)。选择你需要的 SDK 即可，不必运行两种语言才能完成入门。
 
 ## 实际执行与文件权限
 
-按[首个 Session](/zh-CN/start/first-session)分别运行 Python 和 TypeScript 旅程。除检查产物外，加入“上传文件后由 Harness 实际读取”的验证，不能以文件 API 返回成功作为整个流程完成。
+按[首个 Session](/zh-CN/start/first-session)选择所需 SDK 运行任务。需要提供项目文件时，先按[初始项目文件](/zh-CN/build/project-context)上传，再让 Agent 在第一轮任务中读取。
 
 文件 API 写入的是 root 所属、0600 权限的文件。当前连接器明确以 guest root 执行前台及后台命令，避免 Provider 默认 uid 与文件权限不一致。任务中另起的非 root 进程未必能读这些文件；确需其他用户时，为所需文件显式设置最小权限，不能把所有工作区文件改为公开可读。
 
 guest root 不等于拥有控制平面账户凭据，也不是同一 Sandbox 内不可信进程之间的隔离保证。原始 Provider 凭据不注入来宾。前后台命令均带远程期限，默认 60 秒，允许 1—3600 秒；后台返回 pid 后还需确认 Runtime 或服务健康。
-
-## 验证实际读取者，而不仅是上传
-
-按[项目输入流程](/zh-CN/build/project-context)上传内容已知的 `permission-check.txt`。要求 Harness 执行 `id`，用 `stat` 检查该文件的所有者与权限，再从任务工作区读取字节。保存实际退出状态，并与上传内容比较。上传成功后读取出现 permission denied，仍属于任务失败。如果应用主动降低权限，应通过应用实际使用的用户再次读取，只为所需文件与父目录授予必要访问权限。root 读取成功不能证明应用用户也能读取。
-
-确认 pause/start 后，在原 Session 重复读取，核对对话继续与所需服务健康，最后关闭并确认 VM 不存在。这是验证说明，不是新的云执行结果。本地连接器测试检查前台、后台请求均指定 `linuxUser: root`，不会实际验证云 guest 的文件所有权或应用用户。
 
 ## 私有预览与传输
 
@@ -66,11 +68,11 @@ guest root 不等于拥有控制平面账户凭据，也不是同一 Sandbox 内
 
 ## 空闲暂停与活动期限
 
-平台使用原生 pause/start，当前策略目标是保留内存与文件系统。该声明不证明所有 Harness、网络连接或用户服务在任意停顿后都可直接使用；下一轮仍需健康检查与精确组合验收。对同一 Session submit 触发平台唤醒，不需要应用自行调用 Provider start。
+空闲暂停会保留内存和文件系统。向同一 Session 提交下一项任务即可自动唤醒 VM，继续工作前检查 Runtime 和所需预览服务。应用不需要自行调用服务商的 start API。
 
 创建关闭 Provider 的 TTL、自动删除、idle timeout 与 automaticRestart，由控制平面管理活动期限和空闲策略。控制平面停机会影响及时暂停与清理；暂停不是删除，也不能推断为零费用。
 
-按[空闲与唤醒](/zh-CN/build/idle-and-wake)检查第一轮写入、第二轮读取、对话继续、必要的预览，以及最终关闭。不要由内存保留策略推断没有恢复故障。
+按[空闲与唤醒](/zh-CN/build/idle-and-wake)检查第一轮写入、第二轮读取、对话继续、必要的预览，以及最终关闭。
 
 ## 资源归属和清理
 
@@ -86,7 +88,5 @@ guest root 不等于拥有控制平面账户凭据，也不是同一 Sandbox 内
 | freestyle_command_completion_unknown | 原命令状态，避免重复副作用 |
 | freestyle_tunnel_disconnected | PTY、期限、消费速度、服务与连接状态 |
 | freestyle_deletion_unconfirmed | 原 VM 删除状态 |
-
-[有明确范围的历史证据复核](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-docs-provider-recovery-reuse.json)串联了实际路径：OpenCode 1.2.27 项目旅程上传七个文件并验证输入回执，产出 `filter.mjs` 与 `test-report.txt`，保留未改动的固定测试，两种 SDK 旅程均通过独立测试并确认删除。另有 OpenCode 双 SDK 空闲／唤醒记录验证工作区与原生对话保留，随后关闭。这支持实测执行用户下的文件路径，不保证任意用户可读，也不证明任意进程或内存保留。
 
 依据：[连接器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/freestyle.ts)、[传输](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/freestyle-transport.ts)。下一步：[项目文件](/zh-CN/build/project-context)、[空闲与唤醒](/zh-CN/build/idle-and-wake)、[故障排查](/zh-CN/operate/troubleshooting)。

@@ -3,11 +3,11 @@ title: "Self-host the control plane"
 description: "Run your own control plane, database, and ingress with your own cloud Sandbox/model accounts."
 ---
 
-The repository provides source startup and local compiled distribution; this guide does not assume published Docker images, Helm charts, or SaaS onboarding.
+For a first deployment, follow the complete [local installation tutorial](/en/start/install). This page explains deployment modes, building a distribution, and the configuration required by an existing hosted environment.
 
 ## Choose a mode
 
-Use local mode and the managed launcher on a trusted single-user machine; see [local workspace operations](/en/operate/local-workspace). Use hosted mode for an explicitly addressed deployment with configured identity, storage, and authenticated HTTPS management. Publicly binding local management is not a substitute for hosted identity setup.
+Use local mode and the managed launcher on a trusted single-user machine; see [local deployment](/en/start/install). Use hosted mode for an explicitly addressed deployment with configured identity, storage, and authenticated HTTPS management. Publicly binding local management is not a substitute for hosted identity setup.
 
 A deployment needs Node 22.19+, PostgreSQL, the matching encryption key, API/Console, worker, separate preview ingress, without a credential listener. The current main entry assembles API and worker together; there is no assumed separate worker CLI.
 
@@ -30,7 +30,7 @@ In that directory, `npm ci --omit=dev` installs production dependencies. Local-m
 | HEXAGON_MASTER_KEY | Canonical base64 32-byte key matching encrypted data |
 | HEXAGON_BOOTSTRAP_TOKEN | Valid Token for an existing database owner identity |
 
-Supply secrets through private deployment configuration. Do not put actual values in examples or shell history. The bootstrap Token is not an arbitrary string: startup authenticates its existing owner identity. Hosted mode has no complete organization/login provisioning service; prepare identity through an appropriate supported migration or deployment process. An empty database and random Token are insufficient.
+Supply secrets through private deployment configuration. Do not put actual values in examples or shell history. The bootstrap Token is not an arbitrary string: startup authenticates its existing owner identity. Hosted startup requires an owner identity already present in the target database. There is currently no hosted owner-provisioning command in this repository. If you have not provisioned that identity, use the local installation flow; database migrations alone do not create a hosted owner.
 
 With identity, key, ingress, and database prepared, a source deployment runs:
 
@@ -47,13 +47,9 @@ The foreground dev entry does not provide process management, TLS, or backup. Co
 1. Prepare the intended database, matching encryption key and existing owner identity. Run migrations against that target before serving traffic.
 2. Configure authenticated HTTPS management and separate preview routing. Permit control-plane outbound Runtime access and Sandbox outbound model/Tool access.
 3. Start the entry under your process supervisor. Check authenticated health for database, worker and credential-backend state, not merely whether a socket listens.
-4. Configure and validate Sandbox/model connections, then run the required cloud task with each SDK. Check required preview behavior and retained artifacts separately.
+4. Configure and validate Sandbox/model connections, then run a cloud task with the SDK your application uses. Check required preview behavior and retained artifacts separately.
 5. After settling work and confirming cloud cleanup, restart the same deployment and verify retained records and credential decryption. Keep backup and recovery records before upgrades.
 
-## Acceptance
-
-Verify migrations, authentication, API/worker health, Sandbox-to-model/Tool connectivity, model execution, private previews, retained artifacts, and confirmed cleanup. Verify records and decryption after restart. Test multi-replica, high availability, and capacity in the actual topology rather than inferring them from lease support.
-
-Before upgrades, settle work and back up matching database/key material. SaaS organizations, billing, and managed operations are not automatically supplied by hosted mode. Sources: [mode validation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/mode.ts), [entry](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/main.ts), [distribution](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/local-installation.md).
+Before upgrading, close active work and back up the matching database and key. For a multi-replica deployment, test resource locking and failover with the actual topology before sending application traffic.
 
 Next: [networking](/en/operate/networking), [identity and Tokens](/en/operate/access-control), [monitoring](/en/operate/observability).

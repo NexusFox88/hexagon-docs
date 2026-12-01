@@ -1,6 +1,6 @@
 ---
 title: "搭建开发环境并完成第一个改动"
-description: "本教程帮助你启动控制平面，并完成一个不需要 Provider 或模型凭据的文档改动。 Local 指控制平面的部署位置；真实执行仍使用云 Sandbox。"
+description: "准备独立的开发数据库与工作区，启动控制平面，并运行代码变更所需的检查。"
 ---
 
 项目代码采用 Apache-2.0。源码位于主仓库 [NexusFox88/Hexagon](https://github.com/NexusFox88/Hexagon)。
@@ -19,16 +19,14 @@ npm --prefix sdk/typescript run build
 export DATABASE_URL='postgres://hexagon@127.0.0.1:5432/hexagon_dev'
 export TEST_DATABASE_URL='postgres://hexagon@127.0.0.1:5432/hexagon_test'
 export HEXAGON_DATA_DIR="$PWD/.local/contributor-dev"
+export HEXAGON_LOCAL_DISCOVERY_FILE="$HEXAGON_DATA_DIR/local-discovery.json"
 export PORT=18787
 export PREVIEW_PORT=18788
-export HEXAGON_ACCESS_PORT=18789
-export HEXAGON_ACCESS_TUNNEL=
-export HEXAGON_ACCESS_URL=
 ```
 
 数据库 URL 只是示例，需替换为已创建的数据库及本机认证配置。这些命令不会安装 PostgreSQL 或创建数据库。不要把凭据写入待提交文件。虚拟环境中的打包工具供安装包验证使用；依赖安装可能访问软件包仓库。
 
-这三个端口分别隔离管理 API、私有预览和凭据监听服务，避免与默认本地实例冲突；启动前确认三个端口均可用。显式的空 ingress 环境变量让本次无云练习不启动默认开发隧道，不代表此时能使用受保护的云模型调用。start / status / stop 均在保留这些变量的同一个 shell 中运行。后续单独进行实云练习时，按安装指南选择对应入口策略。只更换数据目录、仍共用数据库，不构成数据隔离。
+这两个端口分别隔离管理 API 和私有预览，启动前确认均可用。发现文件也放在开发工作区内，避免启动开发实例时覆盖个人 SDK 发现文件。start / status / stop 在保留这些变量的同一个 shell 中运行，并使用独立数据库和数据目录。
 
 ## 启动并检查控制平面
 
@@ -38,23 +36,17 @@ npm run local -- start
 npm run local -- status
 ```
 
-托管启动器应用迁移，并在所选数据目录保存身份、加密材料、配置和日志。打开 `http://127.0.0.1:18787/console/`，通过启动器检查经过认证的健康状态，不能仅凭端口可连接判断就绪。`doctor` 也报告 cloudflared 和 OpenSSH 是否可用：临时开发凭据入口需要前者，Instabox 需要后者。准备执行云任务时，先按[安装指南](/zh-CN/start/install)配置 ingress。
+托管启动器应用迁移，并在所选数据目录保存身份、加密材料、配置和日志。打开 `http://127.0.0.1:18787/console/`，通过启动器检查经过认证的健康状态，不能仅凭端口可连接判断就绪。`doctor` 还检查 Python SDK 所需的 Python 和 Instabox 所需的 OpenSSH。执行云任务前，按[快速上手](/zh-CN/start/ui-quickstart)选择模型凭据模式和 Tool 执行设置。
 
 检查开发 Console 不需要创建云连接。这个入门改动不启用实云测试。如果端口冲突或启动持续未就绪，先检查所选目录中的私有日志和进程身份，再决定下一步。开发实例与个人实例使用独立数据库和数据目录；并行运行时还需要不同端口。
 
 需要前台调试时，先停止托管实例，在相同的开发环境变量下依次执行 `npm run db:migrate`、`npm run dev`。`dev` 不提供文件监听重启；不要误启动两个 worker 同时处理开发数据。
 
-## 完成一个小而可审查的改动
+## 完成一个聚焦的改动
 
-可以从澄清[ E2B 指南](/zh-CN/integrations/sandboxes/e2b)两种语言中的模板前置条件开始。先读页面引用的连接器与带日期的证据，只改有依据的说明，保留内置 OpenCode 内存要求与 Session 专属 OCI 模板准备之间的区别。具体编辑流程见[文档贡献指南](/zh-CN/contribute/documentation)。
+通过[代码地图](/zh-CN/contribute/codebase)找到负责目标行为的模块。阅读已有测试、复现问题，再为预期行为添加或更新测试。将实现和相关测试放在一起供审阅。
 
-这个纯文档改动需要执行结构检查，并逐段比对中英文：
-
-```sh
-python3 tooling/check-product-docs.py --report testing/evidence/2026-11-19-product-docs-structure.json
-```
-
-后续日期的审查使用新的证据文件名。确认本地链接有效、前置条件等价、验证范围没有被扩大。检查器不能证明文字准确或云执行通过；这个练习不需要 Provider 账户。
+只修改文档时，使用独立的[文档仓库及检查流程](/zh-CN/contribute/documentation)。编辑公开文档不需要启动这里的开发服务，也不需要准备数据库。
 
 修改实现时，先运行对应测试，再运行仓库验证门禁：
 
@@ -82,8 +74,8 @@ npm run release:check
 npm run local -- stop
 ```
 
-存在活动 Run 时启动器会拒绝停止。如果已经超出练习范围创建了云 Session，先取消或关闭并对账资源清理；停止控制平面不会销毁 Provider 资源。保留解密凭据、调查未决操作所需的数据目录。本教程不要求提交或发布。
+启动器可以在存在活动 Run 时停止。如果已经超出练习范围创建了云 Session，先取消或关闭并对账资源清理；停止控制平面不会销毁 Provider 资源。保留解密凭据、调查未决操作所需的数据目录。本教程不要求提交或发布。
 
-第一个改动的完成标准是：可读的双语差异、真实的检查结果，以及明确列出的未运行检查。改变产品行为前还须阅读[架构](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/architecture.md)与[验收要求](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/acceptance.md)，保留完整用户旅程。
+在 Pull Request 中说明行为变化和实际运行的检查。控制台文案和公开文档变更需要同步两种语言。改变产品行为前还须阅读[架构](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/architecture.md)与[验收要求](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/acceptance.md)，保留完整用户旅程。
 
 下一步：[代码地图](/zh-CN/contribute/codebase)、[测试与证据](/zh-CN/contribute/testing)、[设计提案和贡献](/zh-CN/contribute/proposals-and-prs)。

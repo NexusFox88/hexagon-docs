@@ -3,13 +3,13 @@ title: "Connect E2B"
 description: "Run a Harness in E2B while Hexagon manages tasks, private previews, and resource lifecycle."
 ---
 
-This page describes the current E2B connector. Use an account credential authorized to create and delete the target Sandboxes; the OCI path also needs Template build and deletion permissions.
+Use E2B to run an Agent in a cloud Sandbox with private previews and native pause/resume. Prepare an E2B account that can create and delete Sandboxes. If you use a custom OCI Harness, the account also needs Template build and deletion permissions.
 
 ## Template and connection
 
-Prepare an E2B API key and an available template identifier. The connection schema contains only `template`, defaulting to `base`. Do not add undefined CPU or memory fields to config. Built-in Harnesses use this template; its configuration determines machine resources.
+Prepare an E2B API key and an available template ID. Set `E2B_API_KEY` and `E2B_TEMPLATE` in your local environment before running the example. For built-in Harnesses, the template determines CPU and memory; the connection accepts only `template`, which defaults to `base`. Configure resources in E2B when creating the template.
 
-Built-in OpenCode requires at least 2048 MiB. Do not assume the default base meets that requirement. Choose an explicitly configured template and inspect actual resource information. Pi and custom Harnesses also require interpreter, dependency, and real memory checks; successful installation is insufficient.
+For built-in OpenCode, choose a template with at least 2048 MiB of memory and check its resource settings in E2B. For Pi or a custom Harness, choose a template with the runtime dependencies and memory your workload needs.
 
 Supply the following environment values through private configuration. These examples create a new connection; rerunning creates additional connections, so retain and reuse the returned ID. The local client targets a local workspace; see [self-hosting](/en/operate/self-host) for hosted client initialization.
 
@@ -47,33 +47,43 @@ await client.updateConnection(connection.id, { enabled: true });
 const sandboxConnectionId = connection.id;
 ```
 
-Validation performs `list_sandboxes`. It does not run a model or a full Harness and does not prove that the template can allocate successfully. Explicitly enable after ready validation. Revalidate and enable after template or credential changes; existing Sessions retain their pinned configuration.
+Validation checks account access by listing Sandboxes; allocation happens when the Session starts. The example enables the connection after validation returns `ready`. After changing the template or credential, validate and enable again, then create a new Session to use the updated settings.
 
 ## Complete a first task
 
-Use the returned ID as the Sandbox input in the [first Session tutorial](/en/start/first-session), with an enabled, validated model connection and compatible Harness. Its Python and TypeScript examples independently cover creation, Run, artifacts, and close. Success in one SDK does not substitute for the other.
+Follow the [UI quickstart](/en/start/ui-quickstart) with this E2B connection, Pi and an enabled model connection. Select `credential_mode: "sandbox"` and explicitly allow model credentials inside the Sandbox. E2B does not support `provider_native` model delivery; that mode returns `native_credential_isolation_unsupported`.
 
-Start with a small task writing fixed content to the export directory. Check terminal state, actual response, and downloaded bytes. For previews, have the task start a service and use the authorized Hexagon [private preview](/en/build/private-preview) entry. Public traffic is disabled; the control plane uses the provider traffic token in its proxy, never as a browser credential or share-link parameter.
+For a Tool running inside the Sandbox, select Sandbox execution and allow its credential delivery separately. Guest code can read the model and Tool credentials delivered this way. The E2B account key remains in the control plane. See [credential settings](/en/operate/credentials).
 
-Completion means successful execution, readable artifacts, correct preview authorization where required, and confirmed resource cleanup after close. Listing or allocating alone is insufficient.
+Use [API Playground](/en/start/first-session) to generate Python or TypeScript code with these settings. Run one small task, inspect its result and download the exported file. Close the Session when finished.
+
+For a Web task, ask the Agent to start a service and open a [private preview](/en/build/private-preview). Public traffic is disabled; Hexagon uses E2B's traffic token in the control-plane proxy, without exposing that token to the browser.
 
 ## OCI image path
 
 For a registered public OCI Harness, E2B builds a Session-owned Template, currently with 2 CPU / 4096 MiB. This path selects the prepared template; putting an image name into the connection template field does not invoke OCI preparation. Image preparation and compute creation have separate operation records.
 
-Follow the [OCI guide](/en/integrations/harnesses/oci) to register, record the digest, and preflight. E2B currently does not declare private_oci_image. Do not bypass this by placing registry passwords in ordinary environment. A completed image build does not verify Harness, Tool, or conversation behavior.
+Follow the [OCI guide](/en/integrations/harnesses/oci) to register, record the digest, and preflight. This connector supports public OCI images. Use a provider with `private_oci_image` support, such as [Modal](/en/integrations/sandboxes/modal), for a private registry.
 
 After a lost build receipt, reconciliation looks for the Template belonging to the original operation. If the current build cannot be reliably identified, the outcome remains unknown instead of blindly rebuilding. Close handles compute before deleting the Session-owned Template. A shared user-configured template is not deleted as a Session-owned image.
 
+### What Session close deletes
+
+| Identity | Selected by | Cleanup responsibility |
+| --- | --- | --- |
+| User-configured template | Connection `config.template` for built-in Harnesses | Shared input; Session close does not delete this template. |
+| Session-owned prepared template | Registered public OCI Harness and its image-preparation operation | Hexagon deletes the owned template after cleaning its compute. |
+| Actual Sandbox | A particular compute creation operation | Hexagon deletes the compute resource; its cleanup status is tracked separately. |
+
 ## Networking, idle, and recovery
 
-E2B declares network_allowlist. It restricts Sandbox egress; include required destinations following [network policy](/en/build/sandbox-policy) and verify real allowed/denied probes. Do not troubleshoot by putting account credentials into the Sandbox.
+E2B declares network_allowlist. It restricts Sandbox egress; include required destinations following [network policy](/en/build/sandbox-policy) and check that required destinations are reachable and other destinations are blocked.
 
-Idle uses native pause, with connect on the next turn. Submit another Run to the same Session; no direct provider resume call is needed. The strategy preserves memory and filesystem, but independently verify the selected Harness's second turn, conversation, and file continuity. Active Runs, including authorization/approval waits, are not idle suspension candidates.
+Idle uses native pause, with connect on the next turn. Submit another Run to the same Session; no direct provider resume call is needed. Pause preserves memory and the filesystem. Use [idle and wake](/en/build/idle-and-wake) to check continuation with your selected Harness. Active Runs, including authorization/approval waits, are not idle suspension candidates.
 
 Close is terminal; pause is not deletion. E2B also reports provider runtime expiry. Hexagon lifecycle and reconciliation track resources; stopping a local process does not prove cloud absence.
 
-## Diagnose and verify
+## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
@@ -87,15 +97,3 @@ Close is terminal; pause is not deletion. E2B also reports provider runtime expi
 The E2B SDK owns its dispatcher; the connector explicitly selects environment proxy settings. `NODE_USE_ENV_PROXY=0` disables that selection. Diagnose control-plane outbound connectivity as well as Sandbox network policy.
 
 Sources: [E2B connector](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/e2b.ts), [image contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/harness-images.md). Next: [first task](/en/start/first-session), [idle and wake](/en/build/idle-and-wake), [cleanup reconciliation](/en/operate/reconciliation).
-
-## Keep three template/resource identities separate
-
-| Identity | Selected by | Cleanup responsibility |
-| --- | --- | --- |
-| User-configured template | Connection `config.template` for built-in Harnesses | Shared input; Session close does not delete this template. |
-| Session-owned prepared template | Registered public OCI Harness and its image-preparation operation | Confirm template/build receipt and delete the owned template after its compute is cleaned. |
-| Actual Sandbox | A particular compute creation operation | Confirm deletion separately; a ready template is not an allocated or cleaned Sandbox. |
-
-The `base` schema default is a name, not a verified memory specification. The [serverless record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-ui.md) preserves an E2B/OpenCode failure on a 1 GiB base template and the subsequent selection of the configured 2 GiB template. For an OCI path, the connector's build request explicitly uses 2 CPUs and 4096 MiB; this does not change the resources of the built-in connection template.
-
-For domain enforcement, the [public API network record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-network-api-journey.md) compares allowed and denied requests inside real E2B resources. It uses a deterministic probe Harness and TypeScript, not a model-driven dual-SDK task. For built-in Web execution and browser access, use the [Web journey](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-web-preview-journey.md) and [independent Python journey](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-python-web-journey.md), preserving their dates and combinations. Do not relabel a later version or a new template as having passed those historical runs.

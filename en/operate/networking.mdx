@@ -1,22 +1,89 @@
 ---
-title: "Network directions and deployment"
-description: "Configure management, preview routing and outbound execution without reverse credential tunnels."
+title: "Configure network access"
+description: "Connect clients, the control plane and cloud Sandboxes, then diagnose the network path that is failing."
 ---
 
-## Request direction and ownership
+Hexagon needs network access in two places: your control-plane host manages cloud resources, and the Sandbox calls models and Tools. Configure them separately; a proxy on your laptop does not configure a cloud Sandbox.
 
-Your backend and Console call the authenticated control-plane API. The control plane owns Session/Run state, events and cloud-resource operations, and initiates requests to Sandbox Runtime. Runtime supervises the Harness. The Harness calls its configured model endpoint and ordinary Sandbox-local Tools directly. There is no Sandbox-to-control-plane credential callback, public credential listener on 8789, or Cloudflared prerequisite.
+## Allow the required connections
 
-API/Console and authorized application previews are separate traffic roles. A hosted API needs authenticated HTTPS; exposing a preview does not authorize access to management. Outbound proxies and provider network allowlists must permit the real Runtime, model and Tool destinations. Inspect the failing leg rather than opening a reverse tunnel.
+```mermaid
+flowchart TB
+  B[Backend and Console] -->|Authenticated API| C[Control plane]
+  C -->|Management and Runtime requests| S[Cloud Sandbox]
+  S -->|Direct requests| M[Model endpoint]
+  S -->|Sandbox execution| T[Tool services]
+  C -->|Control-plane execution| T
+  U[Authorized preview viewer] --> P[Preview listener]
+  P -->|Provider private transport| S
+```
 
-## Operate and recover
+| Path | What to configure |
+| --- | --- |
+| Backend/Console → API | Reachable API address, authentication and HTTPS for a hosted deployment |
+| Control plane → provider and Runtime | Outbound access to the selected provider APIs and its Runtime transport |
+| Sandbox → model and local Tools | Model/Tool endpoint hosts in the Sandbox network policy |
+| Control plane → control-plane Tools | Outbound access from the server to the selected Tool services |
+| Viewer → preview listener | Separate preview routing, with the hostname and port advertised by Hexagon |
 
-1. Confirm the pinned product/SDK versions and authenticated API health. Credential proxy health is `not_required`.
-2. Verify connections, then perform a real cloud task: configuration validation does not prove model execution or quota.
-3. On failures, retain original IDs and inspect Run events and resource operations. Unknown remote outcomes require reconciliation, not replacement compute.
-4. For rotation, update the connection and revalidate before new invocations. Retain the matching encryption key with database backups.
-5. Before an upgrade, settle active work. Old `external-v1` Sessions cannot silently resume under direct-v1; historical outputs and cleanup remain available.
+The Sandbox does not need a public callback to retrieve credentials. You do not need a credential listener, Cloudflared, or a reverse credential tunnel.
 
-An already running ordinary model/local-Tool computation can outlive control-plane disconnection. Result collection, approvals, explicit control-plane Tools and expiry enforcement still need the control plane online. A stopped viewer does not cancel a Run; a stopped control plane does not prove resources deleted.
+## Configure a local outbound proxy
 
-Source: [credential contract](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/secret-management.md), [execution contract](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/sandbox-execution.md). Continue with [current evaluation](/en/start/ui-quickstart), [verified scope](/en/integrations/verified-combinations), or [reconciliation](/en/operate/reconciliation).
+If the control-plane host requires a proxy, save a complete deployment configuration. For example, if your proxy listens on `127.0.0.1:7890`:
+
+```json
+{
+  "outbound_proxy": "http://127.0.0.1:7890",
+  "no_proxy": ["localhost", "127.0.0.1"]
+}
+```
+
+Save this as a private JSON file, then apply it from the product checkout:
+
+```sh
+npm run local -- configure /absolute/path/deployment.json
+```
+
+The command replaces saved settings and reports that a restart is required. Finish active work, close unused Sessions, then restart with the same database and data directory:
+
+```sh
+npm run local -- stop
+npm run local -- start
+npm run local -- status
+```
+
+The saved proxy must be an HTTP(S) origin without a username, password, path, query or fragment. `no_proxy` supplies hosts that bypass it. The launcher also adds `localhost` and `127.0.0.1`.
+
+Explicit `HTTPS_PROXY` / `https_proxy` values take precedence over the saved proxy. `HTTP_PROXY` / `http_proxy` can set a separate HTTP proxy. `NO_PROXY` / `no_proxy` is merged with the saved bypass list. Check inherited environment variables if a saved change appears ineffective; an explicitly empty value can override a saved value.
+
+Hosted startup uses process proxy variables rather than these saved local settings. Keep proxy configuration in the deployment environment. These settings affect control-plane requests, not Sandbox egress; configure the latter with [Sandbox network policy](/en/build/sandbox-policy).
+
+## Route control-plane MCP requests through a trusted proxy
+
+Remote MCP uses a dedicated transport that checks destination addresses. If that transport needs a proxy, configure `HEXAGON_MCP_PROXY_URL` with an HTTP(S) proxy URL and `HEXAGON_MCP_PROXY_HOSTS` with comma-separated endpoint hostnames. Host matching is exact and case-insensitive; wildcard entries are not supported.
+
+Restart after changing these process variables. Only listed hosts use this proxy; other MCP destinations retain direct address checks. The proxy takes responsibility for DNS enforcement on those requests, so use an operator-controlled proxy. These settings do not configure Sandbox-local Tool networking.
+
+## Route the API and previews separately
+
+Local defaults are API/Console on `127.0.0.1:8787` and previews on `127.0.0.1:8788`. `HOST` / `PORT` configure the API listener. `PREVIEW_HOST` / `PREVIEW_PORT` configure the preview listener; `PREVIEW_SCHEME` / `PREVIEW_DOMAIN` set its advertised addresses.
+
+For hosted previews, route the generated preview subdomains to the preview listener and provide matching DNS and TLS. Configure the advertised scheme, domain and port to match the address viewers can reach. The preview URL carries access authorization; deliver it only to an authorized user and keep it out of logs. See [private previews](/en/build/private-preview).
+
+Changing a listener host does not configure authentication, TLS or DNS. Use [hosted deployment prerequisites](/en/operate/self-host) before exposing the API.
+
+## Locate a connection failure
+
+| Symptom | First checks |
+| --- | --- |
+| Console cannot load workspace data | API address, authentication, local `status`, and reverse-proxy routing |
+| Sandbox allocation fails | Provider key, quota and outbound provider API access from the control plane |
+| Sandbox exists but Runtime is unreachable | Original resource state, provider transport and control-plane outbound connectivity |
+| Model or Sandbox-local Tool call fails | Endpoint, credentials and allowlist from inside the Sandbox |
+| A control-plane Tool fails | Server-side outbound access and that connection's authorization |
+| Preview URL fails | Session state, running web server and port, preview routing and expiry |
+
+Inspect the original Run and resource operation before repeating a create request. An interrupted response can leave a running cloud resource. For unknown outcomes, follow [resource reconciliation](/en/operate/reconciliation).
+
+Keep the control plane online for results, approvals, control-plane Tools and resource lifecycle management. A model/local-Tool task may continue during a control-plane outage; stopping the server does not release its cloud resources.

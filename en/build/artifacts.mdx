@@ -12,7 +12,7 @@ Continue from the [first Session guide](/en/start/first-session) with an authori
 
 Tell the Agent to write deliverables into its supplied Run artifact directory, currently `artifacts/<run-id>/` within the workspace. Each Run has its own directory. Saving somewhere in the project does not automatically export a file.
 
-The worker exports files after the Harness exits and before completing the Run. Limit violations fail visibly rather than silently dropping files. Query actual artifact metadata instead of relying on the assistant's claim that it created a file.
+After execution, query the Run's Artifact list to find captured files. Exports above the limits can fail; check the Run error if a requested file is missing.
 
 ## Download and verify
 
@@ -83,7 +83,7 @@ For delivery through your application, authenticate the requester, resolve the A
 
 ## Limits and retention
 
-Current exports allow 64 files, 4 MiB per file, and 8 MiB per Run. Symbolic links and nonregular files are rejected. See the [artifact implementation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts) and Runtime export logic.
+Current exports allow 64 files, 4 MiB per file, and 8 MiB per Run. Symbolic links and nonregular files are rejected. See the [artifact implementation](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/artifacts/artifacts.ts) and Runtime export logic.
 
 Bytes reside in PostgreSQL. Session closure does not delete them, and subsequent Runs do not overwrite earlier snapshots. Manage database backups, available storage and retention as part of your deployment.
 
@@ -91,28 +91,39 @@ Bytes reside in PostgreSQL. Session closure does not delete them, and subsequent
 
 For an empty list, check terminal state, output directory, actual Harness execution, and export errors. Do not resubmit merely to inspect files. Cross-tenant artifact reads must fail; your application must also check business ownership.
 
-Verify metadata, size, digest, task-specific content, and a second download of the same Artifact ID after Session closure. Keep unresolved cleanup records even when artifact export succeeds.
+Retry a failed download using the same Artifact ID. If the stored file is intact but its content is incomplete, ask for a correction in a follow-up Run. Preserve Session and resource-operation IDs if cleanup is still pending.
 
-## A two-file retention exercise
+## Optional: check downloads after Session closure
 
-In a dedicated Session, submit a task to write `message.txt` containing exactly `Hello from Hexagon` plus a newline, and `status.json` containing exactly `{"ok":true}` plus a newline, both in the supplied Run artifact directory. Save the submission intent and Run ID as in [backend integration](/en/build/backend-integration). Wait for a terminal Run and require `completed` for this success exercise; inspect errors before proceeding otherwise.
+The existing [Python program](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/artifact-retention.py) and [TypeScript program](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/artifact-retention.ts) create `message.txt` and `status.json`, download them, close the Session and download the same Artifact IDs again. Use this exercise when testing retention for your deployment.
 
-Use the download loop above and additionally compare required names and expected bytes. Do not require the list to contain only these files if the task legitimately exports additional deliverables. Keep the two Artifact IDs and hashes, explicitly close the Session, confirm resource cleanup, then download those same IDs again. The bytes must equal the pre-close downloads. Check resource deletion separately in Console.
+These programs discover a running **local control plane**. Use ready, enabled Vercel and Messages model connections with built-in Pi 1.5.2: the programs use the default native model credential mode. This is a separate setup from E2B onboarding. Each execution creates a cloud Session and consumes provider/model quota.
 
-Run the complete [Python program](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/artifact-retention.py) or [TypeScript program](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/artifact-retention.ts) from the repository root. Use the SDK installation and enabled connection IDs from the [first Session guide](/en/start/first-session). These programs create independent cloud Sessions and incur Provider/model usage:
+From your product checkout, set the connection IDs:
 
 ```sh
+export HEXAGON_EXAMPLE_SANDBOX_ID="<ready-vercel-connection-id>"
+export HEXAGON_EXAMPLE_MODEL_ID="<ready-messages-model-connection-id>"
+```
+
+Choose one language. For Python:
+
+```sh
+python3 -m venv .local/docs-example-venv
+.local/docs-example-venv/bin/python -m pip install ./sdk/python
 .local/docs-example-venv/bin/python examples/documentation/artifact-retention.py
 ```
+
+For TypeScript, after installing repository dependencies with `npm ci`:
 
 ```sh
 npm --prefix sdk/typescript run build
 ./node_modules/.bin/tsx examples/documentation/artifact-retention.ts
 ```
 
-Each program requires the two exact filenames and exact bytes, verifies every exported file's size/hash, waits for `completed`, explicitly closes the Session, and downloads every same Artifact ID again. Additional exports are permitted and also checked. Local files use generated names; original metadata and IDs remain in the private journal. This example's journal is its download record; the earlier reusable snippet instead writes a separate `manifest.json`.
+The programs compare required filenames and bytes, validate downloads and record progress in `.local/docs-artifacts-python/` or `.local/docs-artifacts-typescript/`. Successful execution ends at `closed_and_retention_checked`. Check the Session's resource operations to confirm cleanup.
 
-Python records `.local/docs-artifacts-python/`; TypeScript records `.local/docs-artifacts-typescript/`. Success ends at journal phase `closed_and_retention_checked`. A ten-minute observation timeout does not cancel execution. On any error, keep the journal, inspect the recorded Session/Run and resource operations, and follow the first Session recovery table. The program refuses to overwrite an existing journal; do not delete it to retry. After verified cleanup, archive the directory before another independent experiment.
+If execution stops, preserve the journal and inspect its original Session and Run. An observation timeout does not cancel the task. The program refuses to overwrite an existing journal; complete cleanup and archive that directory before starting another independent exercise. See [Run recovery](/en/build/recovery).
 
 ## Interpret export failures
 
@@ -126,4 +137,4 @@ Python records `.local/docs-artifacts-python/`; TypeScript records `.local/docs-
 
 The Runtime snapshot and the control-plane capture are separate boundaries. Runtime errors can be surfaced through the worker's Run error, rather than as the exact public code of a direct artifact-download request. See [limits](/en/reference/limits) and [errors](/en/reference/errors).
 
-Sources: [capture and download storage](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts), [stored bytes migration](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/storage/006-artifact-content.sql), [Runtime export](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/runtime/server.py). Next: [private previews](/en/build/private-preview), [persistence boundaries](/en/concepts/persistence), [backup and restore](/en/operate/backup-restore).
+Sources: [capture and download storage](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/artifacts/artifacts.ts), [stored bytes migration](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/storage/006-artifact-content.sql), [Runtime export](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/runtime/server.py). Next: [private previews](/en/build/private-preview), [persistence boundaries](/en/concepts/persistence), [backup and restore](/en/operate/backup-restore).

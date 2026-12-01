@@ -25,22 +25,22 @@ The first walkthrough submits a research task, then a second task that edits the
 
 A Session currently permits one active Run. Your application must retain the Session and Run identities and enforce business-user ownership when exposing them. See [backend integration](/en/build/backend-integration).
 
-## Completion is not cleanup
+## Check the result and finish the task
 
-| Observation | What it means | What it does not establish |
-| --- | --- | --- |
-| Run is completed | This task reached its successful terminal state | Every model claim is correct or the cloud resource is gone |
-| Browser stream ended | Observation ended or drained | That cancellation occurred; query the original Run |
-| Artifact appears | A result was exported | Every workspace file was backed up |
-| Runtime is unreachable | Its current state cannot be observed | Its process has stopped |
-| Session is closing | Cleanup is being coordinated | Provider-confirmed resource absence |
+| What you see | What to do next |
+| --- | --- |
+| Run is `completed` | Read the response and open the exported files to check the requested result |
+| Browser stream ended | Query the original Run; reconnect if work is still in progress |
+| Artifact appears | Download the files you need before closing the workspace |
+| Runtime is `unreachable` | Check connectivity to the existing Sandbox before starting replacement work |
+| Session is `closing` | Follow its resource operation until cleanup completes; use [reconciliation](/en/operate/reconciliation) if the outcome stays unknown |
 
-Inspect task output and actual artifacts, then confirm cleanup through the Session and resource-operation records. Keep unknown outcomes unresolved until [reconciliation](/en/operate/reconciliation).
+A completed task leaves the Session available for follow-up work. Close it when you are finished to release its cloud resources.
 
 ## Continue, disconnect or close
 
 Closing the browser does not cancel a Run. Reconnect to the original Run to recover observation. Cancelling a Run is a separate action and does not reverse external side effects or replace closing its Session.
 
-Keep an open Session if you need another turn. Once it is closed, create a new Session for new work. Idle suspension is different from closure; file, conversation and process preservation depend on the provider/Harness contract. Retained result history is not a promise of preserved process memory.
+Keep an open Session if you need another turn. Once it is closed, create a new Session for new work. Idle suspension is different from closure; file, conversation and process preservation depend on the provider/Harness contract. Restart a preview service if it stopped during wake.
 
 Next: [SDK integration](/en/start/first-session), [application integration](/en/start/embed), or [persistence boundaries](/en/concepts/persistence).

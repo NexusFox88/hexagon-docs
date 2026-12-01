@@ -21,7 +21,7 @@ For example, a model connection may validate successfully while Session prefligh
 
 `required_capabilities` lets your application require a feature before creating a Session. It does not enable an unimplemented feature. Requiring `network_allowlist` means choosing a Sandbox adapter that can enforce it; a Harness setting cannot supply that network control.
 
-Approval capability requires a Tool-capable Harness, at least one bound Tool, and approval support from every bound Tool adapter. The selected operation's policy determines when a person must approve it.
+Approval capability requires a Tool-capable Harness, at least one bound Tool, and approval support from every bound Tool adapter. Tools that require approval must execute in the control plane (`execution.location: control_plane`). Sandbox Tool execution does not support approval. The selected operation's policy determines when a person must approve it.
 
 ## Read the preflight result
 
@@ -46,6 +46,8 @@ This means the declared capabilities match, and no execution result is attached 
 | Private image selected without `private_oci_image` | Select a compatible provider and configure registry access |
 | Model protocol differs from the Harness protocol | Change the model connection or Harness; Hexagon does not translate protocols |
 | Tools bound to a Harness without Tool support | Select a Tool-capable Harness |
+| Native model credential delivery unsupported | Use a Sandbox with native delivery support, or explicitly select `credential_mode: sandbox` to deliver credentials inside the Sandbox |
+| Approval-required Tool configured for Sandbox execution | Set the Tool execution location to `control_plane` |
 | Required network policy rejected | Choose a provider that can enforce the policy and allow the model/Tool destinations |
 
 For a first configuration, use [Choose your first setup](/en/start/setup). For an existing application, use [Choose an execution combination](/en/integrations/choose). Exact fields and errors are in the [Session API](/en/reference/sessions).

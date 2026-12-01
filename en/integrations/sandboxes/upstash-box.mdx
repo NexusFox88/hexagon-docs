@@ -3,13 +3,13 @@ title: "Connect Upstash Box"
 description: "Hexagon currently uses persistent Box: disk is retained while pause/resume manages idle compute."
 ---
 
-Hexagon Runtime and the selected Harness execute tasks; the provider's built-in Agent runner is unused. Historical Ephemeral Box, native TTL, and early transport probes are not current onboarding steps.
+Run your selected Harness in a persistent Box. Hexagon manages task execution, private previews and pause/resume, while the workspace files remain available for later turns.
 
 ## Configure a connection
 
-Prepare an API key authorized to access, create, and delete Boxes. The only config field is `size`: `small`, `medium`, or `large`, defaulting to `small`. Do not add another provider's CPU, memory, or image fields. Check current account specifications, quota, and availability separately; this page makes no fixed pricing claim.
+Prepare an API key authorized to access, create, and delete Boxes. The only config field is `size`: `small`, `medium`, or `large`, defaulting to `small`. Check the resource specifications and available quota for your chosen size in the Upstash account.
 
-These local management-client examples read a private API key without passing it into the Sandbox. See [self-hosting](/en/operate/self-host) for hosted initialization. Save the connection ID; rerunning creation produces additional connections.
+Set `UPSTASH_BOX_API_KEY` in your local environment and run either example against your running local control plane. For remote client setup, see [self-hosting](/en/operate/self-host). Save the returned connection ID for Session binding.
 
 ```python
 import os
@@ -39,11 +39,19 @@ if (checked.status !== 'ready') throw new Error('Inspect Upstash connection diag
 await client.updateConnection(connection.id, { enabled: true });
 ```
 
-Validation performs list_boxes, reports control_plane expiry enforcement, and requests no provider TTL. Listing does not establish allocation or Harness execution. Explicitly enable after validation. Revalidate/enable after key or size changes; existing Sessions retain pinned configuration.
+Validation checks account access by listing Boxes. The example enables the connection after validation returns `ready`. After changing the key or size, validate and enable again, then create a new Session to use those settings.
+
+## Start your first Session
+
+For this provider, set the Session's model `credential_mode` to `sandbox` and explicitly allow delivery of the model key to the Sandbox. The connector does not support `provider_native`; selecting it returns `native_credential_isolation_unsupported`.
+
+The Sandbox account key remains in the control plane. Guest code can read the model key delivered in Sandbox mode. Configure Tool credentials separately: control-plane Tools keep their keys on the server, while Sandbox Tools require their own delivery setting. See [credential settings](/en/operate/credentials).
+
+After enabling the connection below, select it in API Playground and generate a [Python or TypeScript program](/en/start/first-session) with these settings. Use the SDK you need; you do not need to run both languages to get started.
 
 ## Execute the first task
 
-Use the connection ID as sandbox_connection_id in the [first Session](/en/start/first-session), selecting a compatible model/Harness. The connector creates a persistent runtime=node Box with keepAlive=false, while Hexagon still selects and installs the Harness. Independently verify Run completion, file bytes, artifact export, and close through Python and TypeScript.
+Use the connection ID as sandbox_connection_id in the [first Session](/en/start/first-session), selecting a compatible model/Harness. The connector creates a persistent runtime=node Box with keepAlive=false, while Hexagon still selects and installs the Harness.
 
 Declared capabilities are files, commands, preview, pause_resume, and filesystem_resume. OCI and network_allowlist are absent. Choose a supporting provider when egress restrictions are required; do not silently downgrade to allow-all.
 
@@ -62,11 +70,15 @@ Current Upstash relay limits are:
 
 **8 MiB is not a total response-body size limit.** Continuously consumed streams may pass in chunks, but that does not promise arbitrary transfer sizes. Higher API, artifact, or proxy layers can impose independent limits. Verify integrity, total size, slow consumption, and interruption separately. A limit failure is not a successful truncated result.
 
+A consumer that has not drained 7 MiB of queued output can fail when another 2 MiB arrives. That is a queue-pressure failure, not a rule forbidding every 9 MiB response. Conversely, a 17 MiB cumulative request through one relay exceeds the 16 MiB input budget even if sent in small chunks. Neither limit overrides smaller initial-upload, artifact or proxy limits elsewhere in Hexagon.
+
+For interrupted downloads, check the expected size or hash before using the file. If the underlying request writes data, inspect its outcome before retrying.
+
 ## Pause and the next turn
 
 Idle handling calls pause; the next submit automatically resumes and prepares Runtime. Managed files and conversation data use filesystem preservation. Process memory, open connections, and arbitrary services are not preserved guarantees. Do not read normalized running state as proof of active CPU: the connector maps provider idle to running to represent an existing resource.
 
-Write a known file and record a conversation test value in the first turn. After the intended idle condition, submit another turn to the same Session and inspect real file reads and conversation continuation. Verify independently in Python and TypeScript; recheck preview services where needed. See [idle and wake](/en/build/idle-and-wake).
+Write a known file and record a conversation test value in the first turn. After the intended idle condition, submit another turn to the same Session and inspect real file reads and conversation continuation. Recheck preview services where needed. See [idle and wake](/en/build/idle-and-wake).
 
 ## Expiry and close
 
@@ -74,18 +86,8 @@ The control plane owns durable deadlines and final deletion. Pause retains the B
 
 Creation derives a name from the durable operation ID with a hexagon label. Find that original name after a lost response. A resource still visible after deletion produces upstash_deletion_unconfirmed. Only provider 404 is treated as absence; authentication or transport failures remain uncertain. [Reconcile](/en/operate/reconciliation) the original resource rather than allocating another to test whether the first succeeded.
 
-## Diagnose and verify
+## Troubleshooting
 
 For authentication failures, check key/account permissions. For allocation failures, check size/quota. For unknown background startup, inspect the original process and Runtime. For tunnel disconnects, check service, exec channel, and output consumption. buffer_limit means queued output; request_limit means cumulative input. Do not include raw API keys or unsanitized task content in reports.
 
-Completion includes real execution, binary integrity, private access, two-turn file/conversation continuity, confirmed absence after close, and readable retained artifacts. The historical [expanded matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-expanded-harness-matrix.md) can include earlier paths. Check current recovery scope against the [serverless ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json).
-
 Sources: [Box connector](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/upstash.ts), [transport](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/upstash-transport.ts). Next: [Sandbox overview](/en/integrations/sandboxes), [artifacts](/en/build/artifacts).
-
-## Distinguish a slow consumer from an oversized request
-
-A consumer that has not drained 7 MiB of queued output can fail when another 2 MiB arrives. That is a queue-pressure failure, not a rule forbidding every 9 MiB response. Conversely, a 17 MiB cumulative request through one relay exceeds the 16 MiB input budget even if sent in small chunks. Neither limit overrides smaller initial-upload, artifact or proxy limits elsewhere in Hexagon.
-
-After `upstash_tunnel_buffer_limit` or an abnormal exit, do not accept the received prefix as a complete file. Retain the operation identity and verify whether the underlying request had side effects before retrying. For a pure download, use its expected size/hash to reject incomplete data. The [relay tests](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/upstash-transport.test.ts) cover exact bytes/EOF, a slow reader receiving an oversized burst and abnormal remote exit using a fake exec session; they are not a large live Box transfer test.
-
-Sources: [current lifecycle contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md). Next: [private previews](/en/build/private-preview), [idle/wake](/en/build/idle-and-wake), [limits](/en/reference/limits).

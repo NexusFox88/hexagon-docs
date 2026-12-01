@@ -1,10 +1,14 @@
 ---
-title: "Applications and OAuth HTTP contract"
-description: "These six management routes require owner authentication and tenant scoping."
+title: "Application OAuth API"
+description: "Configure an application OAuth client, request account consent and inspect authorization status."
 sidebarTitle: "Applications and OAuth"
 ---
 
-OAuth consent is separate from per-operation approval. An authorization flow is not a Run, and cancelling it does not revoke an existing provider account or undo an external operation. Examples use an owner token and an API origin without `/v1`.
+OAuth consent is separate from per-operation approval. An authorization flow is not a Run, and cancelling it does not revoke an existing provider account or undo an external operation. All six management routes require an owner token and are scoped to its tenant. Examples use an API origin without `/v1`.
+
+## Before you start
+
+Register an OAuth application with your provider and obtain its client ID and secret. Register your Hexagon callback URL there, then use the same URL below. Create the corresponding [application Tool connection](/en/integrations/apps) with the operations you need; its ID is `HEXAGON_CONNECTION_ID`, and its catalog provider ID is `HEXAGON_PROVIDER`.
 
 ## Application catalog
 
@@ -21,7 +25,17 @@ curl --fail-with-body --silent --show-error \
 
 `PUT /v1/applications/{provider}/oauth-client` accepts strict client_id (1–2000 characters), client_secret (1–32,768 characters) and redirect_uri. Redirect URI must have exactly `/oauth/callback` as its path, no username/password/query/fragment, and HTTPS except HTTP loopback hosts 127.0.0.1, localhost or [::1]. It must match the callback registered with your provider.
 
-Save real values in a private `oauth-client.json`; do not place secrets in shell history:
+Create a private `oauth-client.json` with this structure, replacing the placeholders. Use your registered callback URL and protect the file because it contains the client secret:
+
+```json
+{
+  "client_id": "YOUR_CLIENT_ID",
+  "client_secret": "YOUR_CLIENT_SECRET",
+  "redirect_uri": "http://localhost:8787/oauth/callback"
+}
+```
+
+Send the file without placing the secret in the command:
 
 ```sh
 curl --fail-with-body --silent --show-error --request PUT \
@@ -67,7 +81,7 @@ curl --fail-with-body --silent --show-error --request DELETE \
 
 The provider callback is a separate `/oauth/callback` surface. Do not send it an owner token or manually replay authorization codes. It validates state, expiry, connection version and client configuration, exchanges the code and verifies the application account/scopes. Success stores the OAuth envelope, clears a managed Secret association, increments connection version, marks it ready/enabled and completes the flow. Unlike ordinary connection validation, successful callback explicitly enables the connection.
 
-Consent denial records failed/app_oauth_denied; other caught callback failures record failed/app_oauth_failed. Invalid or reused state can reject the callback with `400 app_oauth_state_invalid`. The browser may return to Console after a failed exchange too: a redirect is not success evidence. Poll the flow and inspect the connection's final state.
+Consent denial records failed/app_oauth_denied; other caught callback failures record failed/app_oauth_failed. Invalid or reused state can reject the callback with `400 app_oauth_state_invalid`. After the browser returns to Console, query the flow: continue when it is `completed` and the connection is ready. If it is `failed`, inspect `error_code` before starting another flow.
 
 ## Inspect connection authorization
 
@@ -90,4 +104,4 @@ curl --fail-with-body --silent --show-error \
 
 Refresh_available reports whether a refresh token is stored, not whether replay is safe. Status checks do not perform refresh. Unknown refresh outcomes must not blindly replay a possibly rotated token; follow the reauthorization workflow. To remove local Tool credentials use [disconnect](/en/reference/connections), which explicitly reports provider_revoked:false. There is no provider-revocation promise in flow cancellation or disconnect.
 
-Sources: [OAuth implementation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/apps/oauth.ts), [application catalog](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/apps/registry.ts), [HTTP routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts).  Next: [application integrations](/en/integrations/apps), [HTTP overview](/en/reference/http).
+Sources: [OAuth implementation](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/apps/oauth.ts), [application catalog](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/integrations/apps/registry.ts), [HTTP routes](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/server.ts).  Next: [application integrations](/en/integrations/apps), [HTTP overview](/en/reference/http).

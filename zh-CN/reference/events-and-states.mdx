@@ -1,9 +1,9 @@
 ---
 title: "事件、状态与转换"
-description: "状态属于具体对象。 Session 仍 open 时 Run 可以 completed；Run 等待审批时 Sandbox 可以 running；Runtime unreachable 不证明计算资源不存在。"
+description: "显示 Session 与 Run 状态、接收执行事件，并在任务需要处理时选择正确操作。"
 ---
 
-客户端连接状态另行维护。
+用 Run 状态显示任务进度，用 Session 状态显示工作区生命周期，用资源操作检查云资源清理。Run 完成后，Session 可以保持打开以接受下一轮任务。浏览器连接状态应单独显示：断线不会取消任务。
 
 ## Session
 
@@ -13,7 +13,7 @@ description: "状态属于具体对象。 Session 仍 open 时 Run 可以 comple
 | `pausing / paused / resuming` | 暂停与恢复过程，结合 pause_scope 判断；Session 级与 Sandbox 级暂停不同。 |
 | `closing / closed` | 关闭进行中／已关闭；closing 时保留清理跟踪，不能提前删除私有资源记录。 |
 
-来源：[modules/sandboxes/lifecycle.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts)。
+来源：[modules/sandboxes/lifecycle.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/lifecycle.ts)。
 
 ## Run
 
@@ -27,7 +27,7 @@ description: "状态属于具体对象。 Session 仍 open 时 Run 可以 comple
 | `cancelling` | 取消正在收敛，已发出的外部操作可能仍返回。 |
 | `completed / failed / cancelled` | Run 终态；completed 也不等于 Session 已关闭。 |
 
-来源：[modules/execution/runs.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)。
+来源：[modules/execution/runs.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/runs.ts)。
 
 ## Runtime binding
 
@@ -39,7 +39,7 @@ description: "状态属于具体对象。 Session 仍 open 时 Run 可以 comple
 | `unreachable` | 无法确认可达，保留恢复，不直接判定资源丢失。 |
 | `interrupted` | 执行中断，需调查 workspace 与副作用，不盲目重启。 |
 
-来源：[modules/execution/worker.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts)。
+来源：[modules/execution/worker.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/worker.ts)。
 
 ## Sandbox 资源
 
@@ -48,7 +48,7 @@ description: "状态属于具体对象。 Session 仍 open 时 Run 可以 comple
 | `provider-derived state` | 连接器返回的字符串，不是跨 Provider 封闭枚举；running、paused 等需结合连接器语义。 |
 | `confirmed absence / unknown` | inspect 的 null 是确认不存在；认证、网络失败不能转换为 null。 |
 
-来源：[modules/sandboxes/connector.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/connector.ts)。
+来源：[modules/sandboxes/connector.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/connector.ts)。
 
 ## 资源操作
 
@@ -61,17 +61,17 @@ description: "状态属于具体对象。 Session 仍 open 时 Run 可以 comple
 | `deleted` | 镜像准备或 checkpoint 资源已记录清理；需结合操作 kind 理解。删除操作本身完成时使用 `completed`。 |
 | `review_state: automatic / needs_review / acknowledged` | 独立审查轴；acknowledged 不会把 unknown 变成 completed。 |
 
-来源：[modules/sandboxes/operations.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/operations.ts)。
+来源：[modules/sandboxes/operations.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/operations.ts)。
 
 ## 转换与观察
 
 正常 Run 由 queued → provisioning → running → completed。失败、授权、审批、取消与 worker 恢复会产生其他分支；这不是只能顺序前进的 UI 进度条。`run.claimed` 描述 worker 领取及 generation，不是一个名为 claimed 的 Run 状态。`run.recovery_needed` 可以在保留当前状态时写入恢复错误，不是新终态。
 
-Runtime 进程调用还有自己的 starting、running、cancelling、exited、cancelled、failed、interrupted 状态，见 [Runtime](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/runtime/server.py)。exited 只表示进程退出，worker 仍需解析结果并导出产物，不能直接映射为 Run completed。数据库 Runtime binding 与该调用状态也不是同一个字段。
+Runtime 进程调用还有自己的 starting、running、cancelling、exited、cancelled、failed、interrupted 状态，见 [Runtime](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/runtime/server.py)。exited 只表示进程退出，worker 仍需解析结果并导出产物，不能直接映射为 Run completed。数据库 Runtime binding 与该调用状态也不是同一个字段。
 
 ## 转换条件与分对象状态示例
 
-以下示例分别摘取不同对象的字段，不是一个组合 API 响应，也不是真实执行记录。判断下一步动作时应读取当前记录。
+每个示例只展示一个对象的相关字段。执行操作前，先查询该对象的当前记录。
 
 | 对象 / 示例 | 触发条件 | 后续状态或动作 |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ Runtime 进程调用还有自己的 starting、running、cancelling、exited、c
 
 `session.pausing`、`session.paused`、`session.resuming`、`session.resumed` 持久化在独立的内部 `session_lifecycle_events` 表中。它们不是下文 Run 事件 API 承诺提供的事件。观察生命周期操作时，应刷新 Session 记录。
 
-来源：[Session 生命周期](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts)、[Run 转换与取消](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)、[Runtime worker](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts)、[镜像准备与清理](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/image-preparation.ts)、[Tool broker](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/broker.ts)。
+来源：[Session 生命周期](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/lifecycle.ts)、[Run 转换与取消](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/runs.ts)、[Runtime worker](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/worker.ts)、[镜像准备与清理](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/image-preparation.ts)、[Tool broker](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/tools/broker.ts)。
 
 ## 事件 envelope 与游标
 
@@ -102,7 +102,7 @@ Runtime 进程调用还有自己的 starting、running、cancelling、exited、c
 {"id":"42","type":"run.queued","data":{"session_id":"00000000-0000-0000-0000-000000000001"},"created_at":"2026-11-19T00:00:00Z"}
 ```
 
-这是脱敏格式示例，不是实测日志。JSON events 查询返回 `{events:[...]}`，每条包含 id、type、data、created_at；SSE 在 id/event/data 字段传递事件，SDK 解析结果不附加数据库 created_at 字段。SSE 片段：
+JSON events 查询返回 `{events:[...]}`，每条包含 id、type、data、created_at；SSE 在 id/event/data 字段传递事件，SDK 解析结果不附加数据库 created_at 字段。SSE 片段：
 
 ```text
 id: 42
@@ -113,7 +113,7 @@ data: {"session_id":"00000000-0000-0000-0000-000000000001"}
 
 游标是数据库 sequence 的数字字符串，按 Run 查询递增但不保证连续，也不是 Runtime cursor。事件持久化后才推送。JSON 查询每页最多 500 条；SSE `after` 优先于 Last-Event-ID，默认 0。应用按 Run/id 去重，在同一事务保存事件和游标。只在收到数据后更新游标不足以保证应用持久化。
 
-每约 15 秒可能收到无数据的 keepalive 注释。终态且事件排空后发送 `stream.end`，payload 为 `{state: ...}`，没有 id，不是持久事件。客户端断开只停止观察，不取消 Run。空页不证明终态，流结束后查询 Run。实现见 [HTTP SSE](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)与 [Runs](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)。
+每约 15 秒可能收到无数据的 keepalive 注释。终态且事件排空后发送 `stream.end`，payload 为 `{state: ...}`，没有 id，不是持久事件。客户端断开只停止观察，不取消 Run。空页不证明终态，流结束后查询 Run。实现见 [HTTP SSE](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/server.ts)与 [Runs](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/runs.ts)。
 
 ## 主要事件及 payload
 
@@ -121,11 +121,11 @@ data: {"session_id":"00000000-0000-0000-0000-000000000001"}
 | --- | --- |
 | `run.queued` | `session_id` |
 | `run.claimed` | `generation, recovery` |
-| `run.provisioning / run.running` | `transition data (often {})` |
-| `run.completed` | `final assistant output` |
-| `run.failed` | `failure details including code` |
-| `run.cancelling / run.cancelled` | `{} or lifecycle reason; expiry cleanup can include resource_cleanup` |
-| `run.recovery_needed` | `generation and diagnostic fields` |
+| `run.provisioning / run.running` | `转换数据，通常为 `{}`` |
+| `run.completed` | `最终助手输出` |
+| `run.failed` | `失败详情，包括 code` |
+| `run.cancelling / run.cancelled` | `空对象或生命周期原因；到期清理可能包含 resource_cleanup` |
+| `run.recovery_needed` | `generation 与诊断字段` |
 | `runtime.reconnected` | `{}` |
 | `sandbox.image_building` | `{}` |
 | `workspace.inputs_verified` | `session_id, files (path, sha256, size)` |
@@ -137,16 +137,14 @@ data: {"session_id":"00000000-0000-0000-0000-000000000001"}
 | `artifact.created` | `id, name, sha256, size` |
 | `authorization.denied` | `call_id, source: caller, outcome: authorization_denied` |
 | `tool.outcome_resolved` | `call_id, outcome, evidence, source: caller_verified` |
-| `tool.completed` | `call_id; additional fields depend on direct/caller-verified/denied path` |
+| `tool.completed` | `call_id；其他字段取决于直接执行、调用方核实或拒绝路径` |
 | `tool.result_after_cancellation` | `call_id, outcome` |
 
-字段由生成路径决定，不把示意列当作严格 JSON schema。Tool 事件来源：[broker](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/broker.ts)、[reconciliation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/tools/reconciliation.ts)；产物见 [artifacts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts)。`tool.outcome_unknown` 表示需要调查的外部结果，不等于新的审批请求；查询原 tool call 的 hash、策略和状态再操作。
+字段由生成路径决定，不把示意列当作严格 JSON schema。Tool 事件来源：[broker](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/tools/broker.ts)、[reconciliation](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/tools/reconciliation.ts)；产物见 [artifacts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/artifacts/artifacts.ts)。`tool.outcome_unknown` 表示需要调查的外部结果，不等于新的审批请求；查询原 tool call 的 hash、策略和状态再操作。
 
-## 模型与受保护 API 的传输事件
+## 旧部署中的事件
 
-`model.response` 和 `protected_api.response` 记录与 Run 关联的授权访问所产生的认证传输事实。data 包含 `connection_id`、可为空的 HTTP `status`、`transport`（已知状态时为 `received`，否则为 `failed`），以及提供时的 `connection_version`。生成器不写入请求头、prompt 或响应正文。未绑定 Run ID 的公共访问授权不会产生此 Run 事件。
-
-`status: 200` 只证明收到 HTTP 响应，不证明模型完成任务或 Tool 写入成功。`status: null` 则保留远程结果的不确定性。这些事件不同于 ToolBroker 的 `tool.completed`，也不同于最终 `run.completed`。依据：[ConnectionAccess.recordModelOutcome](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/access/access.ts)。
+旧版凭据代理架构会记录 `model.response` 和 `protected_api.response`。当前直接交付实现不再发出这两类事件；查询当前任务时，使用 Run 结果和 Tool 调用记录。读取旧任务历史的客户端仍应能接受这两个事件名称。
 
 ## Runtime 与派生活动事件
 
@@ -163,9 +161,9 @@ Runtime ingest 用来源键去重保存事件，再可能从 `harness.stdout` �
 | `agent.activity.started`／`agent.activity.completed` | `kind`，以及可选的 `name`、`id`、`is_error`；规范化 kind 包括 `tool`、`command_execution`、`mcp_tool_call`、`file_change` |
 | `agent.message`／`agent.message.delta` | `text`；可见消息或文本增量，不是权威的 Run 最终输出 |
 
-[活动投影函数](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/activity.ts)只接受完整、以换行结尾且不超过 65536 个 JavaScript code units 的 JSON 字符串。它识别选定的 OpenClaw、item 类和 tool/text 事件结构，不会规范化任意输出或全部 Harness。名称截断为 256、ID 为 512、消息文本为 32768 个单位。没有规范化活动不等于没有执行工作。不要无条件拼接 `agent.message` 和 `agent.message.delta`，也不要用它们覆盖 Run 的权威输出。
+[活动投影函数](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/harnesses/activity.ts)只接受完整、以换行结尾且不超过 65536 个 JavaScript code units 的 JSON 字符串。它识别选定的 OpenClaw、item 类和 tool/text 事件结构，不会规范化任意输出或全部 Harness。名称截断为 256、ID 为 512、消息文本为 32768 个单位。没有规范化活动不等于没有执行工作。不要无条件拼接 `agent.message` 和 `agent.message.delta`，也不要用它们覆盖 Run 的权威输出。
 
-来源 envelope 由 [Runtime](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/runtime/server.py)生成；`text` 内的原生 JSON 仍与 Harness 版本有关。安全保留未知记录，解释时查询对应 Harness 契约。本节示例用于说明源码定义的 payload，不是实际任务日志。
+来源 envelope 由 [Runtime](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/runtime/server.py)生成；`text` 内的原生 JSON 仍与 Harness 版本有关。安全保留未知记录，解释时查询对应 Harness 契约。本节示例用于说明源码定义的 payload，不是实际任务日志。
 
 ## 根据关联记录选择操作
 
@@ -188,11 +186,11 @@ Runtime ingest 用来源键去重保存事件，再可能从 `harness.stdout` �
 
 重连原 Run，别重新提交；结果未知先对账。分别展示 Run 终态、Session 状态、连接可达性与清理状态，避免一个绿色成功标签掩盖未知资源。
 
-恢复模型见[持久事件](/zh-CN/concepts/events-and-recovery)，运维检查见[可观测性](/zh-CN/operate/observability)。SDK 事件解析实现分别位于 [Python](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/python/hexagon/__init__.py) 与 [TypeScript](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/typescript/index.ts)。
+恢复模型见[持久事件](/zh-CN/concepts/events-and-recovery)，运维检查见[可观测性](/zh-CN/operate/observability)。SDK 事件解析实现分别位于 [Python](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/sdk/python/hexagon/__init__.py) 与 [TypeScript](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/sdk/typescript/index.ts)。
 
 ## 按事件列出的 payload 示例
 
-以下示例按源码结构覆盖前文当前固定事件类别，包括无编号的传输结束标记。每行只展示 `data`，不是完整 envelope。ID、摘要、时间和内容都是示意；全零哈希是占位符，不是字节完整性回执。这些行不构成一次按时间排序的执行记录。转换 data 为空是合法情况；恢复诊断、审批 action 和原生输出可能包含路径特定的其他字段。仍需安全处理未来或 Provider 特定的未知事件。
+每行展示一个 `data` 示例，ID 和哈希为占位符。转换事件的 data 可以为空；恢复诊断、审批 action 和原生输出可能包含其他字段。客户端应允许未知事件类型，避免新增事件中断消费。
 
 | 事件 | 示意 `data` |
 | --- | --- |
@@ -219,8 +217,6 @@ Runtime ingest 用来源键去重保存事件，再可能从 `harness.stdout` �
 | `tool.completed` | `{"call_id":"00000000-0000-4000-8000-000000000001"}` |
 | `tool.result_after_cancellation` | `{"call_id":"00000000-0000-4000-8000-000000000001","outcome":"unknown"}` |
 | `artifact.created` | `{"id":"00000000-0000-4000-8000-000000000001","name":"report.txt","sha256":"0000000000000000000000000000000000000000000000000000000000000000","size":5}` |
-| `model.response` | `{"connection_id":"00000000-0000-4000-8000-000000000001","status":200,"transport":"received","connection_version":1}` |
-| `protected_api.response` | `{"connection_id":"00000000-0000-4000-8000-000000000001","status":null,"transport":"failed","connection_version":1}` |
 | `harness.starting` | `{}` |
 | `harness.failed` | `{"code":"harness_start_failed"}` |
 | `harness.running` | `{"pid":123}` |
@@ -235,14 +231,13 @@ Runtime ingest 用来源键去重保存事件，再可能从 `harness.stdout` �
 
 ## 事件发出边界与开放的事件类型
 
-上方固定 payload 示例覆盖 35 个持久事件名称，以及单独的 `stream.end` 传输标记。这是当前源码清单，不是封闭的事件类型枚举：`Runs.ingest` 按 Runtime 提供的 `type` 保存记录，共享 Runtime 契约也可能演进。未知事件类型必须能安全保存或忽略，不能由新名称推导一个新的 Run 状态。
+示例包含持久事件及单独的 `stream.end` 传输标记。事件类型可以扩展：`Runs.ingest` 按 Runtime 提供的 `type` 保存记录，共享 Runtime 契约也可能演进。未知事件类型必须能安全保存或忽略，不能由新名称推导一个新的 Run 状态。
 
 | 发出边界 | 名称与 payload 的来源 |
 | --- | --- |
 | Run 领域 | `Runs.submit`、`claim`、`advance`、`cancel`、审批与恢复方法；`advance` 仅在允许的转换中展开 `run.${state}` |
 | 准备与到期 | 输入校验、镜像构建等待、初始化；生命周期到期发出包含清理信息的 cancelling / cancelled |
 | Tool broker 与对账 | 授权、审批、未知 / 已核对结果与完成；取消期间可能把等待事件替换为 `tool.result_after_cancellation` |
-| 受保护访问 | `ConnectionAccess.recordModelOutcome` 选择 `model.response` 或 `protected_api.response`，不发出提示词或响应体 |
 | 产物捕获 | `Artifacts.capture` 仅在插入产物记录时发出事件 |
 | Runtime supervisor | 启动、stdout / stderr、退出与重启中断；输出事件名称由对应流名展开 |
 | 活动投影 | `harnessActivity` 从指定 stdout JSON 形状派生有界的可见活动 / 消息事件 |
@@ -256,14 +251,14 @@ Session 生命周期事件另存在一张表中，不因此成为 Run 流的一�
 
 | 对象 / 字段 | 示意投影 | 来源 |
 | --- | --- | --- |
-| Session / `state` | `{"state":"open"}`&lt;br/>`{"state":"pausing"}`&lt;br/>`{"state":"paused"}`&lt;br/>`{"state":"resuming"}`&lt;br/>`{"state":"closing"}`&lt;br/>`{"state":"closed"}` | [modules/sandboxes/lifecycle.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts) |
-| Run / `state` | `{"state":"queued"}`&lt;br/>`{"state":"provisioning"}`&lt;br/>`{"state":"running"}`&lt;br/>`{"state":"waiting_authorization"}`&lt;br/>`{"state":"waiting_approval"}`&lt;br/>`{"state":"cancelling"}`&lt;br/>`{"state":"completed"}`&lt;br/>`{"state":"failed"}`&lt;br/>`{"state":"cancelled"}` | [modules/execution/runs.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts) |
-| Runtime binding / `state` | `{"state":"reserved"}`&lt;br/>`{"state":"preparing"}`&lt;br/>`{"state":"starting"}`&lt;br/>`{"state":"ready"}`&lt;br/>`{"state":"restoring"}`&lt;br/>`{"state":"restoring_preparing"}`&lt;br/>`{"state":"restoring_starting"}`&lt;br/>`{"state":"unreachable"}`&lt;br/>`{"state":"interrupted"}` | [modules/execution/worker.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts) |
-| Resource operation / `state` | `{"state":"pending"}`&lt;br/>`{"state":"completed"}`&lt;br/>`{"state":"unknown"}`&lt;br/>`{"state":"rejected"}`&lt;br/>`{"state":"deleted"}` | [modules/sandboxes/image-preparation.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/image-preparation.ts) |
-| Resource operation review / `review_state` | `{"review_state":"automatic"}`&lt;br/>`{"review_state":"needs_review"}`&lt;br/>`{"review_state":"acknowledged"}` | [modules/storage/013-resource-review.sql](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/storage/013-resource-review.sql) |
-| Runtime invocation / `state` | `{"state":"starting"}`&lt;br/>`{"state":"running"}`&lt;br/>`{"state":"cancelling"}`&lt;br/>`{"state":"exited"}`&lt;br/>`{"state":"cancelled"}`&lt;br/>`{"state":"failed"}`&lt;br/>`{"state":"interrupted"}` | [runtime/server.py](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/runtime/server.py) |
+| Session / `state` | `{"state":"open"}`&lt;br/>`{"state":"pausing"}`&lt;br/>`{"state":"paused"}`&lt;br/>`{"state":"resuming"}`&lt;br/>`{"state":"closing"}`&lt;br/>`{"state":"closed"}` | [modules/sandboxes/lifecycle.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/lifecycle.ts) |
+| Run / `state` | `{"state":"queued"}`&lt;br/>`{"state":"provisioning"}`&lt;br/>`{"state":"running"}`&lt;br/>`{"state":"waiting_authorization"}`&lt;br/>`{"state":"waiting_approval"}`&lt;br/>`{"state":"cancelling"}`&lt;br/>`{"state":"completed"}`&lt;br/>`{"state":"failed"}`&lt;br/>`{"state":"cancelled"}` | [modules/execution/runs.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/runs.ts) |
+| Runtime binding / `state` | `{"state":"reserved"}`&lt;br/>`{"state":"preparing"}`&lt;br/>`{"state":"starting"}`&lt;br/>`{"state":"ready"}`&lt;br/>`{"state":"restoring"}`&lt;br/>`{"state":"restoring_preparing"}`&lt;br/>`{"state":"restoring_starting"}`&lt;br/>`{"state":"unreachable"}`&lt;br/>`{"state":"interrupted"}` | [modules/execution/worker.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/worker.ts) |
+| Resource operation / `state` | `{"state":"pending"}`&lt;br/>`{"state":"completed"}`&lt;br/>`{"state":"unknown"}`&lt;br/>`{"state":"rejected"}`&lt;br/>`{"state":"deleted"}` | [modules/sandboxes/image-preparation.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/image-preparation.ts) |
+| Resource operation review / `review_state` | `{"review_state":"automatic"}`&lt;br/>`{"review_state":"needs_review"}`&lt;br/>`{"review_state":"acknowledged"}` | [modules/storage/013-resource-review.sql](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/storage/013-resource-review.sql) |
+| Runtime invocation / `state` | `{"state":"starting"}`&lt;br/>`{"state":"running"}`&lt;br/>`{"state":"cancelling"}`&lt;br/>`{"state":"exited"}`&lt;br/>`{"state":"cancelled"}`&lt;br/>`{"state":"failed"}`&lt;br/>`{"state":"interrupted"}` | [runtime/server.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/runtime/server.py) |
 
-Sandbox 状态仍是开放的 Provider 字符串。还需区分控制平面的一个投影：Session 成功关闭时，若此前有 Sandbox 对象，保存的对象会写入 `{"state":"destroyed"}`。这是保留的生命周期投影，不是新获取的 Provider inspect 响应，也不是所有供应商的统一枚举。连接器的 `inspect(id) === null` 另表示缺失结果，不是一个 `state` 等于 null 的资源。参见[关闭逻辑](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts)。
+Sandbox 状态仍是开放的 Provider 字符串。还需区分控制平面的一个投影：Session 成功关闭时，若此前有 Sandbox 对象，保存的对象会写入 `{"state":"destroyed"}`。这是保留的生命周期投影，不是新获取的 Provider inspect 响应，也不是所有供应商的统一枚举。连接器的 `inspect(id) === null` 另表示缺失结果，不是一个 `state` 等于 null 的资源。参见[关闭逻辑](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/lifecycle.ts)。
 
 ## 生命周期动作是有条件的转换
 
@@ -279,7 +274,7 @@ Sandbox 状态仍是开放的 Provider 字符串。还需区分控制平面的�
 | 重复请求目标状态 | 暂停时已为 `paused`，恢复时已为 `open` | 返回当前目标状态，不重复远程动作；请求不同 pause scope 会冲突。相反方向的进行中转换返回 `session_transition_pending`。 |
 | Sandbox 恢复收尾 | 原生或 Provider 自动待机恢复达到生命周期目标 | Session 变为 `open`；非 interrupted 的 Runtime binding 变为 `restoring`，下一次 invocation 前仍需准备 Runtime。interrupted binding 不会被静默修复。 |
 
-依据：[changePause](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts)、[checkpointTransition](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/checkpoints.ts)、[worker 准备流程](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/worker.ts)。
+依据：[changePause](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/lifecycle.ts)、[checkpointTransition](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/checkpoints.ts)、[worker 准备流程](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/worker.ts)。
 
 ## 审阅状态不等于操作结果已确认
 
@@ -291,11 +286,11 @@ Sandbox 状态仍是开放的 Provider 字符串。还需区分控制平面的�
 | `reopen` | `automatic`，安排立即检查 | 返回自动处理；这个动作本身不直接调用生命周期对账分支 |
 | `reconcile` | `automatic`，安排立即检查 | 按当前 Session / 操作立即分发：closing 或 delete → close；checkpoint → Sandbox pause；restore → resume；其他类型 → provision |
 
-即使 Session 仍处于 closing，`completed`、`rejected` 或 `deleted` 的操作也不会因此变得可审阅。找到实际未决操作，并保留其私有标识。依据：[ResourceOperations.review](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/operations.ts)；操作流程见[资源对账](/zh-CN/operate/reconciliation)。
+即使 Session 仍处于 closing，`completed`、`rejected` 或 `deleted` 的操作也不会因此变得可审阅。找到实际未决操作，并保留其私有标识。依据：[ResourceOperations.review](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/operations.ts)；操作流程见[资源对账](/zh-CN/operate/reconciliation)。
 
 ## 默认值与参数化状态写入
 
-新记录的初始值分别为 Session `open`、Run `queued`、Runtime binding `reserved`、资源操作 `pending`；操作审阅初始值为 `automatic`。依据是[初始 schema](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/storage/001-initial.sql)、[Runtime binding schema](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/storage/004-runtime-bindings.sql)与[审阅 schema](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/storage/013-resource-review.sql)。大部分生命周期状态列是 text，不是数据库强制约束的枚举；本页描述当前实现会写入的值。客户端需能容纳未来值，但不能自行推导转换。
+新记录的初始值分别为 Session `open`、Run `queued`、Runtime binding `reserved`、资源操作 `pending`；操作审阅初始值为 `automatic`。依据是[初始 schema](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/storage/001-initial.sql)、[Runtime binding schema](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/storage/004-runtime-bindings.sql)与[审阅 schema](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/storage/013-resource-review.sql)。大部分生命周期状态列是 text，不是数据库强制约束的枚举；本页描述当前实现会写入的值。客户端需能容纳未来值，但不能自行推导转换。
 
 | 参数化写入 | 值与控制条件 |
 | --- | --- |
@@ -307,6 +302,6 @@ Sandbox 状态仍是开放的 Provider 字符串。还需区分控制平面的�
 | 镜像检查 | `ready` 映射为操作 `completed`，`failed` 映射为 `rejected`，构建中保持 `pending` |
 | 审阅调度 | `acknowledged` 保持已确认关注，多次未知尝试可转为 `needs_review`，否则 automatic；显式审阅动作见上表 |
 
-关闭对账与采用资源继续执行的条件不同。provision / restore 需要唯一匹配；close 可以将原操作的多个精确匹配保存在 `reconciled_ids`，并尝试清理这些归属明确的资源，零匹配仍保留创建未确认。在这一清理对账过程中将原 create 操作标记 `completed`，不证明 Agent invocation 成功，也不代表独立的 delete 操作已经完成。依据：[closeSession](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts)。
+关闭对账与采用资源继续执行的条件不同。provision / restore 需要唯一匹配；close 可以将原操作的多个精确匹配保存在 `reconciled_ids`，并尝试清理这些归属明确的资源，零匹配仍保留创建未确认。在这一清理对账过程中将原 create 操作标记 `completed`，不证明 Agent invocation 成功，也不代表独立的 delete 操作已经完成。依据：[closeSession](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/lifecycle.ts)。
 
 下一步：[事件流指南](/zh-CN/build/stream-events)、[恢复](/zh-CN/build/recovery)、[对账](/zh-CN/operate/reconciliation)。

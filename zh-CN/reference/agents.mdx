@@ -1,5 +1,5 @@
 ---
-title: "Agent 模板 HTTP 契约"
+title: "Agent 模板 API"
 description: "Agent 是可选的复用配置模板，修订不会改写已有 Session。 不需要模板时可以直接创建 Session。"
 sidebarTitle: "Agent 模板"
 ---
@@ -13,6 +13,8 @@ sidebarTitle: "Agent 模板"
 | 字段 | 要求与默认值 |
 | --- | --- |
 | name | 必填字符串，1–200 字符 |
+| credential_mode | 模型凭据交付：`provider_native`（默认）或明确选择 `sandbox`；原生模式需要兼容的 Sandbox 适配器 |
+| output_schema | 可选结构化结果 schema，限制见 [Sessions API](/zh-CN/reference/sessions) |
 | harness | 必填严格 `{id:string,version:string}`，精确匹配已注册组合 |
 | identity、instructions、context | 可选初始化，限制见 [Session 参考](/zh-CN/reference/sessions) |
 | variables、env | 与 Session 相同的环境限制；推荐 variables，非空 env 与 variables 同时提供会拒绝 |
@@ -20,18 +22,20 @@ sidebarTitle: "Agent 模板"
 | network | 默认 `{mode:"unrestricted",allowed_hosts:[]}`，另可选 allowlist |
 | required_capabilities | 字符串数组，默认空 |
 | tools | 严格 `{name,required_at_start}` 对象数组，默认空；名称匹配 `^[a-z][a-z0-9_]*$`，required_at_start 默认 true |
-| bindings | 可选严格对象，必须含 Sandbox/模型连接 UUID，可选 tools/connections UUID 映射默认空 |
+| bindings | 可选严格对象，必须含 Sandbox/模型连接 UUID，可选 tools UUID 映射默认空；旧 connections 必须保持为空 |
 
-Tool 名称必须唯一，Harness 必须支持所需初始化和 Tools。保存的绑定检查租户归属和 kind，配置有效不代表真实执行成功。Optional-at-start Tool 在创建 Session 时仍需绑定。Agent tools 是声明数组，Session tools 是名称到连接的映射。
+`credential_mode: sandbox` 会使模型凭据对 Sandbox 代码可见。使用支持原生交付的适配器时，可以选择 `provider_native`。创建 Session 时可以明确覆盖模板的凭据模式；Tool 策略仍保存在绑定的 Connection 上。
+
+Tool 名称必须唯一，Harness 必须支持所需初始化和 Tools。保存的绑定检查租户归属和 kind，创建 Session 前用预检检查完整连接组合。Optional-at-start Tool 在创建 Session 时仍需绑定。Agent tools 是声明数组，Session tools 是名称到连接的映射。
 
 ## 创建、列表和读取
 
 `POST /v1/agents` 返回 **201**，包含 id、name、definition、env_names、revision、archived_at、created_at、updated_at。环境值另行保存，不在 definition 中返回；初始 revision 同时进入历史。
 
-将以下最小定义保存为 agent-definition.json，示例不设置默认连接：
+将以下最小定义保存为 agent-definition.json，示例不设置默认连接，并明确选择将模型凭据交付到 Sandbox 内：
 
 ```json
-{"name":"Project reviewer","harness":{"id":"pi","version":"1.5.2"},"instructions":"Report actual tests and explain limitations."}
+{"name":"Project reviewer","credential_mode":"sandbox","harness":{"id":"pi","version":"1.5.2"},"instructions":"Review the project and summarize recommended changes."}
 ```
 
 ```sh
@@ -53,13 +57,13 @@ curl --fail-with-body --silent --show-error \
 
 ## 预检未保存的定义
 
-`POST /v1/agents/preflight` 接受严格 `{definition,bindings}`。顶层 bindings 要求 sandbox_connection_id 和 model_connection_id UUID，tools/connections 映射默认空。预检使用这些显式绑定，不要假定 definition.bindings 自动补齐顶层绑定。
+`POST /v1/agents/preflight` 接受严格 `{definition,bindings}`。顶层 bindings 要求 sandbox_connection_id 和 model_connection_id UUID，tools 映射默认空。旧 `connections` 必须为空，非空映射返回 `400 protected_http_retired_use_tools`。预检使用这些显式绑定，不要假定 definition.bindings 自动补齐顶层绑定。
 
 保存为 agent-preflight.json，并替换两个连接占位 ID：
 
 ```json
 {
-  "definition":{"name":"Project reviewer","harness":{"id":"pi","version":"1.5.2"}},
+  "definition":{"name":"Project reviewer","credential_mode":"sandbox","harness":{"id":"pi","version":"1.5.2"}},
   "bindings":{"sandbox_connection_id":"00000000-0000-4000-8000-000000000001","model_connection_id":"00000000-0000-4000-8000-000000000002"}
 }
 ```
@@ -70,7 +74,7 @@ curl --fail-with-body --silent --show-error \
   --data-binary @agent-preflight.json "$HEXAGON_API_URL/v1/agents/preflight"
 ```
 
-成功返回 **200**，形状与 Session 预检的 readiness/combination/lifecycle/连接边界对象相同，不插入 Agent 或 Session。它调用凭据入口就绪与本地兼容性检查，不执行云任务。范围与错误见 [Session 预检](/zh-CN/reference/sessions)。
+成功返回 **200**，包含与 Session 预检相同的 `ready`、`readiness`、`combination`、`lifecycle`、`connections` 和 `tool_execution`，不插入 Agent 或 Session。它检查连接就绪状态、凭据模式、Tool 执行策略和组件兼容性，不分配计算资源或调用模型。范围与错误见 [Session 预检](/zh-CN/reference/sessions)。
 
 ## 使用乐观并发修订
 
@@ -79,7 +83,7 @@ curl --fail-with-body --silent --show-error \
 环境是例外：同时省略 variables 和 env 保留原值；提供任一字段替换整个环境映射；显式空映射清空环境。响应只暴露名称。将完整更新保存为 agent-revision.json：
 
 ```json
-{"expected_revision":1,"definition":{"name":"Project reviewer","harness":{"id":"pi","version":"1.5.2"},"instructions":"Explain each change and its actual verification."}}
+{"expected_revision":1,"definition":{"name":"Project reviewer","credential_mode":"sandbox","harness":{"id":"pi","version":"1.5.2"},"instructions":"Review the project and prioritize correctness issues."}}
 ```
 
 ```sh
@@ -115,4 +119,4 @@ curl --fail-with-body --silent --show-error --request POST \
 
 归档模板仍可读取，不能修订或创建新 Session，即使选择旧 revision 也不行。它不会关闭已有 Session，资源关闭仍是独立生命周期操作。
 
-严格输入不合法返回 `400 invalid_request`；模板不存在或属于其他租户返回 `404 agent_not_found`。校验可能先于模板查找失败，客户端应读取实际错误码。其他兼容性、环境、初始化和绑定失败遵循共享定义/Session 规则。来源：[Agent schema 与操作](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts)、[路由和角色检查](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。下一步：[模板工作流](/zh-CN/build/agent-templates)、[HTTP 总览](/zh-CN/reference/http)。
+严格输入不合法返回 `400 invalid_request`；模板不存在或属于其他租户返回 `404 agent_not_found`。校验可能先于模板查找失败，客户端应读取实际错误码。其他兼容性、环境、初始化和绑定失败遵循共享定义/Session 规则。来源：[Agent schema 与操作](https://github.com/NexusFox88/Hexagon/blob/main/modules/execution/sessions.ts)、[路由和角色检查](https://github.com/NexusFox88/Hexagon/blob/main/apps/control-plane/server.ts)。下一步：[模板工作流](/zh-CN/build/agent-templates)、[HTTP 总览](/zh-CN/reference/http)。

@@ -3,25 +3,26 @@ title: "Configure Sandbox resources and network policy"
 description: "Declare requirements before creating a Session, then preflight the combination."
 ---
 
-Structural compatibility does not prove that a live cloud network policy has been enforced.
+Set the Session lifetime and allowed outbound destinations before creating it. Use a provider that supports network allowlists when your task needs restricted internet access.
 
 ## Supported resource fields
 
 Session `resources` currently accepts `timeout_seconds` and `idle_timeout_seconds`, not arbitrary CPU/memory fields. Timeout is 60–3600 seconds, default 600; idle is 15–3600, default 60. Effective idle eligibility is capped at timeout minus ten seconds. Provider templates, sizes, and quotas belong to the relevant Sandbox connection schema.
 
-Do not interpret timeout as identical wall-clock billing behavior across Providers. Persistent-resource deadlines and suspension strategies differ; see [lifecycle semantics](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md).
+Do not interpret timeout as identical wall-clock billing behavior across Providers. Persistent-resource deadlines and suspension strategies differ; see [lifecycle semantics](/en/concepts/serverless-lifecycle).
 
 ## Preflight an allowlist
 
-`credential_host` / `credentialHost` must be the hostname of the current protected credential ingress URL, without scheme, port, or path. Replace the illustrative target domain with your authorized destination.
+Set `model_host` / `modelHost` to the hostname from your model connection’s base URL, without scheme, port or path. Replace `example.com` with the task destination. Add the hosts for any Sandbox-local Tools and required downloads. This example uses an E2B connection and explicitly delivers the model key into the Sandbox with `credential_mode: sandbox`. Harness and task code can read that key. Vercel’s current connector does not support this allowlist configuration.
 
 ```python
 definition = dict(
     harness={'id': 'pi', 'version': '1.5.2'},
+    credential_mode='sandbox',
     sandbox_connection_id=sandbox_connection_id,
     model_connection_id=model_connection_id,
     resources={'timeout_seconds': 600, 'idle_timeout_seconds': 60},
-    network={'mode': 'allowlist', 'allowed_hosts': [credential_host, 'example.com']},
+    network={'mode': 'allowlist', 'allowed_hosts': [model_host, 'example.com']},
     required_capabilities=['network_allowlist'],
 )
 check = client.preflight_session(**definition)
@@ -33,10 +34,11 @@ session = client.create_session(**definition)
 ```typescript
 const definition = {
   harness: { id: 'pi', version: '1.5.2' },
+  credential_mode: 'sandbox' as const,
   sandbox_connection_id: sandboxConnectionId,
   model_connection_id: modelConnectionId,
   resources: { timeout_seconds: 600, idle_timeout_seconds: 60 },
-  network: { mode: 'allowlist' as const, allowed_hosts: [credentialHost, 'example.com'] },
+  network: { mode: 'allowlist' as const, allowed_hosts: [modelHost, 'example.com'] },
   required_capabilities: ['network_allowlist'],
 };
 const check = await client.preflightSession(definition);
@@ -44,32 +46,26 @@ if (!check.ready) throw new Error('Preflight did not establish readiness');
 const session = await client.createSession(definition);
 ```
 
-Unsupported Providers reject `network_policy_unsupported`. Missing credential ingress produces `credential_proxy_not_allowed_by_network_policy`. Do not silently fall back to unrestricted networking. Recheck policy if a temporary ingress hostname changes.
+Unsupported providers return `network_policy_unsupported`. If the model hostname is missing, preflight returns `model_host_not_allowed_by_network_policy`. Add the exact model hostname; do not substitute a control-plane or credential-proxy address.
 
 ## Know which layer enforces what
 
-Sandbox egress policy constrains the cloud environment. Tool operation selection constrains business actions. Protected model/HTTP bindings constrain control-plane proxy destinations. Tool requests can originate in the control plane, so Sandbox allowlists do not establish filtering of every Tool destination.
+Sandbox egress policy controls requests from the cloud environment, including the Harness’s direct model calls and Sandbox-local Tools. A Tool configured to execute in the control plane uses that server’s network access instead. Tool operation permissions determine which business actions are allowed.
 
 `required_capabilities` requests capabilities; it does not grant new ones to adapters. Preflight also checks Harness/model protocols, Tools, initialization, and OCI compatibility. Preflight checks configuration before allocation; test the allowed and blocked destinations after the Sandbox starts.
 
 ## Account for every required destination
 
-Build the allowlist from the actual execution path: protected credential ingress, Harness installation/download endpoints where applicable, package sources needed by the project, and authorized task destinations. The model upstream may be contacted by the control plane through protected access; adding only that upstream hostname does not replace the Sandbox's need to reach credential ingress. The ingress check currently requires the exact hostname in the list, not a URL or a presumed wildcard match.
+Include the model endpoint, Sandbox-local Tool endpoints, Harness downloads, project package registries and task destinations. Model preflight requires its exact hostname in the list; provider-specific wildcard support does not replace that check.
 
 Keep the distinction between control-plane preflight and Provider-specific hostname semantics. Preflight does not test DNS resolution, redirects, registry downloads or enforcement against an unlisted destination. A project can pass structural preflight and then fail installing dependencies because a required host is blocked. Diagnose the denied destination before changing policy; do not silently switch to unrestricted mode to make a tutorial pass.
 
-Use a two-sided probe with destinations you control or are authorized to access. Confirm the denied destination is reachable from a permitted comparison environment; otherwise a timeout may only indicate a dead endpoint. Record where the probe ran, the effective policy, connection/version, request outcome and cleanup. A DNS failure or proxy failure alone is not sufficient evidence of the intended policy boundary.
+If the required destinations change, create a Session with the revised policy. Updating a connection or passing preflight does not change an existing Session's pinned allowlist.
 
-If a temporary credential-ingress hostname changes, reassess existing Sessions' pinned allowlists and create new Sessions where the intended policy differs. A newly passing preflight does not modify an existing Session. Preserve old resources for reconciliation until cleanup is confirmed.
+## Check allowed and blocked access
 
-## Verify live enforcement
+From a dedicated Sandbox, request a destination on your allowlist and a destination outside it that you have confirmed is reachable from another environment. The first should succeed and the second should be rejected. Keep model and Tool endpoints reachable while checking the restricted destination, then close the test Session.
 
-From a supported dedicated Sandbox, probe an allowed destination and a disallowed destination. Confirm success and rejection respectively, plus working model credential access. Record real observations and exact Provider/Harness versions. Accepted JSON alone does not prove enforcement.
+If the task fails, distinguish a blocked host from invalid credentials, quota limits or provider connectivity. Inspect its execution events before broadening the allowlist.
 
-Distinguish invalid schema, unsupported capability, blocked ingress, quota, and transport faults. Retain resource identifiers and confirm cleanup. Sources: [request schema](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts), [compatibility resolver](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/compatibility.ts). Next: [Tools](/en/build/tools), [recovery](/en/build/recovery).
-
-## Read an actual allowed/denied probe
-
-Use [Sandbox capabilities](/en/integrations/sandboxes) to select an enforcing provider. Keep the model and Tool endpoints reachable while testing the restricted destination.
-
-Next: [Sandbox capabilities](/en/integrations/sandboxes), [capabilities and evidence](/en/concepts/capabilities-and-evidence), [configuration reference](/en/reference/configuration). Provider details: [Sandbox integration contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/sandbox-providers.md).
+Next: [Sandbox capabilities](/en/integrations/sandboxes), [Tool configuration](/en/build/tools), or [recovery](/en/build/recovery).

@@ -87,4 +87,4 @@ For a server deployment with a stable address, authentication configuration, TLS
 
 You are ready when the authenticated API check succeeds and Console loads current workspace data. Continue with [UI quickstart](/en/start/ui-quickstart).
 
-To stop later, finish or cancel your Runs and close cloud Sessions first, then run `npm run local -- stop`. The launcher can refuse while Runs are active. Stopping the control plane does not delete cloud resources.
+To stop later, finish or cancel your Runs and close cloud Sessions first, then run `npm run local -- stop`. The launcher does not check for active Runs before stopping; check their state and finish cleanup first. Stopping the control plane does not delete cloud resources.

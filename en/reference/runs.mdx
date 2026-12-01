@@ -1,10 +1,23 @@
 ---
-title: "Runs HTTP contract"
+title: "Runs API reference"
 description: "Use these operations to submit one task to a Session, recover its result, observe persisted events and request cancellation."
 sidebarTitle: "Runs and events"
 ---
 
 Submit a task to a Session, query its progress, stream events and request cancellation. Paths include `/v1`. Owner and application tokens can use these routes, subject to tenant ownership and state checks.
+
+## Before you start
+
+Create a [Session](/en/reference/sessions), then set the variables used by these examples:
+
+| Variable | Value |
+| --- | --- |
+| `HEXAGON_API_URL` | Control-plane origin, without `/v1` |
+| `HEXAGON_API_TOKEN` | Valid owner or application token |
+| `HEXAGON_SESSION_ID` | The Session ID returned at creation |
+| `HEXAGON_RUN_KEY` | Your saved unique key for this task; reuse it for retries, choose a new key for a new task |
+
+After submission, save the returned `id` as `HEXAGON_RUN_ID`. Start event reads with `HEXAGON_EVENT_CURSOR=0`, then save the last processed event ID as a string.
 
 ## Submit a Run
 
@@ -25,7 +38,7 @@ Persist the Session ID, exact body and key before sending. With an existing Sess
 
 ```json
 {
-  "input": "Read the uploaded project and explain its entry point.",
+  "input": "Return a short greeting.",
   "origin": {"message_id": "message-001", "request_id": "request-001", "channel": "project-ui"}
 }
 ```
@@ -41,7 +54,7 @@ curl --fail-with-body --silent --show-error \
   "$HEXAGON_API_URL/v1/sessions/$HEXAGON_SESSION_ID/runs"
 ```
 
-`HEXAGON_API_URL` is the origin without `/v1`. These shell variables are example inputs, not server settings. Do not expose tokens in recorded shell traces. Save the response ID before starting observation. A 202 response establishes acceptance, not execution completion, a working Sandbox, passing tests or exported artifacts.
+`HEXAGON_API_URL` is the origin without `/v1`. These shell variables are example inputs, not server settings. Do not expose tokens in recorded shell traces. Save the response ID before starting observation. After a 202 response, query the returned Run or subscribe to its events until it reaches a terminal state.
 
 ### Idempotency and state rules
 
@@ -49,7 +62,7 @@ The lookup key is tenant + Session + key. The stored request hash covers the sub
 
 For a new key, accepted Session states are `open`, `paused`, `pausing` and `resuming`; the worker handles wake/reconciliation. Only one nonterminal Run may exist per Session. Busy submission is rejected rather than queued behind it. Both bound Sandbox and model connections must still be enabled, ready and not deleted. Context-file references are checked against uploaded bytes before acceptance. The Run and initial `run.queued` event commit together.
 
-Input limits apply at two levels. For example, 40,001 copies of `界` fit the 100,000 JavaScript code-unit limit but occupy 120,003 UTF-8 bytes and fail with `413 input_too_large` even without extra context. Keep the exact intended text in your submission record; do not silently truncate it during retry. Context-file and compiled-context branches have their own requirements above and are outside this particular HTTP record.
+Input limits apply at two levels. For example, 40,001 copies of `界` fit the 100,000 JavaScript code-unit limit but occupy 120,003 UTF-8 bytes and fail with `413 input_too_large` even without extra context. Keep the exact intended text in your submission record; do not silently truncate it during retry. Referenced files and compiled context also contribute to submission limits.
 
 | Failure | Status | Response action |
 | --- | --- | --- |
@@ -94,7 +107,7 @@ Submit, `GET /v1/runs/{id}`, cancellation and the per-Session Run list use this 
 | `id`, `session_id` | UUID strings | Stable Run and parent Session identifiers |
 | `state` | String | One of the Run states below |
 | `input` | String | Original submitted task |
-| `output` | Nullable JSON object | Current successful worker output is `{role:"assistant", text, artifacts}`; not a substitute for state or separate artifact queries |
+| `output` | Nullable JSON object | Worker result includes `schema_version`, `role`, `text`, `artifacts`, `usage` and `validation`; `structured` is present when JSON was parsed |
 | `error` | Nullable JSON object | Execution/recovery diagnostic, commonly with `code`; inspect even when a Run is nonterminal |
 | `origin` | Object | Parsed caller-supplied correlation fields, or `{}` |
 | `execution_identity` | Object | Persisted execution context; see below |
@@ -114,9 +127,38 @@ curl --fail-with-body --silent --show-error \
 
 Success is **200**. A missing/foreign Run returns `404 run_not_found`.
 
+## Request structured output
+
+Set `output_schema` when creating the Session or saved Agent, not in the Run submission. For example, merge this field into the [Session creation request](/en/reference/sessions):
+
+```json
+{
+  "output_schema": {
+    "type": "object",
+    "properties": {"summary": {"type": "string"}},
+    "required": ["summary"],
+    "additionalProperties": false
+  }
+}
+```
+
+The Harness receives instructions to return JSON. After execution, inspect `output.validation` before using `output.structured`:
+
+| Field | Meaning |
+| --- | --- |
+| `output.text` | Original final response, retained even when validation fails |
+| `output.structured` | Parsed JSON value, when parsing succeeded; check validation before consuming it |
+| `validation.status` | `not_requested`, `valid` or `invalid` |
+| `validation.code` | `output_not_json` or `output_schema_mismatch` on failure |
+| `validation.source` | `whole_response`, `json_suffix` or `json_fence` when a JSON value was parsed |
+
+The parser accepts the whole response or an unambiguous final JSON suffix/fenced block. If your application requires JSON-only responses, also require `source: "whole_response"`. Check both Run state and validation status: execution can finish while its output fails your schema. Validation does not rerun the model or repeat task side effects.
+
+Schemas are bounded to 16,384 encoded bytes, depth 20 and 2,000 visited nodes. Remote references, async schemas, regex patterns and format validation are unsupported. Invalid or unsupported schemas are rejected at configuration time. Keep the original response available for diagnosis when validation fails.
+
 ## Example public response and interpretation
 
-The following response was produced by the actual GET handler using a deterministic database fixture. The IDs, timestamps and assistant greeting are illustrative; this is not a model execution receipt. The [handler check](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-runs-http-reference-review.json) also covered missing Run, invalid UUID and missing identity responses.
+Example response for a completed greeting task with no output schema configured:
 
 ```json
 {
@@ -125,9 +167,12 @@ The following response was produced by the actual GET handler using a determinis
   "state": "completed",
   "input": "Return a short greeting.",
   "output": {
+    "schema_version": 1,
     "role": "assistant",
     "text": "Hello.",
-    "artifacts": []
+    "artifacts": [],
+    "usage": null,
+    "validation": {"status": "not_requested"}
   },
   "error": null,
   "created_at": "2026-11-20T00:00:00.000Z",
@@ -151,7 +196,7 @@ The following response was produced by the actual GET handler using a determinis
 Interpret the fields together:
 
 - `state: completed` settles this Run; it does not close the parent Session.
-- `output.artifacts: []` describes this fixture's result. It is not an exported file or evidence that arbitrary workspace files are downloadable; use the artifact endpoint for recorded exports.
+- `output.artifacts: []` means this task exported no files. For tasks that produce files, use the [artifact endpoints](/en/reference/artifacts-previews) to list and download exports.
 - `agent_id: null` and `agent_revision: null` are valid for direct Sessions; do not require every Run to have a template.
 - `origin.request_id` is caller metadata, whereas `execution_identity.principal` is the stored authenticated context. Neither is a reusable credential.
 - The response omits `Idempotency-Key`, request hash, lease and Runtime cursor. Keep your original submission record; GET cannot reconstruct its key for you.
@@ -226,7 +271,7 @@ curl --fail-with-body --silent --show-error --no-buffer --get \
   "$HEXAGON_API_URL/v1/runs/$HEXAGON_RUN_ID/stream"
 ```
 
-After observing a terminal Run, the server rechecks persisted events before emitting unnumbered `stream.end` with `{ "state": "completed" }` (or failed/cancelled). This example is a shape, not an execution receipt. Do not store `stream.end` as a new event cursor. Unexpected EOF requires re-query/reconnect using the last committed cursor; closing the client stream does not cancel the Run. Missing/foreign Run returns 404 before opening the stream; failure after headers may instead appear as a disconnected stream.
+After observing a terminal Run, the server rechecks persisted events before emitting unnumbered `stream.end` with `{ "state": "completed" }` (or failed/cancelled). Do not store `stream.end` as a new event cursor. Unexpected EOF requires re-query/reconnect using the last committed cursor; closing the client stream does not cancel the Run. Missing/foreign Run returns 404 before opening the stream; failure after headers may instead appear as a disconnected stream.
 
 ## Cancel a Run
 

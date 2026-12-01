@@ -1,71 +1,76 @@
 ---
 title: "管理本地工作区"
-description: "本地工作区包含控制平面配置、私有身份与加密密钥；数据库保存任务和连接记录。 两者共同构成可恢复的部署，不能只保留其中一份。"
-sidebarTitle: "本地工作区（旧版）"
+description: "启动、停止和选择本地控制平面，并保留已有数据与凭据。"
+sidebarTitle: "本地工作区"
 ---
 
-> 迁移提示：本页仍保留旧参考资料。凭据监听器、反向入口和 Session access-grant API 属于 external-v1，已从当前固定版本移除。direct-v1 请使用[当前网络要求](/zh-CN/operate/networking)与[版本范围](/zh-CN/start/version)，不要执行旧隧道或授权接口步骤。
+本地工作区是控制平面的私有配置目录，保存 owner 身份、加密密钥和部署设置。Session、Run、连接和已导出产物保存在 PostgreSQL 中。备份或迁移部署时，需要同时保留匹配的数据库和私有目录。
 
-本地工作区包含控制平面配置、私有身份与加密密钥；数据库保存任务和连接记录。两者共同构成可恢复的部署，不能只保留其中一份。
+首次安装请先完成[安装 Hexagon](/zh-CN/start/install)。以下命令在产品仓库根目录运行。
 
-先完成[安装](/zh-CN/start/install)。以下命令在仓库根目录执行，使用与你首次启动相同的 DATABASE_URL 与 HEXAGON_DATA_DIR。
+## 启动并检查服务
 
-## 日常命令
+沿用安装时的 `DATABASE_URL` 和 `HEXAGON_DATA_DIR`：
 
 ```sh
 npm run local -- doctor
-npm run local -- status
 npm run local -- start
+npm run local -- status
 ```
 
-`doctor` 检查 Node、数据库以及按用途需要的 Python、OpenSSH、cloudflared。可选依赖缺失不等于所有功能不可用。`status` 返回管理服务的健康信息；服务管理与凭据入口健康不同。
+`doctor` 检查 Node.js 和数据库连通性，还会报告 Python SDK 所需的 Python、Instabox 所需的 OpenSSH 是否可用。只有使用相应功能时，才需要这些可选依赖。
 
-默认数据目录为 `.local/control-plane`。指定 `HEXAGON_DATA_DIR` 后持续使用同一路径，避免误发现另一个工作区。Python `Hexagon.local(data_directory=...)` 和 TypeScript `Hexagon.local({dataDirectory: ...})` 可以显式选择本地数据目录。
+`start` 输出 Console 地址和私有 owner 凭据文件的位置。打开 Console 管理连接和 Session。如果服务已运行，`start` 会报告已有服务，不会重复启动。`status` 使用所选工作区的身份检查 API。
 
-不要手工把 owner Token 复制到前端。Console 与 SDK 使用各自的本地发现流程。重启产生新的本地浏览器身份；它不意味着数据库中的业务记录丢失。
+启动失败时，查看私有数据目录中的 `service.log`。启动超时后进程可能仍在运行，重试前先检查 `status`。
 
-## 保持工作区选择一致
+## 在 SDK 中选择同一个工作区
 
-仅使用不同数据目录，并不能构成完整隔离的部署。两个工作区并行运行时，应分别配置 PostgreSQL 目标、私有数据目录、API 端口、预览端口和凭据 listener 端口，各自配置入口路由。launcher 使用 `PORT` 探测 `127.0.0.1`，并读取所选目录的 owner 文件；用不同端口或目录执行 status/stop，可能查询另一个服务或无法鉴权。每个生命周期命令都应沿用相同环境。
+默认目录为 `.local/control-plane`。使用其他目录时，保持 `HEXAGON_DATA_DIR` 一致。在仓库外运行脚本时，可以显式指定目录：
 
-| 配置 | 重启前后必须保持对应 |
+```python
+from hexagon import Hexagon
+
+client = Hexagon.local(data_directory='/absolute/path/to/control-plane-data')
+```
+
+```typescript
+import { Hexagon } from '@hexagon/agent-sdk';
+
+const client = await Hexagon.local({
+  dataDirectory: '/absolute/path/to/control-plane-data',
+});
+```
+
+本地发现读取 `connection.json` 和对应的 owner 身份。这些文件必须属于当前用户，并保持私有权限。本地客户端用于控制平面所在机器；远程部署使用明确的 API 地址和 Token，见 [SDK 接入指南](/zh-CN/start/embed)。
+
+需要同时运行两个独立部署时，分别配置数据库、数据目录、API 端口和预览端口：
+
+| 设置 | 用途 |
 | --- | --- |
-| `DATABASE_URL` | 原任务、连接记录与 schema |
-| `HEXAGON_DATA_DIR` | 匹配的 owner 身份、加密密钥与保存配置 |
-| `PORT` | launcher 健康/身份检查与 SDK API 地址 |
-| `PREVIEW_PORT` / `HEXAGON_ACCESS_PORT` | 本部署独立 listener 及对应路由 |
+| `DATABASE_URL` | 选择保存 Session、连接等记录的数据库 |
+| `HEXAGON_DATA_DIR` | 选择匹配的身份、加密密钥和设置 |
+| `PORT` | API 与 Console 监听端口，默认 `8787` |
+| `PREVIEW_PORT` | 私有预览监听端口，默认 `8788` |
 
-不要让两个 launcher 共用数据目录，不复制另一工作区的 owner 文件绕过鉴权，也不删除目录来解决未知云操作。多个工作区是明确配置的独立部署，不是内置多工作区切换器或高可用拓扑。
+所有启停命令都应使用同一组设置。只改变数据目录不会隔离数据库。不要让两个启动器共用同一个私有目录。
 
-## 修改持久配置
+## 修改网络设置
 
-在 Console Settings → Network & ingress 编辑，或准备无凭据的配置文件：
+机器需要出站代理时，按[网络配置](/zh-CN/operate/networking)操作。通过 Console Settings 或 `npm run local -- configure` 保存设置，然后重启生效。支持的字段和环境变量优先级见[配置参考](/zh-CN/reference/configuration)。
 
-```json
-{"no_proxy":[],"ingress":{"mode":"cloudflare"}}
-```
+服务商凭据应保存在连接中，不放进部署网络设置。
 
-```sh
-npm run local -- configure /absolute/path/deployment-config.json
-npm run local -- restart
-```
-
-更新使用 revision 冲突保护。显式进程环境覆盖保存的网络配置，no_proxy 合并并包含 loopback。配置文件不保存 Provider 密钥。需要持续关闭凭据入口时保存 disabled 模式；临时停止 tunnel 不是修改持久配置。
-
-## 计划停机
-
-先完成或取消活动 Run，关闭不用的云 Session 并确认删除，再运行：
+## 停止或重启
 
 ```sh
 npm run local -- stop
+# Or stop and start with the same settings:
+npm run local -- restart
 ```
 
-启动器发现活动 Run 会拒绝停止。它核验服务身份和 PID 后才发信号，等待优雅退出，不会无条件强杀。如果进程存在但无法认证，检查私有 `service.log`、正确端口与工作区，而不是删除 PID 文件并另启一份。
+启动器会先校验进程身份，再发送信号并等待优雅退出。如果提示仍在退出，先检查原进程和日志，再考虑启动新实例。
 
-控制平面停机期间无法保证按时执行云资源期限。未决清理记录保存在数据库，启动后仍需核对；停止本机服务不删除云资源。
+停止控制平面不会关闭云端 Session，也不会删除云资源。计划停机前，完成或取消正在进行的任务，关闭不再需要的 Session，并检查资源清理状态。依赖控制平面 Tool 的任务需要控制平面在线；资源到期处理和清理也需要控制平面恢复运行。
 
-## 维护完成标准
-
-用同一配置重启后，历史 Session、连接和产物仍可读，凭据可用，新的测试任务能够执行且清理确认。只看到管理端口监听不算云路径健康。备份前同时核对数据库、密钥和部署配置，参阅[现有备份流程](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/local-installation.md#backup-upgrade-and-restore)。
-
-依据：[本地启动器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/tooling/local.ts)、[部署配置](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/settings.ts)。下一步：[网络入口](/zh-CN/operate/networking)、[资源对账](/zh-CN/operate/reconciliation)、[备份恢复](/zh-CN/operate/backup-restore)。
+重启后检查 `status`，打开 Console 确认原有 Session 和连接仍在。迁移或替换数据库、私有目录前，请阅读[备份与恢复](/zh-CN/operate/backup-restore)。

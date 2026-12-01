@@ -1,14 +1,43 @@
 ---
-title: "Connections HTTP 契约"
-description: "连接描述租户拥有的 Sandbox、模型、Tool 或受保护 HTTP 服务。 应用 Token 可列出/读取连接；创建、修改、验证、发现、断开、依赖/用量查询和删除要求 owner。"
+title: "Connections API"
+description: "创建、验证和管理 Sandbox、模型及 Tool 连接。"
 sidebarTitle: "连接"
 ---
+
+应用 Token 可列出和读取连接；创建、修改、验证、发现、断开、依赖或用量查询和删除要求 owner 身份。
 
 示例使用不带 `/v1` 的 API origin 和合适的后端 Token。
 
 ## 创建与读取
 
-`POST /v1/connections` 接受严格对象：必填 kind（sandbox/model/tool/http）、非空 provider、name（1–200 字符）；可选 config（对象，默认空）、credential（1–32,768 字符）或 secret_id（managed Secret UUID）。Credential 与 secret_id 互斥。Adapter 进一步解析 config，通用对象 schema 不证明任意 Provider 字段有效。引用的 managed Secret 必须存在且启用。
+`POST /v1/connections` 接受严格对象：必填 kind（sandbox/model/tool）、非空 provider、name（1–200 字符）；可选 execution（见下文）、config（对象，默认空）、credential（1–32,768 字符）或 secret_id（managed Secret UUID）。Credential 与 secret_id 互斥。适配器会验证该提供商的具体 config 字段。引用的 managed Secret 必须存在且启用。
+
+`kind: http` 已停用，会返回 `400 protected_http_retired_use_tools`。请改用 `kind: tool` 配置 [HTTP Tool](/zh-CN/integrations/http-tools)。
+
+### Tool 执行策略
+
+创建 Tool 连接时明确设置 `execution`：
+
+| 字段 | 取值和行为 |
+| --- | --- |
+| `execution.location` | 提供 `execution` 时必填：`sandbox` 或 `control_plane` |
+| `execution.credential_mode` | `provider_native`（默认）或 `sandbox`；在 Sandbox 内执行的认证 Tool 必须使用 `sandbox` |
+
+控制平面执行，包括需要审批的操作：
+
+```json
+{"execution":{"location":"control_plane","credential_mode":"provider_native"}}
+```
+
+明确交付凭据到 Sandbox 内执行：
+
+```json
+{"execution":{"location":"sandbox","credential_mode":"sandbox"}}
+```
+
+以上是需要加入完整连接请求的字段。新 Tool 连接省略 `execution` 时默认使用 `sandbox` 和 `provider_native`，认证 Tool 会因此验证失败。匿名 MCP 不要求交付凭据。Sandbox 执行不能包含需要审批的操作，否则返回 `tool_sandbox_approval_unsupported`，这类操作应在控制平面执行。认证 Tool 在 Sandbox 内执行却未选择所需凭据模式时，验证结果会包含 `tool_native_credentials_unsupported`。
+
+连接策略控制 Tool 执行。模型凭据交付方式则通过创建 Session 时的 `credential_mode` 选择。详见 [Tool 授权](/zh-CN/build/tool-authorization)。
 
 按具体[集成指南](/zh-CN/integrations/choose)准备 connection-create.json，含凭据文件必须私有保存。没有适用于所有 Provider 的通用配置 JSON。
 
@@ -18,7 +47,7 @@ curl --fail-with-body --silent --show-error \
   --data-binary @connection-create.json "$HEXAGON_API_URL/v1/connections"
 ```
 
-成功返回 **201** 和连接投影：id、kind、provider、name、config、status、enabled、version、validation、created_at、updated_at、has_credential、secret_id。Secret_id 是 managed Secret 引用，不是内部加密封装 ID，不返回明文凭据。创建不验证或启用连接，也无幂等键。后续 OAuth 或匿名 MCP 可能允许暂不提供凭据，但这不使其他 Provider 自动 ready。
+成功返回 **201** 和连接投影：id、kind、provider、name、config、execution、status、enabled、version、validation、created_at、updated_at、has_credential、secret_id。Secret_id 是 managed Secret 引用，不是内部加密封装 ID，不返回明文凭据。创建不验证或启用连接，也无幂等键。后续 OAuth 或匿名 MCP 可能允许暂不提供凭据，但这不使其他 Provider 自动 ready。
 
 `GET /v1/connections` 返回 **200**、`{connections:[...]}`，按创建时间排列，排除删除项，无分页。`GET /v1/connections/{id}` 返回 **200** 和单个投影。路径 ID 使用 UUID 校验。不存在、已删除或其他租户连接返回 `404 connection_not_found`。
 
@@ -33,9 +62,9 @@ Config 和 validation 可含账户及配置元数据，不含凭据明文不代�
 
 ## 修改、验证、再启用
 
-`PATCH /v1/connections/{id}` 接受严格的可选 name、config、credential、secret_id、enabled:boolean，不能更改 kind/provider。提供 config 是替换而非合并，省略保留原值。Credential/secret_id 仍互斥；提供直接 credential 会清除 managed Secret 关联。Null 不是通用清空方式。
+`PATCH /v1/connections/{id}` 接受严格的可选 name、config、execution、credential、secret_id、enabled:boolean，不能更改 kind/provider。提供 config 是替换而非合并，省略保留原值。Credential/secret_id 仍互斥；提供直接 credential 会清除 managed Secret 关联。Null 不是通用清空方式。
 
-出现 config/credential/secret_id 字段即重置 status=draft、禁用并清空 validation，即使值等价。每次接受 PATCH 都递增版本，包括仅改名称和空对象；没有 expected_version 检查。同时变更上述字段并启用，或启用非 ready 连接，返回 `409 validation_required`。关联 managed Secret 禁用/删除时启用返回 `409 secret_disabled`。
+出现 config/execution/credential/secret_id 字段即重置 status=draft、禁用并清空 validation，即使值等价。每次接受 PATCH 都递增版本，包括仅改名称和空对象；没有 expected_version 检查。同时变更上述字段并启用，或启用非 ready 连接，返回 `409 validation_required`。关联 managed Secret 禁用/删除时启用返回 `409 secret_disabled`。
 
 ```sh
 curl --fail-with-body --silent --show-error --request PATCH \
@@ -43,7 +72,7 @@ curl --fail-with-body --silent --show-error --request PATCH \
   --data '{"enabled":false}' "$HEXAGON_API_URL/v1/connections/$HEXAGON_CONNECTION_ID"
 ```
 
-`POST /v1/connections/{id}/validate` 可能访问外部 Provider，OAuth 情况可能刷新凭据。即使验证失败也返回 **200** 和更新后的连接，必须检查 status（ready/invalid）和 validation.code。成功保留 enabled 而非自动启用，失败禁用。Validation 包含 checked_at 和被检查版本。远端校验期间版本变化时返回 `409 connection_changed_during_validation`，不能用旧检查认可新配置。
+`POST /v1/connections/{id}/validate` 可能访问外部 Provider，OAuth 情况可能刷新凭据。即使验证失败也返回 **200** 和更新后的连接，必须检查 status（ready/invalid）和 validation.code。成功保留 enabled 而非自动启用，失败禁用。Validation 包含 checked_at 和被检查版本。验证成功时还会返回 `verification_scope: control_plane` 和 `sandbox_execution: not_checked`；需要通过实际任务检查 Sandbox 内的访问。远端校验期间版本变化时返回 `409 connection_changed_during_validation`，不能用旧检查认可新配置。
 
 ```sh
 curl --fail-with-body --silent --show-error --request POST \
@@ -118,4 +147,4 @@ curl --fail-with-body --silent --show-error --request DELETE \
 
 删除不会代为清理 Session、删除 managed Secret 或撤销 Provider 凭据。重复删除返回 `404 connection_not_found`。其他错误包括 `400 invalid_request`、`400 ambiguous_credential`、`400 unsupported_connection_provider` 及 managed Secret 错误。HTTP 200 时仍须检查 validation，不能把传输成功等同就绪。
 
-来源：[连接操作](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/connections/connections.ts)、[使用查询](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/connections/usage.ts)、[路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。用户同意和流程状态响应见 [OAuth 契约](/zh-CN/reference/oauth)。下一步：[连接工作流](/zh-CN/build/connection-lifecycle)、[HTTP 总览](/zh-CN/reference/http)。
+来源：[连接操作](https://github.com/NexusFox88/Hexagon/blob/main/modules/connections/connections.ts)、[使用查询](https://github.com/NexusFox88/Hexagon/blob/main/modules/connections/usage.ts)、[路由](https://github.com/NexusFox88/Hexagon/blob/main/apps/control-plane/server.ts)。用户同意和流程状态响应见 [OAuth 契约](/zh-CN/reference/oauth)。下一步：[连接工作流](/zh-CN/build/connection-lifecycle)、[HTTP 总览](/zh-CN/reference/http)。

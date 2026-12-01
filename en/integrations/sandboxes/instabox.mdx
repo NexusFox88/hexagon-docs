@@ -3,15 +3,15 @@ title: "Connect Instabox"
 description: "Instabox supplies files, commands, private access, and native suspend/resume."
 ---
 
-OCI, network allowlists, and native Org Secret integration are not declared. Account validation, allocation, task execution, and cleanup are separate checks.
+Use Instabox when you want a template-based workspace with native suspend/resume and SSH-backed private previews. This connector does not expose OCI images, domain allowlists or native Org Secrets; compare [Sandbox providers](/en/integrations/sandboxes) if you need those features.
 
 ## Host and account prerequisites
 
-The control-plane host needs working OpenSSH `ssh` and `ssh-keygen` with ed25519 generation. Connection validation checks these prerequisites. Management HTTPS and SSH ingress must be reachable. Being able to start Hexagon on an OS does not establish verified SSH transport there.
+The control-plane host needs working OpenSSH `ssh` and `ssh-keygen` with ed25519 generation. Connection validation checks these prerequisites. Management HTTPS and SSH ingress must be reachable. Run connection validation on the same host that runs the control plane.
 
 Prepare an API key with machine read/create/delete permissions. The only config field is template, defaulting to agent-browser. Explicit version availability depends on the account. Identifiers contain at most 128 characters, start with a lowercase letter/digit, and otherwise allow lowercase letters, digits, dot, @, underscore, and hyphen.
 
-These examples use local management clients; see [self-hosting](/en/operate/self-host) for hosted initialization. Retain and reuse the returned connection ID.
+Set `INSTABOX_API_KEY` in your local environment, then run either example against your running local control plane. For remote client setup, see [self-hosting](/en/operate/self-host). Save the returned connection ID for Session binding.
 
 ```python
 import os
@@ -43,9 +43,17 @@ await client.updateConnection(connection.id, { enabled: true });
 
 Validation checks OpenSSH and lists machines; it does not run a model. Enable explicitly after ready validation. Revalidate/enable after template or key changes; existing Sessions remain pinned. Creation explicitly selects no account Vault/Org Secrets. The API key stays in the control plane, while user-configured Agent environment remains guest-readable.
 
+## Start your first Session
+
+For this provider, set the Session's model `credential_mode` to `sandbox` and explicitly allow delivery of the model key to the Sandbox. The connector does not support `provider_native`; selecting it returns `native_credential_isolation_unsupported`.
+
+The Sandbox account key remains in the control plane. Guest code can read the model key delivered in Sandbox mode. Configure Tool credentials separately: control-plane Tools keep their keys on the server, while Sandbox Tools require their own delivery setting. See [credential settings](/en/operate/credentials).
+
+After enabling the connection below, select it in API Playground and generate a [Python or TypeScript program](/en/start/first-session) with these settings. Use the SDK you need; you do not need to run both languages to get started.
+
 ## Execution and private preview
 
-Use connection.id in the [first Session](/en/start/first-session) for independent dual-SDK task/artifact checks. Current creation accepts integer timeout_seconds from 60 through 86400. The control plane manages deadlines; creation requests no provider auto-deletion.
+Use connection.id in the [first Session](/en/start/first-session) to run a task and download its artifacts. Current creation accepts integer timeout_seconds from 60 through 86400. The control plane manages deadlines; creation requests no provider auto-deletion.
 
 Foreground commands allow at most 600 seconds; background commands 3600. Truncated or invalid UTF-8 output fails rather than becoming a complete response. File writes verify byte count and SHA-256. Reads require valid Content-Length and at most 64 MiB, with potentially stricter higher-layer limits.
 
@@ -53,32 +61,19 @@ Foreground commands allow at most 600 seconds; background commands 3600. Truncat
 
 ## suspend/resume and cleanup
 
-Idle uses native suspend, with automatic resume on the next submit to the same Session. The strategy preserves memory/filesystem, but exact Harness files, conversation, and service recovery still need independent verification.
+Idle uses native suspend, with automatic resume on the next submit to the same Session. Suspend preserves memory and the filesystem. Follow [idle and wake](/en/build/idle-and-wake) to check continuation with your Harness.
 
 Suspend/resume/create/delete have provider operations. Target machine, operation type, and success state must match. Paused is not deleted. Close must complete deletion and confirm machine absence. Control-plane downtime can delay its expiry work; stopping locally does not prove remote cleanup.
 
-## Definitive refusal versus unknown creation
+## Handle quota and creation errors
 
 Only a synchronous create HTTP 429 with structured `error.code=quota_exceeded` and no operation ID is recognized as definitive non-allocation. The platform records rejected and reports sandbox_quota_exceeded. Release quota and close the refused Session before creating a new one. The refused Session is not automatically retried.
 
-Generic 429s, rate limits, transport failures, and operation polling failures do not establish the same fact. Preserve the original operation after a lost response and reconcile exact names/metadata through paginated listing. **An empty list or operator acknowledgement does not prove allocation never happened.** Do not loop over new creates while the original outcome is unknown.
+Generic 429s, rate limits, transport failures, and operation polling failures do not establish the same fact. Preserve the original operation after a lost response and reconcile exact names/metadata through paginated listing. Use [reconciliation](/en/operate/reconciliation) to resolve the original allocation before creating a replacement.
 
-Repository history records intermittent Instabox management failures and unconfirmed creations. Historical successful journeys do not erase them. Current account state requires actual queries and original private records; the documentation does not claim no outstanding resources.
 
-## Record each acceptance stage
 
-| Stage | Record privately | Do not infer |
-| --- | --- | --- |
-| Account validation | Connection ID, validation result and timestamp | Machine quota, model success or SSH service health |
-| Real creation | Session, platform operation, returned machine and provider operation IDs | A timeout means no allocation |
-| Agent task | Run ID, actual test output, artifact hashes and required preview result | A running machine means the task succeeded |
-| Deletion | Original machine, deletion operation, terminal result and absence check | Paused compute or an accepted request means cleanup completed |
-
-The [November 16 recovery record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-16-instabox-p0.md) distinguishes three real-cloud cases: lost create response recovered the original tagged machine; interruption after saving the delete handle resumed polling that handle; loss of the delete response before saving it reused the same stable deletion idempotency key. These are provider-specific recovery paths implemented by the platform, not a general instruction for applications to resend remote effects. The source uses `hexagon-delete-<machine-id>` when no deletion handle is available; an existing handle is queried instead.
-
-That record also documents independent Python/TypeScript Pi 1.5.2 + SiliconFlow international tasks, serial allocation, and an actual worker crash during authorization. The earlier account's one-machine quota and the audit's resource-absence result are dated observations, not current account guarantees. Keep account validation, fault recovery and full task evidence separate.
-
-## Diagnose and verify
+## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
@@ -89,7 +84,5 @@ That record also documents independent Python/TypeScript Pi 1.5.2 + SiliconFlow 
 | instabox_command_output_incomplete | Original output and file artifacts; reject truncated results |
 | Private access fails | Certificate target/trust/expiry, SSH connectivity, service port |
 | instabox_deletion_unconfirmed | Original deletion operation and machine lookup |
-
-For small quotas, serialize both SDK journeys without removing either. Completion includes real execution, file integrity, private access, two-turn recovery, confirmed deletion, and retained artifacts.  Consult the [execution matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md) and [serverless ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json).
 
 Sources: [Instabox engineering guide](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/instabox.md), [connector](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/instabox.ts), [SSH transport](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/instabox-transport.ts). Next: [reconciliation](/en/operate/reconciliation), [troubleshooting](/en/operate/troubleshooting), [verified combinations](/en/integrations/verified-combinations).

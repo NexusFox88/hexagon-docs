@@ -5,11 +5,11 @@ description: "Boat provides files, commands, private preview, and snapshot-backe
 
 The connector currently declares neither OCI nor domain allowlists. Hexagon Runtime/Harness own execution; check provider quota, deadlines, and cleanup separately.
 
-## Configure and run a first task
+## Configure a connection
 
-Prepare an API key for the intended account. The only config field is size, accepting small, default, or large, defaulting to small. Do not reuse another provider's medium value, image, or CPU fields. Actual resources and quota depend on the account.
+Prepare an API key for the intended account. The only config field is size, accepting small, default, or large, defaulting to small. Actual resources and quota depend on the account.
 
-These local management examples read a private key. See [self-hosting](/en/operate/self-host) for hosted initialization. Retain the connection ID rather than rerunning creation.
+Set `BOAT_API_KEY` in your local environment, then run either example against your running local control plane. For remote client setup, see [self-hosting](/en/operate/self-host). Save the returned connection ID for Session binding.
 
 ```python
 import os
@@ -39,9 +39,17 @@ if (checked.status !== 'ready') throw new Error('Inspect Boat connection diagnos
 await client.updateConnection(connection.id, { enabled: true });
 ```
 
-Validation only lists Sandboxes. Ready does not establish allocation, execution, or complete deletion. Enable explicitly, then use connection.id as sandbox_connection_id in the [first Session](/en/start/first-session) with a compatible model/Harness. Independently run task, artifacts, and close through both SDKs. Revalidate/enable after key or size edits; existing Sessions remain pinned.
+Validation checks access by listing Sandboxes. The example enables the connection when validation returns `ready`. Use its ID as `sandbox_connection_id` in the first Session. After changing the key or size, validate and enable again, then create a new Session to use those settings.
 
 Creation enables snapshots and noEnv=true to avoid inheriting provider account environment; resume also sets noEnv. Provider credentials remain in the control plane. User-configured Agent environment is still readable by task code; noEnv does not make every variable secret.
+
+## Start your first Session
+
+For this provider, set the Session's model `credential_mode` to `sandbox` and explicitly allow delivery of the model key to the Sandbox. The connector does not support `provider_native`; selecting it returns `native_credential_isolation_unsupported`.
+
+The Sandbox account key remains in the control plane. Guest code can read the model key delivered in Sandbox mode. Configure Tool credentials separately: control-plane Tools keep their keys on the server, while Sandbox Tools require their own delivery setting. See [credential settings](/en/operate/credentials).
+
+After enabling the connection below, select it in API Playground and generate a [Python or TypeScript program](/en/start/first-session) with these settings. Use the SDK you need; you do not need to run both languages to get started.
 
 ## Execution and file limits
 
@@ -59,21 +67,22 @@ The application must listen on the intended port. Diagnose process, provider ing
 
 Stop retains a recoverable snapshot. The next submit to the same Session resumes and refreshes runtime TTL. Managed files/conversation can continue, but process memory, connections, and service liveness are not guaranteed. Provider archived maps to paused; ready/idle/running map to running. These mappings do not establish precise billing state.
 
-Runtime TTL is different from final deletion: stopped compute may retain snapshots. The control plane owns durable deadlines and cleanup; stopping a local service does not prove remote release. Historical trial accounts had concurrency/TTL restrictions. Verify current account limits instead of turning historical counts into universal promises.
+Runtime TTL is different from final deletion: stopped compute may retain snapshots. The control plane owns durable deadlines and cleanup; stopping a local service does not prove remote release. Check concurrency and TTL limits in your Boat account before choosing task duration and parallelism.
 
-Follow [idle and wake](/en/build/idle-and-wake): first-turn file write, second-turn read/conversation continuation, and separate service checks. A successful single turn does not prove restoration.
-
-## Verify account environment isolation
-
-For a dedicated test account, configure a harmless account-level marker named `HEXAGON_BOAT_ACCOUNT_PROBE`; do not use a real secret or put this marker in Agent environment. In the first Run, ask the Harness to execute a presence check that prints only `present` or `absent`, never environment values. The expected result is `absent`. Repeat after confirmed stop/resume in the same Session. If it is present, stop the exercise and inspect account settings and the create/resume `noEnv` requests before running sensitive workloads. This checks one named marker; it is not an audit of all guest credentials. The connector sets `noEnv: true` on both requests, but source inspection alone does not prove provider enforcement. This exercise has not been newly executed for this page.
+Follow [idle and wake](/en/build/idle-and-wake): first-turn file write, second-turn read/conversation continuation, and separate service checks.
 
 ## Confirm asynchronous deletion
 
 Final deletion has a separate operation receipt. The platform saves its ID, polls it, confirms targetId matches the original Sandbox, waits for status=completed, and then confirms resource absence. Blocked operations and observation timeouts are not successful cleanup.
 
-**If the deletion receipt is lost, a missing Sandbox alone does not prove completed purge.** Retain unknown state and original IDs, following [reconciliation](/en/operate/reconciliation). Creating another resource or deleting a different object does not resolve uncertainty. Stop, snapshots, and accepted deletion do not establish completed Session cleanup.
+If cleanup remains pending, keep the Session ID, Sandbox ID and deletion operation ID. Use [reconciliation](/en/operate/reconciliation) to check the original operation:
 
-For example, if the saved operation is still pending while the Sandbox lookup returns 404, keep cleanup unresolved and continue observing that operation. If it reports completed for a different target, treat this as a target mismatch. Only completed for the original target plus confirmed absence establishes completion. Keep the Session ID, Sandbox ID, platform operation ID, and provider deletion receipt in private recovery records; they identify different objects.
+| Deletion state | Action |
+| --- | --- |
+| Operation pending, Sandbox lookup returns 404 | Continue observing the saved operation; purge is still unconfirmed. |
+| Receipt missing | Retain the unknown outcome and investigate the original deletion. |
+| Completed for a different target | Investigate the target mismatch. |
+| Completed for the original target, Sandbox absent | Cleanup is complete. |
 
 Creation uses the original operation ID as Idempotency-Key. Exact names and labels support paginated reconciliation. Similar names or incomplete lists do not establish ownership.
 

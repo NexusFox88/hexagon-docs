@@ -18,7 +18,7 @@ Prepare the target workspace and an API key with appropriate access. Each connec
 
 The image field configures a provider base image; it does not establish support for Hexagon OCI Harness registration/execution. The default tag floats. Record actual deployed image and verification date when reproducibility matters.
 
-These examples read private environment configuration and use a local management client. See [self-hosting](/en/operate/self-host) for hosted initialization. Each execution creates a new connection; retain and reuse its ID.
+Set `BLAXEL_API_KEY` and `BLAXEL_WORKSPACE` in your local environment. Run either SDK example against your running local control plane; see [self-hosting](/en/operate/self-host) for remote client setup. Save the returned connection ID for Session binding.
 
 ```python
 import os
@@ -53,13 +53,23 @@ if (checked.status !== 'ready') throw new Error('Inspect Blaxel connection diagn
 await client.updateConnection(connection.id, { enabled: true });
 ```
 
-Validation only lists Sandboxes in the workspace. Ready does not establish available quota or successful execution. Create, validate, and enable are separate steps. Revalidate and enable after workspace, image, or credential changes; existing Sessions retain pinned configuration.
+Validation checks account access by listing workspace Sandboxes. The example enables the connection when validation returns `ready`. After changing the workspace, image or credential, validate and enable again, then create a new Session to use those settings.
+
+## Start your first Session
+
+For this provider, set the Session's model `credential_mode` to `sandbox` and explicitly allow delivery of the model key to the Sandbox. The connector does not support `provider_native`; selecting it returns `native_credential_isolation_unsupported`.
+
+The Sandbox account key remains in the control plane. Guest code can read the model key delivered in Sandbox mode. Configure Tool credentials separately: control-plane Tools keep their keys on the server, while Sandbox Tools require their own delivery setting. See [credential settings](/en/operate/credentials).
+
+After enabling the connection below, select it in API Playground and generate a [Python or TypeScript program](/en/start/first-session) with these settings. Use the SDK you need; you do not need to run both languages to get started.
 
 ## Run a task and preview
 
-Use connection.id as sandbox_connection_id in the [first Session tutorial](/en/start/first-session), with a compatible Harness/model. Independently run creation, task, artifact, and close through Python and TypeScript. The default image is Alpine/musl; built-in OpenCode installation adapts native binary selection. This does not make arbitrary third-party executables compatible.
+Use connection.id as sandbox_connection_id in the [first Session tutorial](/en/start/first-session), with a compatible Harness/model.  The default image is Alpine/musl; built-in OpenCode installation adapts native binary selection. This does not make arbitrary third-party executables compatible.
 
 Start the application in the workspace and use authorized [private preview](/en/build/private-preview). The connector creates a public=false preview resource for the port, using X-Blaxel-Preview-Token in the control plane. Browsers use Hexagon authorization, never provider API keys or preview Tokens.
+
+If concurrent preview requests return a conflict, keep the original Session and port. The connector uses a stable port name to recover the existing endpoint; inspect its private access state through [reconciliation](/en/operate/reconciliation).
 
 Blaxel ingress uses IPv6. The connector prepares a bridge for IPv4-only user applications; native IPv6 applications do not need that bridge. Diagnose the listening service and port before checking bridge/private endpoint state. Do not bypass authorization by making the port public.
 
@@ -67,17 +77,17 @@ Blaxel ingress uses IPv6. The connector prepares a bridge for IPv4-only user app
 
 The declared capability is automatic_standby, not platform-controlled pause_resume. The provider chooses standby timing. Neither DEPLOYED state nor a local idle timer establishes actual compute or billing state. Submit the next Run to the same Session; the platform checks and prepares Runtime. Arbitrary background commands are not treated as safely replayable services.
 
-Verify file, conversation, and process continuity separately for each Harness. A successful request, elapsed wait, or successful single turn does not prove the idle journey. Keep unobservable billing state unknown; do not promise zero idle charges.
+Follow [idle and wake](/en/build/idle-and-wake) to check files and conversation after standby. Check whether preview services are still listening and restart them if needed. Provider compute and billing state should be checked in the Blaxel account.
 
 ## Networking and cleanup
 
-Network allowlists are unsupported; a request requiring one is rejected before allocation. Do not silently weaken the policy to make an example pass. Choose a supporting provider when domain restrictions are required.
+For domain egress restrictions, choose [E2B](/en/integrations/sandboxes/e2b) or [Modal](/en/integrations/sandboxes/modal). Blaxel connections reject an allowlist policy before allocating a Sandbox.
 
 Close checks both compute and associated preview endpoints. The connector lists, deletes, and rechecks previews, then confirms Sandbox absence or provider terminal state. Terminated compute alone does not prove endpoint removal. Associated resources still need reconciliation if compute disappears for another reason.
 
 Timeouts, authentication failures, and network errors do not mean resource absence. Creation derives an exact name from the persisted operation ID. Investigate that original name after a lost response rather than creating another Session as a substitute for reconciliation. The control plane must remain running to enforce the deadlines and cleanup it owns promptly.
 
-## Diagnose and complete
+## Troubleshooting
 
 | Symptom | Next action |
 | --- | --- |
@@ -88,14 +98,4 @@ Timeouts, authentication failures, and network errors do not mean resource absen
 | Preview unavailable | Check port, IPv4/IPv6 listener, bridge, private endpoint, and authorization |
 | Cleanup incomplete | Check compute and preview lists separately; retain resource IDs |
 
-Complete a real task with response, file bytes, preview authorization, continuation, and confirmed compute/endpoint cleanup. Add independent recovery checks for standby-dependent applications. Historical [Blaxel evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-blaxel.md) and the [execution matrix](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md) retain dates and scope. No cloud task was rerun while writing this page.
-
 Sources: [connector](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/blaxel.ts), [lifecycle strategies](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/serverless-sessions.md). Next: [idle and wake](/en/build/idle-and-wake), [reconciliation](/en/operate/reconciliation), [Sandbox overview](/en/integrations/sandboxes).
-
-## Treat preview allocation and compute as separate recovery work
-
-Two callers can request the same port while the preview endpoint is still being created. The connector uses the deterministic port name and can recover an already-created endpoint after a conflicting response. Do not create another Sandbox or make the endpoint public to recover this race. Retain the original Session, port and resource identity, then inspect that endpoint and its private access state.
-
-The [concurrent-preview investigation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-15-blaxel.md) preserves earlier failures and later successful independent-caller and overlapping dual-SDK journeys. Its final audit checked eight exact resources and their preview collections. It does not prove arbitrary concurrency or attribute every earlier 502 to the reproduced 409 race. During cleanup, a provider read failure leaves uncertainty; it is not evidence of endpoint absence.
-
-Use [Blaxel integration notes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/blaxel.md) for connector context and [verified combinations](/en/integrations/verified-combinations) for task versus lifecycle evidence. Next: [private previews](/en/build/private-preview), [resource reconciliation](/en/operate/reconciliation), [verified combinations](/en/integrations/verified-combinations).

@@ -3,7 +3,7 @@ title: "HTTP API 参考"
 description: "管理 API 位于控制平面 origin 下的 /v1。 缺省本地地址为 http://127.0.0.1:8787/v1，hosted 使用配置的 HTTPS origin。"
 ---
 
-管理 API 位于控制平面 origin 下的 `/v1`。缺省本地地址为 `http://127.0.0.1:8787/v1`，hosted 使用配置的 HTTPS origin。`/v1` 是路由前缀，不证明全部开发快照 schema 相同；记录服务端构建并阅读[升级提示](/zh-CN/changelog)。
+管理 API 位于控制平面 origin 下的 `/v1`。缺省本地地址为 `http://127.0.0.1:8787/v1`，hosted 使用配置的 HTTPS origin。控制平面与 SDK 使用同一份仓库中的版本，更新时参照[升级提示](/zh-CN/changelog)。
 
 ## 按资源查找接口
 
@@ -13,7 +13,7 @@ description: "管理 API 位于控制平面 origin 下的 /v1。 缺省本地地
 | --- | --- |
 | Runs、事件与取消 | [Runs、事件与取消](/zh-CN/reference/runs) |
 | Session 创建、文件和生命周期 | [Session 创建、文件和生命周期](/zh-CN/reference/sessions) |
-| Session 环境、授权与访问凭据 | [Session 环境、授权与访问凭据（旧版）](/zh-CN/reference/session-access) |
+| Session 环境与连接访问 | [Session 环境与连接访问](/zh-CN/reference/session-access) |
 | 产物内容与私有预览 | [产物内容与私有预览](/zh-CN/reference/artifacts-previews) |
 | 审批与 Tool 恢复 | [审批与 Tool 恢复](/zh-CN/reference/approvals-tools) |
 | 连接、验证与使用记录 | [连接、验证与使用记录](/zh-CN/reference/connections) |
@@ -24,7 +24,7 @@ description: "管理 API 位于控制平面 origin 下的 /v1。 缺省本地地
 | 目录与 Harness 注册 | [目录与 Harness 注册](/zh-CN/reference/harness-registration) |
 | 资源操作对账 | [资源操作对账](/zh-CN/reference/resource-operations) |
 | 监控与集合查询 | [监控与集合查询](/zh-CN/reference/monitoring) |
-| 本地部署配置 | [本地部署配置（旧版）](/zh-CN/reference/deployment) |
+| 本地部署配置 | [本地部署配置](/zh-CN/reference/deployment) |
 
 ## 认证与通用约定
 
@@ -32,7 +32,7 @@ description: "管理 API 位于控制平面 origin 下的 /v1。 缺省本地地
 
 JSON 请求使用 `Content-Type: application/json`。标识参数遵守对应 schema，通常为 UUID，路径值需要 URL 编码。严格 schema 拒绝未知字段。除产物字节、SSE 和空 204 外，响应为 JSON。不能认为所有 DELETE 返回 204 或所有创建返回 201，例如 Run 提交为 202。参见[错误](/zh-CN/reference/errors)与[限制](/zh-CN/reference/limits)。
 
-以下只读请求要求环境中已有真实后端 Token，不创建资源：
+将 `HEXAGON_API_URL` 设为不含 `/v1` 的控制平面地址，例如 `http://127.0.0.1:8787`，并私下配置 `HEXAGON_API_TOKEN`。以下请求读取目录，不创建资源：
 
 ```sh
 curl --fail-with-body --silent --show-error \
@@ -44,91 +44,84 @@ curl --fail-with-body --silent --show-error \
 
 ## 管理路由清单
 
-表格从 [server.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)中明确的 api.get/post/put/patch/delete 注册生成，Application Token 分类调用真实[权限函数](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts)。路由可能依赖启动时注入的服务；hosted 不保证提供 local 部署配置路由。“允许”仅代表角色检查，仍需通过所有权、状态、能力与请求体验证。
+下表列出已注册的管理接口及应用 Token 权限。要求 owner 的操作需要管理身份；每次请求还会检查资源归属、输入和当前状态。本地部署配置接口仅在 local 模式下提供。
 
-| 方法 | 路径 | Application Token |
+| 方法 | 路径 | 应用 Token |
 | --- | --- | --- |
-| GET | `/v1/tokens` | Owner required / 要求 owner |
-| POST | `/v1/tokens` | Owner required / 要求 owner |
-| POST | `/v1/tokens/:id/rotate` | Owner required / 要求 owner |
-| DELETE | `/v1/tokens/:id` | Owner required / 要求 owner |
-| GET | `/v1/health` | Allowed / 允许 |
-| GET | `/v1/deployment` | Owner required / 要求 owner |
-| PUT | `/v1/deployment` | Owner required / 要求 owner |
-| POST | `/v1/deployment/ingress/retry` | Owner required / 要求 owner |
-| POST | `/v1/deployment/ingress/stop` | Owner required / 要求 owner |
-| GET | `/v1/secrets` | Owner required / 要求 owner |
-| POST | `/v1/secrets` | Owner required / 要求 owner |
-| GET | `/v1/secrets/:id` | Owner required / 要求 owner |
-| PATCH | `/v1/secrets/:id` | Owner required / 要求 owner |
-| DELETE | `/v1/secrets/:id` | Owner required / 要求 owner |
-| GET | `/v1/applications` | Owner required / 要求 owner |
-| PUT | `/v1/applications/:provider/oauth-client` | Owner required / 要求 owner |
-| POST | `/v1/connections/:id/authorize` | Owner required / 要求 owner |
-| GET | `/v1/authorization-flows/:id` | Owner required / 要求 owner |
-| DELETE | `/v1/authorization-flows/:id` | Owner required / 要求 owner |
-| GET | `/v1/catalog` | Allowed / 允许 |
-| POST | `/v1/harnesses` | Owner required / 要求 owner |
-| POST | `/v1/harness-packages` | Owner required / 要求 owner |
-| GET | `/v1/connections` | Allowed / 允许 |
-| POST | `/v1/connections` | Owner required / 要求 owner |
-| GET | `/v1/connections/:id/usage` | Owner required / 要求 owner |
-| GET | `/v1/connections/:id/dependencies` | Owner required / 要求 owner |
-| GET | `/v1/connections/:id` | Allowed / 允许 |
-| PATCH | `/v1/connections/:id` | Owner required / 要求 owner |
-| POST | `/v1/connections/:id/discover-mcp` | Owner required / 要求 owner |
-| GET | `/v1/connections/:id/authorization` | Owner required / 要求 owner |
-| POST | `/v1/connections/:id/disconnect` | Owner required / 要求 owner |
-| POST | `/v1/connections/:id/validate` | Owner required / 要求 owner |
-| DELETE | `/v1/connections/:id` | Owner required / 要求 owner |
-| GET | `/v1/agents` | Allowed / 允许 |
-| POST | `/v1/agents` | Allowed / 允许 |
-| GET | `/v1/agents/:id` | Allowed / 允许 |
-| PUT | `/v1/agents/:id` | Owner required / 要求 owner |
-| POST | `/v1/agents/:id/archive` | Owner required / 要求 owner |
-| POST | `/v1/agents/:id/copy` | Owner required / 要求 owner |
-| POST | `/v1/agents/preflight` | Allowed / 允许 |
-| GET | `/v1/overview` | Owner required / 要求 owner |
-| GET | `/v1/pending` | Owner required / 要求 owner |
-| GET | `/v1/runs` | Allowed / 允许 |
-| GET | `/v1/sessions` | Allowed / 允许 |
-| GET | `/v1/sessions/activity` | Allowed / 允许 |
-| GET | `/v1/fleet` | Owner required / 要求 owner |
-| POST | `/v1/sessions/preflight` | Allowed / 允许 |
-| POST | `/v1/sessions` | Allowed / 允许 |
-| GET | `/v1/sessions/:id/access` | Allowed / 允许 |
-| POST | `/v1/sessions/:id/access` | Allowed / 允许 |
-| DELETE | `/v1/access/:id` | Allowed / 允许 |
-| GET | `/v1/sessions/:id/environment` | Owner required / 要求 owner |
-| GET | `/v1/sessions/:id/authorization` | Owner required / 要求 owner |
-| DELETE | `/v1/sessions/:id/connections/:connection` | Owner required / 要求 owner |
-| GET | `/v1/sessions/:id/initialization` | Allowed / 允许 |
-| GET | `/v1/sessions/:id` | Allowed / 允许 |
-| GET | `/v1/sessions/:id/files` | Allowed / 允许 |
-| POST | `/v1/sessions/:id/files` | Allowed / 允许 |
-| GET | `/v1/resource-operations` | Owner required / 要求 owner |
-| GET | `/v1/resource-operations/:id` | Owner required / 要求 owner |
-| POST | `/v1/resource-operations/:id/review` | Owner required / 要求 owner |
-| POST | `/v1/sessions/:id/pause` | Owner required / 要求 owner |
-| POST | `/v1/sessions/:id/resume` | Owner required / 要求 owner |
-| POST | `/v1/sessions/:id/close` | Allowed / 允许 |
-| POST | `/v1/sessions/:id/previews` | Allowed / 允许 |
-| DELETE | `/v1/previews/:id` | Allowed / 允许 |
-| POST | `/v1/sessions/:id/runs` | Allowed / 允许 |
-| GET | `/v1/sessions/:id/runs` | Allowed / 允许 |
-| GET | `/v1/runs/:id` | Allowed / 允许 |
-| GET | `/v1/runs/:id/artifacts` | Allowed / 允许 |
-| GET | `/v1/artifacts/:id/content` | Allowed / 允许 |
-| GET | `/v1/runs/:id/events` | Allowed / 允许 |
-| GET | `/v1/runs/:id/stream` | Allowed / 允许 |
-| GET | `/v1/runs/:id/tool-calls` | Allowed / 允许 |
-| POST | `/v1/runs/:id/tool-calls/:call/resolve` | Owner required / 要求 owner |
-| POST | `/v1/runs/:id/tool-calls/:call/deny-authorization` | Owner required / 要求 owner |
-| POST | `/v1/runs/:id/cancel` | Allowed / 允许 |
-| GET | `/v1/runs/:id/approvals` | Allowed / 允许 |
-| POST | `/v1/approvals/:id/decision` | Owner required / 要求 owner |
-
-使用 `npx tsx tooling/generate-http-doc-index.ts` 重新生成，不向服务器、Provider 或模型发请求。逐接口字段、效果与 curl 工作流位于上方参考页；Provider 专有配置与可执行端到端示例仍需分别审阅。生成器也写入[路由覆盖记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/product/http-operation-coverage.json)，已关联不等于完成。
+| GET | `/v1/tokens` | 要求 owner |
+| POST | `/v1/tokens` | 要求 owner |
+| POST | `/v1/tokens/:id/rotate` | 要求 owner |
+| DELETE | `/v1/tokens/:id` | 要求 owner |
+| GET | `/v1/health` | 允许 |
+| GET | `/v1/deployment` | 要求 owner |
+| PUT | `/v1/deployment` | 要求 owner |
+| GET | `/v1/secrets` | 要求 owner |
+| POST | `/v1/secrets` | 要求 owner |
+| GET | `/v1/secrets/:id` | 要求 owner |
+| PATCH | `/v1/secrets/:id` | 要求 owner |
+| DELETE | `/v1/secrets/:id` | 要求 owner |
+| GET | `/v1/applications` | 要求 owner |
+| PUT | `/v1/applications/:provider/oauth-client` | 要求 owner |
+| POST | `/v1/connections/:id/authorize` | 要求 owner |
+| GET | `/v1/authorization-flows/:id` | 要求 owner |
+| DELETE | `/v1/authorization-flows/:id` | 要求 owner |
+| GET | `/v1/catalog` | 允许 |
+| POST | `/v1/harnesses` | 要求 owner |
+| POST | `/v1/harness-packages` | 要求 owner |
+| GET | `/v1/connections` | 允许 |
+| POST | `/v1/connections` | 要求 owner |
+| GET | `/v1/connections/:id/usage` | 要求 owner |
+| GET | `/v1/connections/:id/dependencies` | 要求 owner |
+| GET | `/v1/connections/:id` | 允许 |
+| PATCH | `/v1/connections/:id` | 要求 owner |
+| POST | `/v1/connections/:id/discover-mcp` | 要求 owner |
+| GET | `/v1/connections/:id/authorization` | 要求 owner |
+| POST | `/v1/connections/:id/disconnect` | 要求 owner |
+| POST | `/v1/connections/:id/validate` | 要求 owner |
+| DELETE | `/v1/connections/:id` | 要求 owner |
+| GET | `/v1/agents` | 允许 |
+| POST | `/v1/agents` | 允许 |
+| GET | `/v1/agents/:id` | 允许 |
+| PUT | `/v1/agents/:id` | 要求 owner |
+| POST | `/v1/agents/:id/archive` | 要求 owner |
+| POST | `/v1/agents/:id/copy` | 要求 owner |
+| POST | `/v1/agents/preflight` | 允许 |
+| GET | `/v1/overview` | 要求 owner |
+| GET | `/v1/pending` | 要求 owner |
+| GET | `/v1/runs` | 允许 |
+| GET | `/v1/sessions` | 允许 |
+| GET | `/v1/sessions/activity` | 允许 |
+| GET | `/v1/fleet` | 要求 owner |
+| POST | `/v1/sessions/preflight` | 允许 |
+| POST | `/v1/sessions` | 允许 |
+| GET | `/v1/sessions/:id/environment` | 要求 owner |
+| GET | `/v1/sessions/:id/authorization` | 要求 owner |
+| DELETE | `/v1/sessions/:id/connections/:connection` | 要求 owner |
+| GET | `/v1/sessions/:id/initialization` | 允许 |
+| GET | `/v1/sessions/:id` | 允许 |
+| GET | `/v1/sessions/:id/files` | 允许 |
+| POST | `/v1/sessions/:id/files` | 允许 |
+| GET | `/v1/resource-operations` | 要求 owner |
+| GET | `/v1/resource-operations/:id` | 要求 owner |
+| POST | `/v1/resource-operations/:id/review` | 要求 owner |
+| POST | `/v1/sessions/:id/pause` | 要求 owner |
+| POST | `/v1/sessions/:id/resume` | 要求 owner |
+| POST | `/v1/sessions/:id/close` | 允许 |
+| POST | `/v1/sessions/:id/previews` | 允许 |
+| DELETE | `/v1/previews/:id` | 允许 |
+| POST | `/v1/sessions/:id/runs` | 允许 |
+| GET | `/v1/sessions/:id/runs` | 允许 |
+| GET | `/v1/runs/:id` | 允许 |
+| GET | `/v1/runs/:id/artifacts` | 允许 |
+| GET | `/v1/artifacts/:id/content` | 允许 |
+| GET | `/v1/runs/:id/events` | 允许 |
+| GET | `/v1/runs/:id/stream` | 允许 |
+| GET | `/v1/runs/:id/tool-calls` | 允许 |
+| POST | `/v1/runs/:id/tool-calls/:call/resolve` | 要求 owner |
+| POST | `/v1/runs/:id/tool-calls/:call/deny-authorization` | 要求 owner |
+| POST | `/v1/runs/:id/cancel` | 允许 |
+| GET | `/v1/runs/:id/approvals` | 允许 |
+| POST | `/v1/approvals/:id/decision` | 要求 owner |
 
 ## 资源契约与影响
 
@@ -138,12 +131,13 @@ curl --fail-with-body --silent --show-error \
 | Connections | kind、provider、name、config、凭据或 Secret 引用，选定操作与验证元数据 | 创建、验证、启用、授权不同；验证可能访问 Provider |
 | Harnesses | OCI 镜像注册与兼容源码包不同 | 固定定义和 digest，同版本改变内容冲突，不等于云执行 |
 | Agents | 定义、绑定及更新用 expected_revision | 保存配置可选，revision 不重写已有 Session |
-| Session 预检／创建 | harness 与 agent_id 二选一，加连接 ID；可选资源、网络、工具与初始化 | 预检是结构检查，创建固定配置且可能要求凭据入口就绪 |
+| Session 预检／创建 | harness 与 agent_id 二选一，加连接 ID；可选资源、网络、工具与初始化 | 预检是结构检查，创建固定所选配置和凭据交付方式 |
 | Session files | `{files:[{path,content_base64}]}`，返回文件元数据 | 规范 Base64 表示二进制，相对路径，大小受限 |
 | Run 提交 | `{input,origin?}` 与 Idempotency-Key | 持久接受，保存 ID 并查询终态，202 不等于完成 |
 | Tools／审批 | 原 call/hash 或 approval ID；决定输入 approved 布尔值 | 账户授权、审批、人工核实 resolve 是不同操作 |
 | 产物内容 | 二进制响应及 SHA-256、附件元数据 | 导出字节独立于云 workspace 生命周期 |
-| Preview／access | port/TTL 或 connection ID 产生限定 grant | URL/grant 敏感，撤销与关闭影响可用性 |
+| 私有预览 | port 和 TTL 创建预览 URL | 只向有权限的用户交付；过期、撤销或关闭 Session 会结束访问 |
+| Session 访问 | 读取环境和连接授权，或撤销 Tool 绑定 | 要求 owner；撤销无法擦除已复制到 Sandbox 的凭据 |
 | 资源审查 | action 为 acknowledge/reopen/reconcile，可带 note | 确认已知晓不证明资源不存在 |
 | Deployment | config 和 expected_revision | local owner 管理，可能需重启，不是 hosted 开通 API |
 
@@ -159,4 +153,4 @@ SSE `/runs/:id/stream` 接受 after 或 Last-Event-ID，显式 after 优先。�
 
 ## 其他 HTTP 入口
 
-`GET /health/live` 是无认证存活探测，不是就绪证明。`/local/connect` 是有独立保护条件的本地引导，不是 hosted 登录。OAuth callback、预览 grant、凭据访问分别有独立处理和认证，不能当作匿名管理 API。Sandbox 内 Runtime 端点属于内部执行协议，不应传 owner Token。
+`GET /health/live` 是无认证存活探测，不是就绪证明。`/local/connect` 是有独立保护条件的本地引导，不是 hosted 登录。OAuth callback 与预览 URL 分别有独立处理和认证，不能当作匿名管理 API。Sandbox 内 Runtime 端点属于内部执行协议，不应传 owner Token。

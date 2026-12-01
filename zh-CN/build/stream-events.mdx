@@ -44,10 +44,10 @@ const result = await client.run(runId);
 
 [event-checkpoint.py](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/event-checkpoint.py)使用 SQLite 实现保存回调。`EventStore.commit(run_id, event)` 在同一事务中保存完整事件并更新该 Run 的游标；相同内容的重放被忽略，同一 ID 出现不同内容时停止处理。ID 在存储中保持字符串，只在比较时使用任意精度整数。允许 ID 有间隔：事件 ID 不是每个 Run 内连续递增的计数器。
 
-无需 SDK 或凭据，即可运行离线重启演示：
+克隆[文档仓库](https://github.com/NexusFox88/hexagon-docs)后，在仓库根目录运行 SQLite 重启示例。需要 Python 3，无需 SDK 或凭据：
 
 ```sh
-python3 -B examples/documentation/event-checkpoint.py
+python3 -B resources/examples/documentation/event-checkpoint.py
 ```
 
 接入时，将上文 Python 保存回调替换为 `store.commit`，通过 `store.cursor(run_id)` 读取起始游标。数据库使用私有路径，每个 Run 使用一个按顺序消费的消费者。演示使用临时数据库与合成事件，不连接 Hexagon，也不实现身份认证、Web 服务、分布式消费者租约或浏览器投递。TypeScript 后端使用自己的数据库驱动实现同样的事务。保存事件可能保留用户内容和 Tool 输出，需要遵循应用的访问与保留规则。
@@ -91,14 +91,14 @@ python3 -B examples/documentation/event-checkpoint.py
 运行离线投递检查：
 
 ```sh
-node examples/documentation/check-event-delivery.mjs
+node resources/examples/documentation/check-event-delivery.mjs
 ```
 
-检查会在读取已提交条目后故意丢弃投递，从浏览器旧游标重连、重复投递一条事件，再在一次空查询后提交晚到事件。断言包括时间线恰有两个唯一条目、始终使用同一 Run、超过 JavaScript 安全整数范围的 ID，以及连接断开不改变执行状态。它使用内存中的已存事件适配器，不能证明真实浏览器或 HTTP 流行为；数据库事务边界由前述 SQLite checkpoint 示例单独检查。
+检查覆盖断线重连、重复投递、空查询后到达的新事件，以及大整数事件 ID。下面的浏览器示例可以让你实际操作断开和重连。
 
 ## 打开服务端与浏览器示例
 
-在仓库根目录运行 `node examples/documentation/event-delivery-server.mjs`，打开输出的本机地址。服务端复用 `forwardStoredEvents`，浏览器复用 `RunTimeline`。主动断开，等待源事件增加，再恢复连接并查询 Run。检查 Run ID 保持不变、缺失条目补齐且只显示一次、断流不改变已查询的执行状态。刷新页面后从游标 `0` 重建时间线。
+在仓库根目录运行 `node resources/examples/documentation/event-delivery-server.mjs`，打开输出的本机地址。服务端复用 `forwardStoredEvents`，浏览器复用 `RunTimeline`。主动断开，等待源事件增加，再恢复连接并查询 Run。检查 Run ID 保持不变、缺失条目补齐且只显示一次、断流不改变已查询的执行状态。刷新页面后从游标 `0` 重建时间线。
 
 独立[服务端](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/event-delivery-server.mjs)与[界面](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/event-delivery-viewer.html)使用十二条模拟事件，ID 超出 JavaScript 安全整数范围。它们演示实际 SSE 传输和浏览器呈现，不验证云执行、认证或数据库持久性。服务只监听本机，不提交 Run；用 Ctrl-C 停止。实际接入时，将 `readAfter` 替换为已授权的数据库已提交事件读取，将 `queryRun` 替换为后端对已保存 Run 的查询；控制平面 Token 保留在后端。持久化模式复用前面的 SQLite 示例。
 
@@ -126,4 +126,4 @@ Python `client.events(run_id, cursor)` 和 TypeScript `await client.events(runId
 
 主动断开订阅并恢复，核对 Run ID 不变、事件 ID 无重复、终态与查询一致。模拟保存事件后但推进 UI 前崩溃，确认重放不丢失数据。测试流断开后 Run 继续执行，以及显式取消才改变执行状态。
 
-依据：[流路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)、[事件查询](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)、[SDK](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/README.md)。下一步：[工具授权](/zh-CN/build/tool-authorization)、[人工审批](/zh-CN/build/approvals)、[恢复](/zh-CN/build/recovery)。精确 payload 与状态刷新条件见[事件和状态参考](/zh-CN/reference/events-and-states)。
+依据：[流路由](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/server.ts)、[事件查询](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/runs.ts)、[SDK](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/sdk/README.md)。下一步：[工具授权](/zh-CN/build/tool-authorization)、[人工审批](/zh-CN/build/approvals)、[恢复](/zh-CN/build/recovery)。精确 payload 与状态刷新条件见[事件和状态参考](/zh-CN/reference/events-and-states)。

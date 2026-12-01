@@ -7,6 +7,20 @@ A vendor name is not a protocol; one vendor may expose multiple interfaces.
 
 Use a management identity and an endpoint/model you are authorized to access. Console Infrastructure → LLM offers the same configure/verify/enable flow. The examples read deployment-specific values from private environment configuration.
 
+## Before running the SDK examples
+
+Start the local control plane and install your chosen [Python](/en/reference/python) or [TypeScript SDK](/en/reference/typescript). The snippets use `Hexagon.local()` to connect to that running workspace. For a remote control plane, use the explicit URL and Token setup in [self-hosting](/en/operate/self-host).
+
+Set these environment variables in the process running your backend code:
+
+| Variable | Value |
+| --- | --- |
+| `MODEL_API_KEY` | A key authorized for the intended model account |
+| `MODEL_BASE_URL` | The service's HTTPS API root, without the final operation path |
+| `MODEL_ID` | The exact model identifier available to that account |
+
+The example selects Chat Completions. For Messages, change `provider` to `anthropic-compatible`; for Responses, use `openai-responses`. Keep the base URL and model ID consistent with that service's interface. Validation sends a small model request and may incur usage charges.
+
 ## Configure Chat Completions
 
 ```python
@@ -52,7 +66,7 @@ All three model connection schemas accept exactly `base_url` and `model` in conf
 | `openai-compatible` | POST `/v1/chat/completions`, Bearer authorization, user message `Reply OK.`, `max_tokens: 16` | A `choices` entry with assistant role and string content |
 | `openai-responses` | POST `/v1/responses`, Bearer authorization, `input: Reply OK.`, `max_output_tokens: 64`, `store: false` | `object: response`, status completed or incomplete, array `output` |
 
-Each validation request has a 30-second timeout and rejects redirects. It checks protocol shape, not that the answer literally equals OK. Responses may pass validation with an incomplete response, so ready is not proof of task completeness or sufficient output budget. No validation request exercises streaming, Tool calls or multi-turn conversation.
+Validation runs from the control plane, times out after 30 seconds and rejects redirects. A ready connection can then be enabled. Run a small task from your Sandbox next, including a Tool call or follow-up if your application needs them. The Responses check accepts both completed and incomplete responses; inspect the actual Run output when evaluating task results.
 
 For an illustrative base `https://model.example/service/v1/`, Chat Completions targets `https://model.example/service/v1/chat/completions`. A root ending in an operation such as `/chat/completions` is not automatically corrected. Configure the service's supported API root; do not guess a path from the vendor name. This example domain is not a usable endpoint.
 
@@ -74,8 +88,8 @@ Sandbox account credentials remain in the control plane. Keep model keys out of 
 | Symptom | Action |
 | --- | --- |
 | DNS, TLS or timeout during validation | Check control-plane outbound access to the configured API root |
-| `model_validation_failed` | Check account permissions, quota, exact model ID and provider diagnostics |
-| `model_response_invalid` | Check the selected protocol and returned response format |
+| `status: invalid`, `validation.code: verification_failed` | Check API root, selected protocol, account permissions, model ID, quota and outbound access; the connection result does not expose the upstream error body |
+| `validation.code: credential_required` | Add a credential before validating |
 | `incompatible_model` | Select a matching Harness/protocol pair |
 | Validation succeeds but the task cannot reach the model | Check Sandbox outbound access and credential mode |
 | Text works but Tool calls fail | Check Harness support, Tool bindings and the model's Tool-call behavior |

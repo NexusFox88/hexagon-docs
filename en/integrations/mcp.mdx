@@ -1,21 +1,27 @@
 ---
 title: "Connect a Remote MCP service"
-description: "Remote MCP connects service discovery/calls to Hexagon ToolBroker."
+description: "Select tools from a remote MCP server and make them available to your Agent."
 ---
 
-Streamable HTTP (default) and legacy SSE use the official MCP SDK for initialization, paginated tools/list, and tools/call. You do not need to turn the server into an HTTP JSON Tool.
+Connect an existing MCP server, choose the tools your Agent needs, and bind the connection to a Session. Hexagon supports Streamable HTTP (the default) and legacy SSE.
 
-## Scope and prerequisites
+## Before you start
 
-Prepare a reachable public HTTPS MCP endpoint, authorized account, and controlled acceptance tool. The endpoint excludes userinfo, query, and fragment; supply credentials separately. authentication accepts none, bearer, or header. Header mode uses header_name, defaulting to x-api-key. Explicitly select none for public services rather than inventing a Token.
+Prepare a reachable public HTTPS MCP endpoint, authorized account, and tool suitable for a read-only trial. The endpoint excludes userinfo, query, and fragment; supply credentials separately. authentication accepts none, bearer, or header. Header mode uses header_name, defaulting to x-api-key. For a public service, select `none` and omit the credential.
 
-This interface does not expose stdio, local process launch, resources/prompts subscriptions, sampling, or elicitation. It does not automatically register arbitrary OAuth clients or refresh Tokens. OAuth-only services need an externally obtained suitable Bearer Token and manual renewal. MCP support does not imply every extension.
+This interface does not expose stdio, local process launch, resources/prompts subscriptions, sampling, or elicitation. It does not automatically register arbitrary OAuth clients or refresh Tokens. OAuth-only services need an externally obtained suitable Bearer Token and manual renewal.
 
 ## Discover, select, and enable
 
-Prepare a tool returning known content in a controlled service and set MCP_TOOL_NAME to its exact name. These examples retain approval=true. Review discovered names, descriptions, and schemas before saving selection. External descriptions are data, not instructions to expand access.
+The example selects one tool and keeps approval enabled. Before running either SDK example, set these environment variables in your local environment:
 
-The examples use local management clients with private configuration; see [self-hosting](/en/operate/self-host) for hosted initialization. Each execution creates a connection; save/reuse its ID.
+| Variable | Value |
+| --- | --- |
+| `MCP_ENDPOINT` | The service's Streamable HTTP URL |
+| `MCP_TOKEN` | A Bearer Token authorized to use that service |
+| `MCP_TOOL_NAME` | The exact remote name of the tool to select |
+
+Start with a read-only tool whose result you can check. For anonymous access, use the configuration described below. These examples connect to a running local control plane; see [self-hosting](/en/operate/self-host) for hosted client setup. Each execution creates a connection, so save its ID for Session binding.
 
 The example uses **control-plane execution** so credentials remain on the server and per-call approval is available. Keep the control plane online while the task uses this Tool. For Sandbox execution, follow [Tool execution settings](/en/build/tools).
 
@@ -70,7 +76,7 @@ Discovery is bounded to 100 tools, 20 pages, and 2 MiB responses. Input schemas 
 
 Follow [Tools](/en/build/tools), binding connection.id as `tools: {research: connection_id}` with a Tools-capable Harness, then preflight. Required Tools are checked for authorization during initialization; optional Tools still require authorization when used.
 
-Submit a precise task reading a dedicated test object through the selected tool and reporting its known content. With approval=true, inspect the pending approval and follow [approval handling](/en/build/approvals). Confirm rejection produces no actual remote call. Read-only annotations do not disable approval automatically; an administrator explicitly reviews that policy.
+Ask the Agent to read a known object through the selected tool. With `approval: true`, the task waits for you to review the tool name and arguments in Console. Approve it to continue or reject it to prevent the call; see [approval handling](/en/build/approvals). Read-only annotations do not automatically disable approval.
 
 Inspect Tool call records and actual content, not only the final natural-language answer. Handle changed/expired credentials through [authorization](/en/build/tool-authorization). Original Tokens remain in the control plane, not Sandbox environment.
 
@@ -78,7 +84,7 @@ Inspect Tool call records and actual content, not only the final natural-languag
 
 An MCP call can return a valid result with `isError: true`. Hexagon records the call as completed because a result was obtained; inspect `is_error` in Tool call records and the actual result instead of equating completed with business success. A valid Tool error differs from a lost response after dispatch, where the remote outcome may remain unknown.
 
-Keep the selected tool definition as a reviewed snapshot. Adding a new remote tool does not authorize an existing Session to call it. A name, description or schema change to a selected tool requires rediscovery and review; do not bypass drift detection by editing a local hash key to resemble the old tool. Approval policy and remote read-only annotations are distinct: annotations are not permission to remove human consent.
+When the service changes a selected tool, rediscover its definition, review the changes, validate the connection and start a new Session. Existing Sessions keep their selected tool definitions; adding tools to the remote server does not automatically make them available.
 
 | Situation | Response |
 | --- | --- |
@@ -97,26 +103,14 @@ Definitions are checked before invocation. One connection retry is allowed befor
 
 A remote write may complete before its response disappears. Retain the original call/hash, verify remotely, and record the conclusion through [reconciliation](/en/operate/reconciliation). Cancellation does not undo writes. Rediscovery does not resolve unknown side effects; do not issue a new call to test whether the old one succeeded.
 
-## A concrete discovery-to-call example
+## Connect a public service without a Token
 
-The historical public-service example uses `https://mcp.deepwiki.com/mcp`, `authentication: none`, Streamable HTTP, and the selected remote name `read_wiki_structure`. The requested repository was `modelcontextprotocol/typescript-sdk`. For a public service, omit the credential rather than using the bearer example unchanged; keep the discovered key when selecting the tool. Your administrator must review the discovered schema and approval policy before enabling it.
+For an endpoint that supports unauthenticated access, set `authentication: 'none'` and omit `credential` when creating the connection. Keep the provider's exact endpoint and supported transport. Then use the same discovery, selection, validation and enablement steps above.
 
-The November 18 record used one TypeScript Session with Vercel/Pi 1.5.2 and one Python Session with Vercel/OpenCode 1.2.27, both with the configured SiliconFlow international DeepSeek-V4-Flash model. It checked an actual completed call and returned documentation topics, then confirmed cleanup. The operator explicitly disabled approval for that selected read; this does not prove the approval-rejection branch or a remote write. It also does not establish today's service availability.
+Choose a read-only tool for the first task, with an object whose contents you can check. For example, ask a documentation service to list the sections of a known repository. Inspect the returned Tool result in Console, then close the Session. Public access does not change the selected approval policy.
 
-| Transport evidence | Protocol/version scope | What was checked |
-| --- | --- | --- |
-| Local Streamable HTTP fixture | Initialization response `2025-03-26` | Authenticated initialize, paginated discovery and actual SDK `tools/call` round trip |
-| Local legacy SSE fixture | Initialization response `2024-11-05` | Header authentication and discovery through same-origin message endpoint |
-| Historical public DeepWiki | Negotiated by SDK; the cited summary does not record the negotiated version | Real Streamable HTTP discovery and cloud calls; legacy `/sse` returned 410 |
+## Protocol negotiation
 
-The dependency is `@modelcontextprotocol/sdk` 1.32.2 in this repository. A fixture's selected protocol version must not be copied into the public service's evidence. An SDK version and a negotiated protocol version are different fields.
+The MCP SDK negotiates the protocol during initialization. You configure the endpoint, transport and authentication; there is no arbitrary `protocolVersion` setting. Use the service's advertised transport rather than assuming its Streamable HTTP and legacy SSE routes are interchangeable.
 
-## Evidence and protocol versions
-
-The SDK negotiates protocol during initialization; configuration does not expose an arbitrary protocolVersion switch. Record SDK dependency version, negotiated server version, transport, tool/schema, and scenario. Do not claim every protocol version is verified.
-
-The [2026-11-18 acceptance record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-18-mcp-lark-responses.md) scopes public DeepWiki Streamable HTTP through both SDKs and real cloud Harnesses. Its legacy SSE endpoint returned 410 then; SSE compatibility was separately checked with a deterministic protocol server. Do not present these as equivalent public-service live passes.
-
-Verify your service independently: discovery-to-call, insufficient permissions, expired Token, schema drift, zero calls on rejection, lost write-response reconciliation, and Session cleanup. Sharing a transport with a historically verified service is insufficient.
-
-Sources: [MCP adapter](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/mcp/remote.ts), [original contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/remote-mcp.md). Next: [Tool binding](/en/build/tools), [authorization](/en/build/tool-authorization), [Tool connector development](/en/contribute/tool-connectors).
+Next: [Tool binding](/en/build/tools), [authorization](/en/build/tool-authorization), or [Tool connector development](/en/contribute/tool-connectors).

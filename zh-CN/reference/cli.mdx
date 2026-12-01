@@ -1,9 +1,9 @@
 ---
 title: "CLI 与本地管理命令"
-description: "Hexagon 当前提供 npm 脚本和本地管理启动器，没有独立的 hexagon deploy 命令。 源码命令在仓库根目录完成 npm ci 后执行。"
+description: "启动、检查和停止本地控制平面，修改配置并导出诊断信息。"
 ---
 
-Hexagon 当前提供 npm 脚本和本地管理启动器，没有独立的 `hexagon deploy` 命令。源码命令在仓库根目录完成 `npm ci` 后执行。权威实现是 [package.json](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/package.json)与 [tooling/local.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/tooling/local.ts)。
+在 Hexagon 源码根目录完成 `npm ci` 后执行以下命令。启动器定义见 [package.json](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/package.json)与 [tooling/local.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/tooling/local.ts)。
 
 ## 调用方式与环境
 
@@ -19,8 +19,7 @@ npm run local -- doctor
 | `HEXAGON_DATA_DIR` | 相对调用目录解析的数据目录，缺省 `.local/control-plane` |
 | `DATABASE_URL` | doctor、迁移、备份与恢复使用的数据库，缺省 `postgres://hexagon@127.0.0.1:55432/hexagon` |
 | `PORT` | 本地管理健康检查的端口，缺省 `127.0.0.1:8787` |
-| `CLOUDFLARED_BINARY` | doctor 检查的程序路径，缺省 `cloudflared` |
-| 代理与凭据 ingress 环境变量 | 托管启动时与已保存部署设置共同应用；显式环境可能覆盖保存值 |
+| 代理环境变量 | 托管启动时与已保存部署设置共同应用；显式环境可能覆盖保存值 |
 
 同一实例的命令使用一致的数据目录、数据库和端口。缺省数据库 URL 不会创建 PostgreSQL 或数据库。`TEST_DATABASE_URL` 用于测试，不会选择启动器数据库。部署网络配置见[网络指南](/zh-CN/operate/networking)。
 
@@ -31,12 +30,12 @@ npm run local -- doctor
 | 命令 | 输出与影响 | 失败或限制 |
 | --- | --- | --- |
 | `status` | 输出经过认证的健康 JSON，或根据记录 PID 输出 `state: stopped` / `unreachable` | stopped、unreachable 也可能退出零，需要检查 JSON；没有认证健康结果就不能证明就绪。 |
-| `doctor` | 输出 Node、Python、OpenSSH、cloudflared 和数据库检查；数据库执行 `SELECT 1` | Node 或数据库未就绪时非零退出。缺少可选程序会报告，但不单独使退出码失败；不验证全部版本或云账户。 |
+| `doctor` | 输出 Node、Python、OpenSSH 和数据库检查；数据库执行 `SELECT 1` | Node 或数据库未就绪时非零退出。缺少可选程序会报告，但不单独使退出码失败；不验证全部版本或云账户。 |
 | `start` | 应用数据库迁移，加载部署配置，启动独立进程，追加私有 `service.log`，保存 PID 并等待认证健康结果 | 已有健康服务返回 `already_running`；已有但不可访问的托管进程会阻止重启。等待期限 90 秒，超时不证明进程已结束。 |
-| `stop` | 核对健康和进程身份，发送 SIGTERM，等待约 30 秒 | 活动 Run、忙碌执行、无法确认身份或停止未完成会失败；不强杀，也不销毁云资源。 |
+| `stop` | 核对健康和进程身份，发送 SIGTERM，等待约 30 秒 | 无法确认身份或停止未完成会失败。活动 Run 不阻止 stop；远程执行仍受供应商生命周期和在线 Tool 依赖限制。不强杀，也不清理云资源。 |
 | `restart` | 先 stop 再 start | stop 失败就不 start，不是零停机重启。 |
 
-启动成功输出包含状态、Console URL、owner 凭据文件与字段位置，以及凭据访问状态，不输出 owner Token。源码 `npm run dev` 在前台启动控制平面，不是托管启动器，也没有文件监听；直接启动前执行 `npm run db:migrate`。避免前台和托管实例意外同时处理同一数据集。
+启动成功输出包含状态、Console URL、owner 凭据文件与字段位置，不输出 owner Token。源码 `npm run dev` 在前台启动控制平面，不是托管启动器，也没有文件监听；直接启动前执行 `npm run db:migrate`。避免前台和托管实例意外同时处理同一数据集。
 
 捕获的启动器错误写入 stderr，退出码为 1。正常命令退出零，除非检查主动设置失败码。npm 还会输出脚本包装信息，所以不能把 `npm run` 的全部 stdout 假设成单个 JSON 文档。就绪和清理结论都不能只看退出码。
 
@@ -46,18 +45,17 @@ npm run local -- doctor
 npm run local -- configure /absolute/path/deployment.json
 ```
 
-输入文件是配置对象，不是 API envelope。以下示例用于有意关闭凭据 ingress 的开发实例：
+输入文件是配置对象，不是 API 请求 envelope。例如，仅保留代理绕过列表并移除已保存的出站代理：
 
 ```json
 {
-  "no_proxy": ["localhost", "127.0.0.1"],
-  "ingress": {"mode": "disabled"}
+  "no_proxy": ["localhost", "127.0.0.1"]
 }
 ```
 
-命令经过 schema 与 revision 检查后替换保存配置，不做局部合并；未填写字段采用 schema 默认值。ingress 可选 `cloudflare`、`disabled`、`external`，后者通过 `url` 提供 HTTPS origin。`outbound_proxy` 可选，`no_proxy` 默认空数组。精确 URL 约束见 [settings.ts](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/settings.ts)。
+命令在 schema 与 revision 检查后完整替换保存配置。允许字段为可选 `outbound_proxy` 和默认 `[]` 的 `no_proxy`。结果包含 revision 和 `restart_required: true`，不会自动重启。
 
-结果包含 revision 和 `restart_required: true`，不会自动重启。显式环境变量仍可能覆盖保存文件。关闭 ingress 后，受保护云执行无法访问控制平面凭据服务，不能把它作为正常云连接配置。外部 ingress 与代理设置见[网络指南](/zh-CN/operate/networking)。
+显式进程变量可以覆盖保存设置。字段和优先级见[配置参考](/zh-CN/reference/configuration)，重启流程见[网络配置](/zh-CN/operate/networking)。当前配置不接受旧 `ingress` 字段。
 
 ## 导出诊断
 
@@ -65,7 +63,7 @@ npm run local -- configure /absolute/path/deployment.json
 npm run local -- diagnostics /absolute/path/new-diagnostics.json
 ```
 
-目标文件必须不存在，父目录必须存在。命令创建权限为 0600 的 JSON，输出 `{"written":true}`。它使用字段白名单的[诊断投影](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/diagnostics/support.ts)，包含时间、平台、架构、Node、可达性和服务状态，不打包原始日志、任意健康字段、Token 或用户提示词。服务不可达时仍可生成报告并成功退出，应检查 `reachable` 与各状态。分享前审阅报告。
+目标文件必须不存在，父目录必须存在。命令创建权限为 0600 的 JSON，输出 `{"written":true}`。它使用字段白名单的[诊断投影](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/diagnostics/support.ts)，包含时间、平台、架构、Node、可达性和服务状态，不打包原始日志、任意健康字段、Token 或用户提示词。服务不可达时仍可生成报告并成功退出，应检查 `reachable` 与各状态。分享前审阅报告。
 
 ## 离线备份与恢复
 
@@ -120,4 +118,4 @@ PostgreSQL 子进程辅助函数的期限为 120 秒，之后发送 SIGTERM，�
 
 build:local 产出的发行目录使用不同的生成 package manifest，只提供 `local`、`start`、`db:migrate`。用 `npm ci --omit=dev` 安装依赖，再执行 `npm run local -- start` 或 `npm start`。不能假设源码验证脚本也存在于发行目录。本地构建成功不代表已有公开软件包或下载渠道。
 
-下一步：[安装](/zh-CN/start/install)、[本地工作区](/zh-CN/operate/local-workspace)、[测试指南](/zh-CN/contribute/testing)。
+下一步：[安装](/zh-CN/start/install)、[配置参考](/zh-CN/reference/configuration)、[测试指南](/zh-CN/contribute/testing)。

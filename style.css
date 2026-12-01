@@ -68,3 +68,12 @@
   outline: 2px solid var(--hexagon-ink) !important;
   outline-offset: 4px;
 }
+
+/* Keep error identifiers readable without giving status codes a full text column. */
+.error-reference td[data-numeric] {
+  min-width: 4rem !important;
+  width: 4rem;
+}
+.error-reference td:first-child code {
+  white-space: nowrap;
+}

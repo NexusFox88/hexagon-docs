@@ -1,10 +1,16 @@
 ---
-title: "Sessions HTTP contract"
+title: "Sessions API reference"
 description: "A Session pins a working configuration and holds successive Runs."
 sidebarTitle: "Sessions"
 ---
 
 Create a Session to hold the configuration and workspace for successive Runs, then submit a Run to start a task. This reference covers creation, initial files, inspection and lifecycle operations. Paths include `/v1`; set `HEXAGON_API_URL` to your control-plane origin without that prefix.
+
+## Before you start
+
+Set `HEXAGON_API_URL` to your control-plane origin and `HEXAGON_API_TOKEN` to a valid owner or application token. Prepare enabled, validated Sandbox and model connections; see [connection setup](/en/build/connection-lifecycle). The request below uses Pi with native model credential delivery, available with [Vercel Sandbox](/en/integrations/sandboxes/vercel).
+
+After creation, save the returned `id` as `HEXAGON_SESSION_ID` for the remaining examples. Upload any initial files before submitting the first Run.
 
 ## Create and preflight
 
@@ -13,7 +19,7 @@ Create a Session to hold the configuration and workspace for successive Runs, th
 | `POST /v1/sessions/preflight` | 200, readiness object | Validates the proposed definition/bindings; does not insert a Session or provision its Sandbox |
 | `POST /v1/sessions` | 201, Session object | Saves pinned configuration, environment and bindings; execution begins through a separate Run submission |
 
-Both accept the same strict JSON body and allow owner/application tokens. Preflight also invokes configured credential-ingress readiness handling and checks tenant-owned connection state, secrets and compatibility. It is not a pure offline schema check, a capacity reservation, a model inference or a cloud execution receipt. A successful preflight does not reserve its checked configuration against later changes.
+Both accept the same strict JSON body and allow owner/application Tokens. Preflight checks tenant-owned connections, readiness, secrets, model protocol and credential delivery. It does not allocate capacity or run the model. Configuration can change after preflight, so creation checks it again.
 
 ### Request fields
 
@@ -24,20 +30,22 @@ Both accept the same strict JSON body and allow owner/application tokens. Prefli
 | `agent_revision` | Positive integer, only with `agent_id`; omitted means the current revision at creation |
 | `sandbox_connection_id` | Required UUID; tenant-owned Sandbox connection |
 | `model_connection_id` | Required UUID; tenant-owned model connection |
+| `credential_mode` | `provider_native` or `sandbox`; direct Sessions default to `provider_native`, saved-Agent Sessions inherit its mode unless explicitly overridden |
+| `output_schema` | Optional direct-Session JSON output schema; see [structured output](/en/reference/runs) |
 | `name` | Optional direct-Session name, 1–200 characters; defaults to `Session` |
 | `resources` | Optional strict object; `idle_timeout_seconds` integer 15–3600 (default 60), `timeout_seconds` integer 60–3600 (default 600) |
 | `network` | Optional strict object; `mode` is `unrestricted` (default) or `allowlist`; `allowed_hosts` defaults to `[]`, each entry a nonempty string |
 | `required_capabilities` | Optional array of strings; defaults to no additional required capability |
 | `tools` | Name → Tool connection UUID map; default `{}`. Direct names match `^[a-z][a-z0-9_]*$` |
 | `optional_tools` | Array of names from `tools`; default `[]`; direct Sessions only |
-| `connections` | Protected API alias → HTTP connection UUID map; default `{}`; aliases match `^[a-z][a-z0-9_]{0,63}$` |
+| `connections` | Omit or use `{}`. Nonempty legacy HTTP bindings return `protected_http_retired_use_tools`; bind HTTP Tools through `tools` instead |
 | `variables` | Optional environment name → string map; preferred spelling |
 | `env` | Legacy environment map; default `{}`. Nonempty env together with variables is rejected |
 | `identity`, `instructions`, `context` | Optional direct-Session behavior fields, detailed below |
 
-Saved-Agent Sessions cannot override `identity`, `instructions`, `context`, `name`, `resources`, `network`, `required_capabilities` or nonempty `optional_tools`. They still require explicit Sandbox/model IDs and required Tool bindings; do not assume saved bindings are automatically supplied by this endpoint. Environment values overlay the saved Agent's defaults. An archived Agent cannot create new Sessions, including by selecting an older revision.
+Saved-Agent Sessions cannot override `output_schema`, `identity`, `instructions`, `context`, `name`, `resources`, `network`, `required_capabilities` or nonempty `optional_tools`. They still require explicit Sandbox/model IDs and required Tool bindings; do not assume saved bindings are automatically supplied by this endpoint. Environment values overlay the saved Agent's defaults. An archived Agent cannot create new Sessions, including by selecting an older revision.
 
-Every declared Tool requires a binding, including optional-at-start Tools. Optional means readiness may be deferred, not that the binding may be omitted. Bound Sandbox/model and protected HTTP connections must be enabled and ready. Connections must belong to the tenant and match their expected kind. A saved Agent rejects undeclared Tool names and missing declared bindings.
+Every declared Tool requires a binding, including optional-at-start Tools. Optional means readiness may be deferred, not that the binding may be omitted. Bound Sandbox and model connections must be enabled and ready. Connections must belong to the tenant and match their expected kind. A saved Agent rejects undeclared Tool names and missing declared bindings.
 
 ### Initialization and environment
 
@@ -55,20 +63,23 @@ Environment names follow `^[A-Za-z_][A-Za-z0-9_]{0,127}$`. Reserved names includ
 
 ### Request example
 
-Save this as `session-request.json`, replacing the two example UUIDs with your verified connection IDs. The all-zero suffixes are placeholders, not provisioned resources:
+Save this as `session-request.json`, replacing the two example UUIDs with your verified connection IDs.
 
 ```json
 {
   "harness": {"id": "pi", "version": "1.5.2"},
   "sandbox_connection_id": "00000000-0000-4000-8000-000000000001",
   "model_connection_id": "00000000-0000-4000-8000-000000000002",
+  "credential_mode": "provider_native",
   "name": "Project review",
   "resources": {"idle_timeout_seconds": 60, "timeout_seconds": 600},
   "instructions": "Explain changes and report actual test results."
 }
 ```
 
-First preflight, then explicitly create using the same saved body:
+This example requires a provider implementing native model credential isolation. For a provider such as E2B, explicitly choose `sandbox` only if your policy allows Agent code to read the model key. Unsupported native mode returns `native_credential_isolation_unsupported`; there is no automatic fallback.
+
+First preflight, then create using the same saved body:
 
 ```sh
 curl --fail-with-body --silent --show-error \
@@ -86,11 +97,20 @@ Creation does not accept the Run submission idempotency guarantee. If its respon
 
 ### Response shapes
 
-Preflight returns `ready: true`, `combination`, `readiness: {status:"ready", checked_at}`, `lifecycle` and `connections`. Failure uses an error response rather than `{ready:false}`. `combination` is the resolved capability/protocol contract, not measured execution evidence.
+Preflight returns `ready: true`, `combination`, `readiness`, `lifecycle`, `connections` and `tool_execution`. Failure uses an error response rather than `{ready:false}`.
 
-`lifecycle` includes `mode` (`serverless`, `provider_managed`, `retained`), `preservation` (`filesystem`, `memory`, `provider_managed`, `none`), `automatic_wake: true` and effective `idle_timeout_seconds` capped at timeout minus ten seconds. `connections` maps `model` and protected API aliases to `implementation`, `raw_secret_in_sandbox:false` and `delegated_token_in_sandbox`. Implementation is `external_proxy_with_native_auth` when native credential auth is declared, otherwise `external_proxy`. This map is not a list of Tool readiness statuses.
+| Field | Meaning |
+| --- | --- |
+| `readiness` | `status: "ready"`, `scope: "configuration"`, `cloud_execution: "not_checked"`, plus `checked_at` |
+| `connections.model.implementation` | The effective model credential mode: `provider_native` or `sandbox` |
+| `connections.model.raw_secret_in_sandbox` | `true` for `sandbox`, otherwise `false` |
+| `connections.model.delegated_token_in_sandbox` | `false`; current model access does not use a delegated credential proxy |
+| `tool_execution` | Map by Tool alias with execution location, credential mode, `control_plane_required` and `raw_secret_in_sandbox` |
+| `combination` | Resolved capabilities and protocol compatibility |
 
-Creation returns `id`, nullable `agent_id`/`agent_revision`, `definition`, `env_names`, `state`, nullable `sandbox`, `created_at`, `updated_at`. Environment values are not returned. `definition` contains effective behavior/resources/network, resolved capabilities/combination, optional initialization digest and OCI image, pinned connection config/version, `tool_bindings`, `protected_api_bindings`, `message_policy:"reject_if_busy"`, lifecycle and credential boundary. Treat its evolving nested provider fields as versioned metadata, not a universal Sandbox schema.
+`lifecycle` includes `mode` (`serverless`, `provider_managed`, `retained`), `preservation` (`filesystem`, `memory`, `provider_managed`, `none`), `automatic_wake: true` and effective `idle_timeout_seconds` capped at timeout minus ten seconds. For an unauthenticated public MCP Tool, Sandbox execution does not require delivery of a raw credential.
+
+Creation returns `id`, nullable `agent_id`/`agent_revision`, `definition`, `env_names`, `state`, nullable `sandbox`, `created_at`, `updated_at`. Environment values are not returned. `definition` contains effective behavior/resources/network, resolved capabilities/combination, optional initialization digest and OCI image, pinned connection config/version, `tool_bindings`, `protected_api_bindings`, `message_policy:"reject_if_busy"`, lifecycle, `credential_mode` and `credential_boundary: "direct-v1"`. The retained `protected_api_bindings` field is empty for new Sessions. Treat its evolving nested provider fields as versioned metadata, not a universal Sandbox schema.
 
 ## Inspect the Session and initialization
 
@@ -187,25 +207,25 @@ A lifecycle response is an observation of a specific transition, not a promise t
 
 ## Creation failures and related operations
 
-Malformed strict schemas return `400 invalid_request`. Common domain failures include `404 agent_not_found`, `404 agent_revision_not_found`, `409 agent_archived`, `404 connection_not_found`, `400 connection_kind_mismatch`, `409 connection_not_ready`, `409 tool_not_ready`, `400 missing_tool_binding`, `400 undeclared_tool_binding`, `400 ambiguous_variables` and `413 initialization_too_large`. Harness/model/network/capability incompatibility returns the corresponding compatibility reason with 400; credential readiness can fail before definition validation. Consult [errors](/en/reference/errors) rather than assuming every failure is a cloud quota problem.
+Malformed strict schemas return `400 invalid_request`. Common domain failures include `404 agent_not_found`, `404 agent_revision_not_found`, `409 agent_archived`, `404 connection_not_found`, `400 connection_kind_mismatch`, `409 connection_not_ready`, `409 tool_not_ready`, `400 missing_tool_binding`, `400 undeclared_tool_binding`, `400 ambiguous_variables` and `413 initialization_too_large`. Harness/model/network/capability incompatibility returns the corresponding compatibility reason with 400. Native credential isolation may return `native_credential_isolation_unsupported`; nonempty legacy HTTP bindings return `protected_http_retired_use_tools`. Consult [errors](/en/reference/errors) rather than assuming every failure is a cloud quota problem.
 
-This page does not substitute for the remaining operation references: tenant-wide Session lists/activity, sensitive environment retrieval, current authorization, per-Session connection revocation and access/preview grants. Their route permissions remain in the [HTTP inventory](/en/reference/http); their behavior is described in [connection lifecycle](/en/build/connection-lifecycle), [private previews](/en/build/private-preview) and [initialization](/en/concepts/initialization).
 
-Sources: [Session schemas and operations](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts), [initialization](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts), [environment](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/environment.ts), [file inputs](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts), [lifecycle](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts), [HTTP routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts).
 
-Related endpoint contracts: [Session collections and activity](/en/reference/monitoring), [environment, authorization and proxy grants](/en/reference/session-access), [artifacts and browser preview grants](/en/reference/artifacts-previews). These routes return distinct projections and have separate permissions; do not reuse a single Session response schema for all of them.
+Sources: [Session schemas and operations](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/sessions.ts), [initialization](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/initialization.ts), [environment](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/environment.ts), [file inputs](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/inputs.ts), [lifecycle](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/lifecycle.ts), [HTTP routes](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/server.ts).
+
+Related endpoint contracts: [Session collections and activity](/en/reference/monitoring), [environment and connection access](/en/reference/session-access), [artifacts and browser preview grants](/en/reference/artifacts-previews). These routes return distinct projections and have separate permissions; do not reuse a single Session response schema for all of them.
 
 ## Decide whether to repeat a request
 
 | Request whose response was lost | What to inspect | Repeat boundary |
 | --- | --- | --- |
-| Preflight | Current connection versions/readiness and the original body | It does not create a Session, but may invoke ingress recovery. Recheck readiness; do not treat the previous check as a reservation. |
+| Preflight | Current connection versions/readiness and the original body | It does not create a Session or invoke credential ingress. Recheck the configuration before creation; preflight is not a reservation. |
 | Create Session | Your backend's creation record and tenant Session records | There is no create idempotency key here. A new POST can create a second Session; a matching name alone is not proof of identity. |
 | Upload files | Original Session's input metadata, including each path, decoded size and SHA-256 | Repeating the same bytes replaces those paths only while the initial-upload window is still open. Once any Run is submitted, do not retry this route to edit the workspace. |
 | Read Session / initialization / files | Original Session ID and current authorization | Read again with the same ID. Different responses at different times are not an atomic snapshot or evidence that creation must be repeated. |
 | Pause / resume | Current Session state, pause scope and original resource operations | Repeating the same target action can return the target state or reconcile the pending transition. Do not issue the opposite action just to escape a pending state. |
 | Close | Original Session and unresolved create/checkpoint/delete operations | Repeat close for that same Session according to reconciliation; do not delete its private identifiers while cleanup is uncertain. |
 
-For uploaded `notes.txt` containing the five bytes `hello`, the metadata has `size:5` and SHA-256 `2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824`. This is a calculated example, not a server response receipt. Upload returns the request's file order; listing sorts by path, so compare by path and digest rather than array position. Neither response represents later Agent edits inside the Sandbox.
+For uploaded `notes.txt` containing the five bytes `hello`, the metadata has `size:5` and SHA-256 `2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824`. Upload returns the request's file order; listing sorts by path, so compare by path and digest rather than array position. Neither response represents later Agent edits inside the Sandbox.
 
-Schema validation, domain validation and actual execution are separate stages. For example, an unknown top-level field fails the strict request schema, a syntactically valid but unavailable Harness fails catalog resolution, and a valid ready Session can still fail later during cloud provisioning. `variables` together with a nonempty `env` is rejected by domain handling, not by the initial Session schema alone. Do not classify all of these as identical validation failures or claim an HTTP schema fixture verifies cloud readiness.
+Schema validation, domain validation and actual execution are separate stages. For example, an unknown top-level field fails the strict request schema, a syntactically valid but unavailable Harness fails catalog resolution, and a valid ready Session can still fail later during cloud provisioning. `variables` together with a nonempty `env` is rejected by domain handling, not by the initial Session schema alone. Use the returned error code to distinguish a request correction from a connection or allocation problem.

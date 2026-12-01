@@ -7,11 +7,11 @@ description: "Agent37 连接器使用云实例执行 Harness，支持文件、�
 
 ## 配置与资源规格
 
-准备目标账户的 API key，连接 config 只有 region，接受 us / eu，默认 us。当前连接器固定使用 agent37-base 模板，并向 Provider 请求 `{cpu: 2, memory: 4, disk: 4}`，不允许通过 config 覆盖这些字段。实际资源与账户配额仍需在创建后核对，不能把固定请求写成任意规格可选。
+准备目标账户的 API key，连接 config 只有 region，接受 us / eu，默认 us。当前连接器固定使用 agent37-base 模板，并向 Provider 请求 `{cpu: 2, memory: 4, disk: 4}`，不允许通过 config 覆盖这些字段。接入前确认账户有足够配额分配这一固定规格。
 
-创建禁用 Provider auto_sleep，公开端口列表为空；空闲与到期由 Hexagon 生命周期管理。提交的 budget 字段不是免费使用保证，不应由它推断账单或账户限制。
+创建禁用 Provider auto_sleep，公开端口列表为空；空闲与到期由 Hexagon 生命周期管理。用量和账单请在 Agent37 账户中查看。
 
-以下管理客户端示例使用本地工作区，hosted 初始化见[自托管](/zh-CN/operate/self-host)。API key 来自私有环境，不进入 Agent env。示例会创建新连接，应保存返回 ID 后复用。
+设置本地环境变量 `AGENT37_API_KEY`，再选择任一示例连接已运行的本地控制平面。远程客户端配置见[自托管](/zh-CN/operate/self-host)。每次运行都会创建连接，请保存返回 ID 用于绑定 Session。
 
 ```python
 import os
@@ -41,17 +41,25 @@ if (checked.status !== 'ready') throw new Error('Inspect Agent37 connection diag
 await client.updateConnection(connection.id, { enabled: true });
 ```
 
-验证执行 list_instances，不能证明实际分配、执行或清理权限全部可用。验证 ready 后明确启用。更改 region 或凭据会要求重新验证、启用，已有 Session 保留固定配置。
+验证通过列出实例检查账户访问。示例在验证返回 `ready` 后启用连接。更改 region 或凭据后，重新验证并启用，再创建新的 Session 使用更新后的设置。
+
+## 启动首个 Session
+
+使用此服务商时，将 Session 的模型 `credential_mode` 设为 `sandbox`，并明确允许把模型密钥交付到 Sandbox。连接器不支持 `provider_native`；选择该模式会返回 `native_credential_isolation_unsupported`。
+
+Sandbox 账户密钥仍保留在控制平面。guest 代码可以读取以 Sandbox 模式交付的模型密钥。Tool 凭据需单独配置：控制平面 Tool 的密钥保留在服务端，Sandbox Tool 则需要自己的交付设置。详见[凭据设置](/zh-CN/operate/credentials)。
+
+完成下方连接配置并启用后，在 API Playground 选择此连接，生成包含上述设置的 [Python 或 TypeScript 程序](/zh-CN/start/first-session)。选择你需要的 SDK 即可，不必运行两种语言才能完成入门。
 
 ## 首次任务与文件
 
-用返回的 connection.id 作为[首个 Session](/zh-CN/start/first-session)的 sandbox_connection_id，选择兼容 Harness 和模型，分别用 Python / TypeScript 完成任务、产物检查和关闭。
+用返回的 connection.id 作为[首个 Session](/zh-CN/start/first-session)的 sandbox_connection_id，选择兼容 Harness 和模型，完成任务、产物检查和关闭。
 
 文件传输由连接器分块完成。当前读取实现最多接受 64 MiB 单文件，每块读取后检查长度；这不是所有产品上传或产物接口统一的大小承诺。上层接口可能有更小限制。命令输出被 Provider 标记 truncated 时会失败，不把截断文本作为完整成功结果。大交付物应写入产物文件，并在限制内检查下载字节完整性。
 
 ## 私有预览与健康检查
 
-通过[私有预览](/zh-CN/build/private-preview)访问用户服务。控制平面在 Provider 入口使用 X-Agent37-Key，供应商边缘层剥离账户头后转发到 guest；浏览器不应收到该 key。这个头移除行为有历史实测记录，不能仅凭 URL 看起来私有就推断安全。
+通过[私有预览](/zh-CN/build/private-preview)访问用户服务。控制平面在 Provider 入口使用 X-Agent37-Key，供应商边缘层剥离账户头后转发到 guest；浏览器不应收到该 key。
 
 Provider 可能保留 `/health` 路由，不能用它代替 Hexagon Runtime 自身的健康检查。区分“Provider 入口可访问”“Runtime 已启动”“应用端口可用”和“用户已获得预览授权”。实例状态必须 running 才能执行或建立预览。
 
@@ -61,13 +69,7 @@ Provider 可能保留 `/health` 路由，不能用它代替 Hexagon Runtime 自�
 
 空闲停止后，下一次向原 Session submit 会触发 start 和 Runtime 恢复。文件保留不保证进程、内存或网络连接继续，开发服务器可能需要重启。Provider stopped 映射为 paused，不代表资源删除。等待授权或审批的 Run 仍然活动，不能视为空闲工作区。
 
-验证恢复时在第一轮写入工作区文件并记录对话测试值，第二轮核对文件内容、实际工具输出和先前对话；需要预览时复核服务。可以将临时目录的测试文件作为反例，但不要依赖它继续存在。双 SDK 分别验证，参见[空闲与唤醒](/zh-CN/build/idle-and-wake)。
-
-## 一个具体的持久化验证
-
-在专用测试 Session 中，让第一轮在任务工作区写入 `retention-check.txt`，内容为 `agent37-retained-1`，并在 `/tmp/hexagon-retention-check.txt` 写入另一个标记。从实际命令输出记录工作区路径和文件哈希。确认空闲暂停后，向同一 Session 提交下一轮：读取两个路径，不重建文件，明确报告缺失路径，并比对工作区文件字节与哈希。这是建议执行的验证练习，不是本次新增的执行记录。只有受管理工作区标记属于必须保留的结果；`/tmp` 用于说明任意路径不能承担持久化保证。结束后关闭并确认删除。
-
-健康诊断时，Hexagon 使用 `/_hexagon/health` 并检查 Runtime readiness/protocol。11 月 15 日的历史探测发现 Provider `/health` 返回自己的未鉴权 `{ok:true}`，因此该路由成功不能证明 Runtime 鉴权或就绪。不能为了让探测通过而把 Runtime 检查改为这个较短的路由。
+检查任务延续时，先在工作区创建文件，等待 Session 空闲，再在下一轮让 Agent 读取该文件。完整流程见[空闲与唤醒](/zh-CN/build/idle-and-wake)。
 
 ## 关闭与故障处理
 

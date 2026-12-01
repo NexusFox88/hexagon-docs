@@ -1,6 +1,6 @@
 ---
 title: "理解模型协议兼容性"
-description: "Hexagon 的模型连接 provider 表示请求协议，而不是供应商品牌。 代理按允许路径转发，不在 Messages、Chat Completions 和 Responses 之间自动转换，也不在失败时猜测另一种协议。"
+description: "为模型端点选择匹配的协议，并搭配支持它的 Harness。"
 ---
 
 根据模型端点选择 Messages、Chat Completions 或 Responses。Harness 从 Sandbox 直接调用该端点，Hexagon 不负责协议转换。
@@ -15,11 +15,11 @@ description: "Hexagon 的模型连接 provider 表示请求协议，而不是供
 
 | Harness / Runtime protocol | Messages | Chat Completions | Responses |
 | --- | --- | --- | --- |
-| 内置 Pi 1.5.2 / OpenCode 1.2.27 | 声明支持 | 声明支持 | 声明支持 |
-| pi-v1 / opencode-v1 / openclaw-v1 | 声明支持 | 声明支持 | 声明支持 |
-| codex-v1 | 不支持 | 不支持 | 声明支持 |
-| hermes-v1 | 不支持 | 声明支持 | 不支持 |
-| claude-code-v1 / deepseek-v1 / aider-v1 / hexagon-json-v1 | 声明支持 | 不支持 | 不支持 |
+| 内置 Pi 1.5.2 / OpenCode 1.2.27 | 支持 | 支持 | 支持 |
+| pi-v1 / opencode-v1 / openclaw-v1 | 支持 | 支持 | 支持 |
+| codex-v1 | 不支持 | 不支持 | 支持 |
+| hermes-v1 | 不支持 | 支持 | 不支持 |
+| claude-code-v1 / deepseek-v1 / aider-v1 / hexagon-json-v1 | 支持 | 不支持 | 不支持 |
 
 这些是 Hexagon 适配器实现的协议。使用 OCI Harness 时，以该镜像注册的协议和版本为准。
 
@@ -37,8 +37,8 @@ Responses 连接验证使用 `store: false`。此集成不提供服务端内置 
 | --- | --- |
 | 预检返回 `incompatible_model` | Harness 支持的协议与模型连接的 Provider 标识 |
 | 连接验证失败 | 控制平面的出站网络、凭据、模型 ID 和配额 |
-| `model_response_invalid` | 端点是否返回所选协议要求的响应格式 |
+| 验证返回 `verification_failed` | 确认端点支持所选请求格式，再检查凭据、模型权限和配额 |
 | 验证成功，但 Run 无法访问模型 | Sandbox 的出站网络和选定的模型凭据交付模式 |
 | 文本回答正常，但 Tool 调用失败 | Harness 的 Tool 支持、模型的 Tool 调用行为及所绑定 Tool 的权限 |
 
-修正连接后，重新验证并启用。首次任务可按[模型配置](/zh-CN/integrations/models)操作；向 Sandbox 交付密钥的方式见[凭据模式](/zh-CN/start/version)。
+修正连接后，重新验证并启用。首次任务可按[模型配置](/zh-CN/integrations/models)操作；向 Sandbox 交付密钥的方式见[凭据模式](/zh-CN/operate/credentials)。

@@ -1,89 +1,51 @@
 ---
-title: "Propose changes and prepare contributions"
-description: "Describe the concrete user problem and desired behavior before selecting modules."
+title: "Propose a change and prepare a pull request"
+description: "Explain the user problem, choose the right scope, and give reviewers a clear implementation and verification record."
 ---
 
-Use the main repository, [NexusFox88/Hexagon](https://github.com/NexusFox88/Hexagon), and its available contribution options. Follow the [contribution guide](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/CONTRIBUTING.md) and include the patch, design context and actual verification records.
+Submit product contributions to [NexusFox88/Hexagon](https://github.com/NexusFox88/Hexagon). For public documentation changes, use [NexusFox88/hexagon-docs](https://github.com/NexusFox88/hexagon-docs) and the [documentation contribution guide](/en/contribute/documentation).
 
-See the [Apache-2.0 LICENSE](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/LICENSE). This page introduces no CLA, maintainer response deadline, or unestablished governance process.
+## Start with the behavior you want to improve
 
-## Decide when a design is needed
+Describe the trigger, what happens today and what the user should experience after the change. For a small fix, a short description and focused regression test may be enough. Changes to public APIs, credentials, tenancy, lifecycle or several modules need a design before implementation.
 
-A local fix can use a short problem, trigger, before/after behavior, and validation. Cross-module state, public API, credentials, tenancy, lifecycle, and migration changes need a design covering the user journey, boundaries, alternatives, failure modes, migration/rollback, verification, and documentation.
+Before changing product behavior, read the [architecture](https://github.com/NexusFox88/Hexagon/blob/main/docs/architecture.md), [acceptance requirements](https://github.com/NexusFox88/Hexagon/blob/main/testing/acceptance.md) and [contribution guide](https://github.com/NexusFox88/Hexagon/blob/main/CONTRIBUTING.md). Keep the required user journey intact when current implementation or tests fall short.
 
-Before behavior changes read [architecture](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/architecture.md), [acceptance](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/acceptance.md), and the [code map](/en/contribute/codebase). Do not remove requirements to satisfy existing tests. Do not scatter provider branches through generic orchestration or use raw guest credentials as a compatibility fallback.
+## Explain cross-module decisions
 
-## Learn from a concrete change
+A design should cover:
 
-E2B OCI preparation is a cross-module example: selecting a public OCI Harness requires preparing a Session-owned Template before allocating compute. The design must cover Template/build receipts, unknown build outcomes, recovery, and compute-before-template cleanup, not only image pulling. Its [increment evidence](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-e2b-oci-preparation.md) preserves model-output failures and later scoped passes. It illustrates evidence boundaries, not a new execution for this page.
+- The user journey and expected result.
+- Resource ownership, API changes and state transitions.
+- Alternatives and the reason for the chosen approach.
+- Credential delivery, tenant checks and recovery from unknown remote outcomes.
+- Migration, rollback, testing and affected documentation.
 
-Suggested design order: problem/success journey → current constraints → object/API/state changes → alternatives/tradeoffs → credentials/tenancy → unknown outcomes/cleanup → migration/rollback → actual checks and gaps.
+For example, adding a Sandbox provider that builds an image before creating compute introduces two resource lifecycles. Explain who owns the image, where its build receipt is saved, how a lost response is reconciled and how both resources are cleaned up. Also explain how users see progress and recover from failures.
 
-## Prepare reviewable work
+Keep provider-specific behavior in its adapter. Preserve explicit credential-delivery consent; do not silently switch an unsupported native mode to guest-visible credentials. The [code map](/en/contribute/codebase) identifies the main implementation boundaries.
 
-Follow the actual [PR template](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/.github/PULL_REQUEST_TEMPLATE.md):
+## Prepare the pull request
 
-```text
-Problem and resulting behavior
-- Trigger, previous behavior, observable result after the change.
+Use the repository's [pull request template](https://github.com/NexusFox88/Hexagon/blob/main/.github/PULL_REQUEST_TEMPLATE.md):
 
-Affected contracts
-- Relevant API / Python / TypeScript / Console / Runtime / Connector changes.
-
-Verification actually run
-- Actual commands, exit results, evidence paths, and scope.
-
-Remaining limitations
-- Unexecuted checks, known constraints, unresolved resources, next actions.
-```
-
-Describe the final implementation, not the whole discussion history. Include abandoned alternatives only when they explain a material tradeoff. UI changes require both-language and keyboard/focus/accessibility review under the [Console contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/console-design.md); browser-native dialogs do not replace product components.
-
-## Example: describe a verified local fix
-
-The following adapts the [2026-11-16 Fleet quota diagnosis record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-16-fleet-quota-audit.md). It illustrates a description, not a newly created or published PR or verification rerun for this page.
-
-**Suggested title: Show quota reasons for rejected resource creation in Fleet**
-
-**Problem and resulting behavior**
-
-When a Provider explicitly rejects Sandbox creation, the database already retains `sandbox_quota_exceeded`, but Fleet only returns reasons for unknown operations. The Console therefore cannot show its existing quota guidance. Return a sanitized reason for rejected operations too, while continuing to omit it for completed operations, so users can distinguish definite rejection from uncertain creation.
-
-**Affected contracts**
-
-Update the Fleet resource-operation projection and regression assertions. Preserve tenant filtering without adding raw upstream responses or changing creation/cleanup semantics. The Console can use existing English and Chinese guidance.
-
-**Verification actually run**
-
-The historical record reports a local PostgreSQL regression pass of 54 files / 154 tests. Type checking subsequently exposed missing constructor dependencies in the new test fixture. After correction, npm run check and the full eight-test worker suite passed. A separate retained-state audit covered 32 journeys / 64 primary Runs, including stored replies, artifact digests and cleanup state in the selected records.
-
-**Remaining limitations**
-
-These checks are not fresh cloud execution or an account-wide resource inventory and do not certify other new connectors or every SaaS account. Actual commands and historical scope remain in the original evidence.
-
-This example states the trigger, observable change, interface impact and verification boundaries. It preserves earlier failures and does not compress checks from different times and scopes into an unqualified all-tests-passed claim.
-
-## Questions a cross-module proposal must answer
-
-For E2B OCI preparation, a design should answer at least:
-
-| Question | Decision to explain |
+| Section | Include |
 | --- | --- |
-| Who owns the new resource? | Whether a Template belongs to one Session, how ownership is recorded and whether sharing is allowed |
-| When are intent and receipts saved? | Separation of image_prepare from Sandbox create and persistence of build handles before polling |
-| What if the response is lost? | Exact original-operation lookup and retained uncertainty for zero or multiple matches |
-| What is the closure order? | Compute cleanup before its owned Template, and how unconfirmed steps prevent closed state |
-| Where does the user see progress? | API operation records, Console state, bilingual copy and failure exits |
-| What remains outside scope? | Private images, shared caching and untested protocols cannot be inferred from a public-image pass |
+| Problem and resulting behavior | A concrete trigger, the old result and the new result |
+| Affected contracts | Relevant API, SDK, Console, Runtime or connector changes |
+| Verification actually run | Commands, results and links to relevant sanitized records |
+| Remaining limitations | Checks not run, known constraints and unresolved cleanup |
 
-Separate the proposal from actual verification. Put unexecuted steps in the acceptance plan and add scoped results after execution. A reviewer should understand where irreversible effects occur, who owns recovery and which existing Sessions or configurations are affected without reconstructing those decisions from a code diff.
+For example, a resource-error improvement could say: “When a provider rejects Sandbox creation because quota is exhausted, show the sanitized rejection reason in Fleet so the user can adjust quota before retrying.” Explain the projection change and the regression test without including raw provider responses or unrelated test history.
 
-## Checks and evidence
+Describe the final implementation. Include an abandoned alternative only when it explains an important tradeoff. Keep examples and both-language documentation aligned with changed behavior.
 
-Run existing package.json checks appropriate to the change using a dedicated test database. Separate deterministic fixtures from real provider/model acceptance. Check both SDKs for API changes, and failures/recovery/cleanup for lifecycle changes. Do not implicitly use personal cloud credentials in routine documentation or external-contribution pipelines.
+## Verify the affected behavior
 
-Public reports contain sanitized conclusions; retain original resource IDs privately for cleanup. Exclude secrets, database backups, user prompts, and .local. Later passes do not erase failures. Missing evidence remains unverified.
+Use the [testing guide](/en/contribute/testing) and an isolated test database. API changes need Python and TypeScript coverage; lifecycle changes need failure, recovery and cleanup checks. Real provider/model tests are separate from deterministic fixtures.
 
-Before handoff, align implementation, examples, related documentation, and translations and retain limitations. Commits, PR creation, and publishing depend on task authorization and actual project intake; this product-documentation task performs none of them.
+Console changes require complete English and Chinese catalogs plus browser review of keyboard behavior, focus and accessibility. Follow the [Console design contract](https://github.com/NexusFox88/Hexagon/blob/main/docs/console-design.md).
 
-Next: [testing and evidence](/en/contribute/testing), [documentation maintenance](/en/contribute/documentation).
+Keep public reports free of secrets, private resource IDs, raw user content and database backups. Retain resource identifiers in private records until cleanup is confirmed. Report a check as passed only after running it and examining its result.
+
+The project uses [Apache-2.0](https://github.com/NexusFox88/Hexagon/blob/main/LICENSE). Follow the contribution options and policies shown in the repository when submitting your work.

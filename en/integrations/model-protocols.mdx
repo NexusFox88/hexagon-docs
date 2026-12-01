@@ -15,11 +15,11 @@ Choose the protocol your model endpoint exposes: Messages, Chat Completions or R
 
 | Harness / Runtime protocol | Messages | Chat Completions | Responses |
 | --- | --- | --- | --- |
-| Built-in Pi 1.5.2 / OpenCode 1.2.27 | Declared | Declared | Declared |
-| pi-v1 / opencode-v1 / openclaw-v1 | Declared | Declared | Declared |
-| codex-v1 | Unsupported | Unsupported | Declared |
-| hermes-v1 | Unsupported | Declared | Unsupported |
-| claude-code-v1 / deepseek-v1 / aider-v1 / hexagon-json-v1 | Declared | Unsupported | Unsupported |
+| Built-in Pi 1.5.2 / OpenCode 1.2.27 | Supported | Supported | Supported |
+| pi-v1 / opencode-v1 / openclaw-v1 | Supported | Supported | Supported |
+| codex-v1 | Unsupported | Unsupported | Supported |
+| hermes-v1 | Unsupported | Supported | Unsupported |
+| claude-code-v1 / deepseek-v1 / aider-v1 / hexagon-json-v1 | Supported | Unsupported | Unsupported |
 
 These are the protocols implemented by Hexagon's adapters. For an OCI Harness, use the protocol and version registered with that image.
 
@@ -37,8 +37,8 @@ Responses connection validation uses `store: false`. Server-hosted built-in tool
 | --- | --- |
 | `incompatible_model` during preflight | The Harness's protocol and the model connection's provider identifier |
 | Connection validation fails | Control-plane outbound network, credentials, model ID and quota |
-| `model_response_invalid` | Whether the endpoint returns the response format for the selected protocol |
+| Validation returns `verification_failed` | Confirm the endpoint accepts the selected request format, then check credentials, model access and quota |
 | Validation succeeds but a Run cannot reach the model | Sandbox outbound network and the chosen model credential delivery mode |
 | Text responses work but a Tool call fails | Harness Tool support, the model's Tool-call behavior and the bound Tool's permissions |
 
-After correcting a connection, validate and enable it again. For the first task, follow [model setup](/en/integrations/models); for permission to deliver keys into a Sandbox, see [credential modes](/en/start/version).
+After correcting a connection, validate and enable it again. For the first task, follow [model setup](/en/integrations/models); for permission to deliver keys into a Sandbox, see [credential modes](/en/operate/credentials).

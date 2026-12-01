@@ -3,6 +3,8 @@ title: "Security boundaries"
 description: "Separate tenant authorization, business ownership and explicit model or Tool credential delivery."
 ---
 
+When you build an application on Hexagon, configure three controls: which users can access each task, where service credentials are delivered, and which Tool operations need approval.
+
 ## Credential policy
 
 | Credential | Boundary |
@@ -23,7 +25,7 @@ Behavioral identity/instructions are prompt content, not authentication. Tenant 
 
 Authorization supplies usable account credentials; approval permits a specific operation. Ordinary application Tokens cannot decide management approvals. Cancellation, revocation, and connection deletion cannot retroactively undo external writes.
 
-## The current identity model
+## Identity and access scope
 
 | Identity or identifier | Actual role | What it does not establish |
 | --- | --- | --- |
@@ -34,3 +36,11 @@ Authorization supplies usable account credentials; approval permits a specific o
 | Agent identity / instructions | Behavioral prompt content | Authentication or permission grants |
 
 The local Console has a dedicated browser bootstrap identity. This is different from distributing persistent owner/application Tokens to a business frontend. Your browser talks to your application backend, which checks the business user's relationship to each Session / Run before using its protected server-side Token. Another valid Session ID in the same tenant can pass the control plane's tenant check, so business ownership checks remain necessary.
+
+## Check task ownership in your backend
+
+Suppose Alice and Bob use your application, which connects to one Hexagon tenant. Save Alice’s business-user ID alongside the Session ID when you create her task. Before returning events, results, artifacts or preview access, check that the authenticated user owns that task. Apply the same check before accepting a follow-up message or cancellation.
+
+Keep the Hexagon application Token on your backend. Use a separately protected management client for connection changes and approval decisions. Passing a Session ID from the browser does not replace the ownership lookup.
+
+Next: [backend integration](/en/build/backend-integration), [Tool approval](/en/build/approvals), or [credential rotation](/en/operate/credentials).

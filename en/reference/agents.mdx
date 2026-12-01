@@ -1,5 +1,5 @@
 ---
-title: "Agent template HTTP contract"
+title: "Agent templates API"
 description: "Agents are optional reusable configuration templates. A revision does not rewrite already-created Sessions."
 sidebarTitle: "Agent templates"
 ---
@@ -13,6 +13,8 @@ Create accepts a strict Agent definition. Revise and preflight embed that same s
 | Field | Requirement / default |
 | --- | --- |
 | `name` | Required string, 1–200 characters |
+| `credential_mode` | Model credential delivery: `provider_native` (default) or explicit `sandbox`; native mode requires a compatible Sandbox adapter |
+| `output_schema` | Optional structured-result schema; constraints in [Sessions API](/en/reference/sessions) |
 | `harness` | Required strict `{id:string,version:string}`, exact registered pair |
 | `identity`, `instructions`, `context` | Optional initialization fields; constraints in [Session reference](/en/reference/sessions) |
 | `variables`, `env` | Environment maps with the same restrictions as Sessions; variables preferred; nonempty env plus variables rejected |
@@ -20,18 +22,20 @@ Create accepts a strict Agent definition. Revise and preflight embed that same s
 | `network` | Default `{mode:"unrestricted",allowed_hosts:[]}`; alternate mode allowlist |
 | `required_capabilities` | String array, default `[]` |
 | `tools` | Array of strict `{name,required_at_start}`; name matches `^[a-z][a-z0-9_]*$`, required_at_start defaults true; array defaults empty |
-| `bindings` | Optional strict object: required Sandbox/model connection UUIDs, optional tools/connections UUID maps defaulting to `{}` |
+| `bindings` | Optional strict object: required Sandbox/model connection UUIDs, optional tools UUID map defaulting to `{}`; legacy connections must remain empty |
 
-Tool names must be unique. Harness must support requested initialization/Tools. Saved binding IDs are checked for tenant ownership and appropriate kinds; configuration validity is not a live execution receipt. Optional-at-start Tools still require their bindings when creating a Session. Agent tools are declarations in an array, whereas Session tools are name-to-connection mappings.
+`credential_mode: sandbox` exposes the model credential to Sandbox code. Choose `provider_native` when using a supported native-delivery adapter. A Session may explicitly override the template's credential mode; its Tool policies remain on the bound Connections.
+
+Tool names must be unique. Harness must support requested initialization/Tools. Saved binding IDs are checked for tenant ownership and appropriate kinds; use preflight to check the complete connection combination before creating a Session. Optional-at-start Tools still require their bindings when creating a Session. Agent tools are declarations in an array, whereas Session tools are name-to-connection mappings.
 
 ## Create, list and read
 
 `POST /v1/agents` returns **201** with `id`, `name`, `definition`, `env_names`, `revision`, `archived_at`, `created_at`, `updated_at`. Environment values are saved separately and not returned in definition. The initial revision is also recorded in revision history.
 
-Save this minimal definition as `agent-definition.json`. It intentionally omits connection defaults:
+Save this minimal definition as `agent-definition.json`. It omits connection defaults and explicitly selects model credential delivery into the Sandbox:
 
 ```json
-{"name":"Project reviewer","harness":{"id":"pi","version":"1.5.2"},"instructions":"Report actual tests and explain limitations."}
+{"name":"Project reviewer","credential_mode":"sandbox","harness":{"id":"pi","version":"1.5.2"},"instructions":"Review the project and summarize recommended changes."}
 ```
 
 ```sh
@@ -53,13 +57,13 @@ These examples assume the API origin without `/v1` and a suitable backend token.
 
 ## Preflight an unsaved definition
 
-`POST /v1/agents/preflight` accepts strict `{definition,bindings}`. The top-level bindings object requires sandbox_connection_id and model_connection_id UUIDs, with tools/connections maps defaulting to empty. It evaluates the definition using those explicit bindings; do not assume any definition.bindings automatically supplies them.
+`POST /v1/agents/preflight` accepts strict `{definition,bindings}`. The top-level bindings object requires sandbox_connection_id and model_connection_id UUIDs, with a tools map defaulting to empty. Legacy `connections` must be empty; nonempty maps return `400 protected_http_retired_use_tools`. It evaluates the definition using those explicit bindings; do not assume any definition.bindings automatically supplies them.
 
 Save as `agent-preflight.json`, replacing both placeholder connection IDs:
 
 ```json
 {
-  "definition":{"name":"Project reviewer","harness":{"id":"pi","version":"1.5.2"}},
+  "definition":{"name":"Project reviewer","credential_mode":"sandbox","harness":{"id":"pi","version":"1.5.2"}},
   "bindings":{"sandbox_connection_id":"00000000-0000-4000-8000-000000000001","model_connection_id":"00000000-0000-4000-8000-000000000002"}
 }
 ```
@@ -70,7 +74,7 @@ curl --fail-with-body --silent --show-error \
   --data-binary @agent-preflight.json "$HEXAGON_API_URL/v1/agents/preflight"
 ```
 
-Success is **200** with the Session preflight readiness/combination/lifecycle/connection-boundary object. No Agent or Session is inserted. This invokes credential-ingress readiness and local compatibility checks, not a cloud task. See [Session preflight](/en/reference/sessions) for scope and errors.
+Success is **200** with `ready`, `readiness`, `combination`, `lifecycle`, `connections` and `tool_execution`, matching Session preflight. No Agent or Session is inserted. This checks connection readiness, credential modes, Tool execution policies and component compatibility. It does not allocate compute or call a model. See [Session preflight](/en/reference/sessions) for scope and errors.
 
 ## Revise with optimistic concurrency
 
@@ -79,7 +83,7 @@ Success is **200** with the Session preflight readiness/combination/lifecycle/co
 Environment is the exception: omitting both variables and env preserves the old values; supplying either replaces the entire map; an explicit empty map clears it. The response reveals only names. Save the complete intended update as `agent-revision.json`:
 
 ```json
-{"expected_revision":1,"definition":{"name":"Project reviewer","harness":{"id":"pi","version":"1.5.2"},"instructions":"Explain each change and its actual verification."}}
+{"expected_revision":1,"definition":{"name":"Project reviewer","credential_mode":"sandbox","harness":{"id":"pi","version":"1.5.2"},"instructions":"Review the project and prioritize correctness issues."}}
 ```
 
 ```sh
@@ -115,4 +119,4 @@ curl --fail-with-body --silent --show-error --request POST \
 
 Archived templates remain readable, cannot be revised or used to create new Sessions (including by selecting an older revision), and do not close their existing Sessions. Closing those resources remains a separate lifecycle action.
 
-Malformed strict input returns `400 invalid_request`; missing/foreign templates return `404 agent_not_found`. Validation may fail before template lookup, so clients must inspect the actual error code. Other compatibility, environment, initialization and binding failures follow the shared definition/Session rules. Sources: [Agent schemas and operations](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/sessions.ts), [routes and role checks](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts).  Next: [template workflow](/en/build/agent-templates), [HTTP overview](/en/reference/http).
+Malformed strict input returns `400 invalid_request`; missing/foreign templates return `404 agent_not_found`. Validation may fail before template lookup, so clients must inspect the actual error code. Other compatibility, environment, initialization and binding failures follow the shared definition/Session rules. Sources: [Agent schemas and operations](https://github.com/NexusFox88/Hexagon/blob/main/modules/execution/sessions.ts), [routes and role checks](https://github.com/NexusFox88/Hexagon/blob/main/apps/control-plane/server.ts).  Next: [template workflow](/en/build/agent-templates), [HTTP overview](/en/reference/http).

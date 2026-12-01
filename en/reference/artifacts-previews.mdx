@@ -1,12 +1,17 @@
 ---
-title: "Artifacts and private previews HTTP contract"
+title: "Artifacts and private previews API reference"
 description: "Artifacts are exported bytes retained by the control plane; private previews grant temporary access to a live HTTP port in a Session."
 sidebarTitle: "Artifacts and previews"
 ---
 
 Use artifacts for results that must survive Session closure. Use previews to inspect the running application. Neither API publishes a production website.
 
-All four management operations below allow owner and application tokens, subject to tenant ownership. Set `HEXAGON_API_URL` to the control-plane origin without `/v1`, and provide the indicated resource IDs and trusted backend token. Preview routes are registered only when the preview service is configured.
+## Before you start
+
+- Set `HEXAGON_API_URL` to your control-plane origin without `/v1`, and `HEXAGON_API_TOKEN` to an owner or application token kept in your backend. Resources must belong to that token's tenant.
+- To download a result, set `HEXAGON_RUN_ID` to the producing Run, then copy an artifact's `id` from its list into `HEXAGON_ARTIFACT_ID`. The [artifact guide](/en/build/artifacts) explains how to request exported files.
+- To preview an application, set `HEXAGON_SESSION_ID` to its open Session. Start the HTTP server in its cloud Sandbox first and use that server's port when creating the grant. The control plane must have its preview service configured; see [private previews](/en/build/private-preview).
+- Save the preview response's `id` as `HEXAGON_PREVIEW_ID` so you can revoke access later.
 
 ## List exported artifacts
 
@@ -52,7 +57,7 @@ Use a new private download directory and your own destination filename. On a fai
 
 Capture limits are 64 files per manifest, 4 MiB decoded bytes per file and 8 MiB total. Names are relative, at most 512 characters, and reject path traversal, backslashes and control characters. Canonical Base64 and digest integrity are checked during capture. Repeated capture of the same Run/name with identical content is tolerated; a different hash yields `artifact_conflict`. These are worker-capture constraints, not fields to POST to the public download route. See [limits](/en/reference/limits).
 
-Closure preserves exported bytes and Run records independently of the Sandbox. A file that exists only in the workspace is not automatically an artifact. Verify downloads after closure for your journey; retention is not a substitute for your deployment's backup policy.
+Closure preserves exported bytes and Run records independently of the Sandbox. A file that exists only in the workspace is not automatically an artifact. Include retained artifacts in your control-plane backup policy.
 
 ## Interpret download results
 
@@ -64,7 +69,7 @@ Closure preserves exported bytes and Run records independently of the Sandbox. A
 | Nonzero curl exit status or mismatching size/digest | Do not deliver the destination file as a valid result; keep the expected metadata and investigate |
 | `Range` request receives 200 with full content | Treat it as a complete response, not a partial segment; never append it to an existing partial file |
 
-The configured control plane’s response hook emits `Cache-Control: no-store` for these management responses. Do not infer the wire value solely from the download handler’s local header assignment. Current HTTP checks also observe a full 200 response for `If-None-Match`; there is no supported ETag-based conditional-download workflow here. Redownload into a fresh destination and validate the complete bytes.
+Downloads use `Cache-Control: no-store` and do not support ETag-based conditional downloads. Download the complete file into a fresh destination and check its size and digest.
 
 ## Create a private preview grant
 
@@ -132,4 +137,4 @@ curl --fail-with-body --silent --show-error --request DELETE \
 
 The ID must be a UUID. Unknown/foreign grant returns `404 preview_not_found`. Repeating revocation of an existing grant also succeeds; the row is marked revoked rather than removed. Revocation does not stop the application's server or close the Session. Refresh the browser to verify that new requests are denied; already delivered content cannot be recalled.
 
-Sources: [artifact storage and integrity](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts), [grant lifecycle](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts), [preview proxy](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/preview-server.ts), [HTTP routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts). Next: [artifact workflow](/en/build/artifacts), [preview troubleshooting](/en/build/private-preview), [HTTP overview](/en/reference/http).
+Sources: [artifact storage and integrity](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/artifacts/artifacts.ts), [grant lifecycle](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/previews.ts), [preview proxy](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/preview-server.ts), [HTTP routes](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/server.ts). Next: [artifact workflow](/en/build/artifacts), [preview troubleshooting](/en/build/private-preview), [HTTP overview](/en/reference/http).

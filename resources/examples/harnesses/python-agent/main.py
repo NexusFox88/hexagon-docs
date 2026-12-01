@@ -42,7 +42,7 @@ def main():
               "Before your final answer, use the shell to list that directory and verify every requested deliverable is present and contains the expected output. "
               "Never export credentials. Keep preview servers alive after completing the task. "
               "Tool authorization/approval waits are handled by the platform: wait for the tool result. "
-              "Reply in Chinese with factual results after completing all requested work.")
+              "Reply in the user's language with factual results after completing all requested work.")
     if initialization.get('system'):
         system += '\n\n' + initialization['system']
     for _ in range(50):
@@ -94,5 +94,5 @@ if __name__ == "__main__":
         main()
     except Exception as error:
         # HTTP errors can contain sensitive diagnostics; keep the public result bounded.
-        print(json.dumps({"type": "hexagon.result", "text": "Custom Harness execution failed.", "failed": True, "error_type": type(error).__name__, "http_status": getattr(error, "code", None) if isinstance(getattr(error, "code", None), int) else None}), flush=True)
+        print(json.dumps({"type": "hexagon.result", "text": "Custom Harness execution failed.", "failed": True}), flush=True)
         sys.exit(1)

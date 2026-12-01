@@ -1,12 +1,17 @@
 ---
-title: "产物与私有预览 HTTP 契约"
+title: "产物与私有预览 API 参考"
 description: "产物是由控制平面保留的导出文件内容；私有预览是对 Session 内实时 HTTP 端口的临时访问授权。 需要在关闭 Session 后保留的结果应导出为产物，检查运行中应用使用预览。"
 sidebarTitle: "产物与预览"
 ---
 
 这两个接口都不提供生产网站发布服务。
 
-以下四个管理操作允许 owner 和应用 Token，仍检查租户归属。将 HEXAGON_API_URL 设置为不含 `/v1` 的控制平面 origin，并提供所需资源 ID 和可信后端 Token。只有配置 preview 服务时才注册预览路由。
+## 开始前
+
+- 将 `HEXAGON_API_URL` 设置为不含 `/v1` 的控制平面地址，`HEXAGON_API_TOKEN` 设置为保存在后端的 owner 或应用 Token。资源必须属于该 Token 对应的租户。
+- 下载结果时，将 `HEXAGON_RUN_ID` 设置为产生文件的 Run，再从产物列表复制文件的 `id`，设置为 `HEXAGON_ARTIFACT_ID`。如何要求 Agent 导出文件，见[获取产物](/zh-CN/build/artifacts)。
+- 预览应用时，将 `HEXAGON_SESSION_ID` 设置为应用所在的 open Session。先在云 Sandbox 中启动 HTTP 服务，创建预览时使用该服务的端口。控制平面需要配置预览服务，见[私有预览](/zh-CN/build/private-preview)。
+- 将预览响应的 `id` 保存为 `HEXAGON_PREVIEW_ID`，以便稍后撤销访问。
 
 ## 列出导出产物
 
@@ -52,7 +57,7 @@ curl --fail-with-body --silent --show-error \
 
 捕获限制为每份 manifest 最多 64 个文件，每个解码后最多 4 MiB，总量最多 8 MiB。名称为相对路径，最长 512 字符，拒绝路径穿越、反斜线和控制字符。捕获时检查规范 Base64 和摘要完整性。同一 Run/名称重复捕获相同内容可接受，不同哈希返回 artifact_conflict。这些是 worker 捕获限制，不是向公开下载接口 POST 的字段。详见[限制](/zh-CN/reference/limits)。
 
-关闭 Session 后，导出内容和 Run 历史独立于 Sandbox 保留。仅存在于工作区的文件不会自动变成产物。应针对自己的旅程验证关闭后的下载；产物留存不能替代部署的备份策略。
+关闭 Session 后，导出内容和 Run 历史独立于 Sandbox 保留。仅存在于工作区的文件不会自动变成产物。请将保留的产物纳入控制平面备份。
 
 ## 判断下载结果
 
@@ -64,7 +69,7 @@ curl --fail-with-body --silent --show-error \
 | curl 退出码非零，或大小 / 摘要不匹配 | 不要把目标文件作为有效结果交付；保留预期元数据并调查 |
 | 携带 `Range` 的请求返回 200 和完整内容 | 按完整响应处理，不能把它追加到已有的部分文件末尾 |
 
-已配置服务的控制平面通过响应钩子为这些管理响应发送 `Cache-Control: no-store`。不能仅根据下载处理器内部设置的响应头推断客户端实际收到的值。当前 HTTP 检查也观察到携带 `If-None-Match` 时返回完整的 200 响应；此处没有受支持的基于 ETag 的条件下载流程。重新下载到新的目标文件，并核验完整字节。
+下载响应使用 `Cache-Control: no-store`，不支持基于 ETag 的条件下载。将完整文件下载到新的目标路径，并检查大小和摘要。
 
 ## 创建私有预览授权
 
@@ -132,4 +137,4 @@ curl --fail-with-body --silent --show-error --request DELETE \
 
 ID 必须是 UUID。未知或其他租户的授权返回 `404 preview_not_found`。重复撤销已存在授权也会成功：记录被标记撤销而非删除。撤销不会停止应用服务器或关闭 Session。刷新浏览器验证新请求被拒绝；已经交付到浏览器的内容无法收回。
 
-来源：[产物存储与完整性](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/artifacts/artifacts.ts)、[授权生命周期](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/previews.ts)、[预览代理](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/preview-server.ts)、[HTTP 路由](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts)。下一步：[产物工作流](/zh-CN/build/artifacts)、[预览排障](/zh-CN/build/private-preview)、[HTTP 总览](/zh-CN/reference/http)。
+来源：[产物存储与完整性](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/artifacts/artifacts.ts)、[授权生命周期](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/sandboxes/previews.ts)、[预览代理](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/preview-server.ts)、[HTTP 路由](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/server.ts)。下一步：[产物工作流](/zh-CN/build/artifacts)、[预览排障](/zh-CN/build/private-preview)、[HTTP 总览](/zh-CN/reference/http)。

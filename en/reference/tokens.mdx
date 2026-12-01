@@ -48,6 +48,10 @@ Require exit status 0 before reading the response as a credential; an error body
 
 `POST /v1/tokens/{id}/rotate` takes no required body and returns **200** with the same fields as creation and `Cache-Control: no-store`.
 
+The transaction requires an unrevoked, unexpired application token belonging to this tenant. It revokes that row and inserts a new ID/token, preserving the label and **original expiry**, not extending its lifetime. There is no overlap window: the old token becomes invalid for new authentication when rotation commits. Plan the backend secret update accordingly.
+
+For a gradual rollout, create a separate Token, deploy it and verify access, then revoke the old Token. Use rotation below only when an immediate cutover is appropriate.
+
 ```sh
 umask 077
 curl --fail-with-body --silent --show-error --request POST \
@@ -55,8 +59,6 @@ curl --fail-with-body --silent --show-error --request POST \
   --output application-token-rotated.json \
   "$HEXAGON_API_URL/v1/tokens/$HEXAGON_TOKEN_ID/rotate"
 ```
-
-The transaction requires an unrevoked, unexpired application token belonging to this tenant. It revokes that row and inserts a new ID/token, preserving the label and **original expiry**, not extending its lifetime. There is no overlap window: the old token becomes invalid for new authentication when rotation commits. Plan the backend secret update accordingly.
 
 Repeating rotation with the old ID returns `404 application_token_not_found`; it cannot recover a lost replacement plaintext. The same error covers missing/foreign, owner-role, expired and already revoked targets. On a lost response, use the owner list to inspect/revoke an identified unusable replacement before deliberately issuing another token. Never assume the old token still works because the response was lost. Revocation does not retract a request that has already passed authentication or cancel its Run.
 
@@ -76,11 +78,10 @@ Path IDs are parsed as strings in these routes, not UUID-validated by the route 
 
 ## Role boundary and verification
 
-Application tokens can use the allowed task routes, including Session creation, Run submission/observation/cancel, artifact download, preview/access creation and revocation, and selected Agent/catalog/connection reads. They cannot administer credentials, decide approvals or reconcile unknown Tool outcomes. The exact route classification is generated in the [HTTP inventory](/en/reference/http); a matching route still enforces ownership, validation and state checks.
+Application tokens can use the allowed task routes, including Session creation, Run submission/observation/cancel, artifact download, preview creation and revocation, and selected Agent/catalog/connection reads. They cannot administer credentials, decide approvals or reconcile unknown Tool outcomes. The allowed routes are listed in the [HTTP inventory](/en/reference/http); a matching route still enforces ownership, validation and state checks.
 
 After installing a replacement credential, verify an allowed read using it, and check that the old credential receives 401 on a new request. Keep owner credentials separate from the application backend's runtime token and browser clients. Rotation is a credential operation, not an application deployment or a guarantee of zero downtime.
 
-Sources: [token operations and role allowlist](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts), [authentication](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/api-auth.ts), [route status and headers](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts).
 
 ## Choose recovery by operation
 

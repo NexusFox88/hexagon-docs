@@ -46,22 +46,6 @@ async function decideSelected(runId: string, approvalId: string, approved: boole
 
 查询与决定之间仍可能发生竞态；服务端是最后裁决者。收到 `stale_approval` 时刷新审批和 Run 状态，不创建新的审批对象来绕过状态检查。
 
-## 重复、过期与取消
-
-服务器对相同已记录决定返回原结果；相反决定或不再 pending 的操作不能被改写。上述示例为避免误操作，要求调用前仍是 pending；如果响应丢失，重新查询确认存储的 state / decision 是否匹配用户选择。
-
-取消会使待处理审批失效，迟到的批准不能复活 Run。已经批准并发出的请求可能产生外部效果，取消不保证撤销它。拒绝批准返回工具拒绝结果，让 Harness 处理；它不是自动取消整个任务。
-
-Run 处于等待状态也可能涉及未知 Tool 结果。若已发出写入但响应丢失，应检查调用记录并[对账](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/tool-reconciliation.md)，不能再点一次批准来重做写入。人工填写的对账结论需要外部事实支持。
-
-## 验收完整流程
-
-使用获准的专用测试对象：批准前检查外部写入次数为零，批准后检查一次并核对内容；拒绝时保持零写入；重复同一决定不增加操作；取消与迟到决定不能恢复任务。检查页面刷新后仍显示持久结果，不依赖浏览器内存保存审批。
-
-在应用审计日志中记录业务用户、请求的操作和审批决定。不要记录凭据。
-
-依据：[决定事务](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)、[Token 路由权限](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts)。下一步：[工具授权](/zh-CN/build/tool-authorization)、[持久事件](/zh-CN/build/stream-events)。
-
 ## 恢复丢失的决定响应
 
 在应用请求记录中保留 approval ID 和用户原始选择。超时后，先重新查询该 Run 的审批列表，再显示下一项动作：
@@ -76,6 +60,20 @@ Run 处于等待状态也可能涉及未知 Tool 结果。若已发出写入但�
 
 即使 Run 状态已变化，服务器仍可能返回相同的历史决定。这个幂等响应不表示操作刚刚执行；需要检查当前调用与外部结果。恢复过程中连接变化仍可能使原审批失效。
 
-## 副作用与取消边界的证据
+## 重复、过期与取消
+
+服务器对相同已记录决定返回原结果；相反决定或不再 pending 的操作不能被改写。上述示例为避免误操作，要求调用前仍是 pending；如果响应丢失，重新查询确认存储的 state / decision 是否匹配用户选择。
+
+取消会使待处理审批失效，迟到的批准不能复活 Run。已经批准并发出的请求可能产生外部效果，取消不保证撤销它。拒绝批准返回工具拒绝结果，让 Harness 处理；它不是自动取消整个任务。
+
+Run 处于等待状态也可能涉及未知 Tool 结果。若已发出写入但响应丢失，应检查调用记录并[对账](/zh-CN/operate/reconciliation)，不能再点一次批准来重做写入。人工填写的对账结论需要外部事实支持。
+
+## 验收完整流程
+
+使用获准的专用测试对象：批准前检查外部写入次数为零，批准后检查一次并核对内容；拒绝时保持零写入；重复同一决定不增加操作；取消与迟到决定不能恢复任务。检查页面刷新后仍显示持久结果，不依赖浏览器内存保存审批。
+
+在应用审计日志中记录业务用户、请求的操作和审批决定。不要记录凭据。
+
+
 
 下一步：[未知结果与恢复](/zh-CN/build/recovery)、[凭据与信任边界](/zh-CN/concepts/security-boundaries)、[HTTP API](/zh-CN/reference/http)。

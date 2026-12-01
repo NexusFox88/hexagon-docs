@@ -1,38 +1,41 @@
 ---
-title: "版本与验证范围"
-description: "固定公开产品与 SDK 版本，明确凭据交付要求，区分当前评估与历史证据。"
+title: "版本与升级"
+description: "保持控制平面与 SDK 版本一致，准备升级，并提供可复现的问题反馈。"
 ---
 
-## 公开源码版本
+## 应该安装哪个版本？
 
-当前评估入口固定到 **`30900821d88597e9f2da01511a083adc259b573b`**，核对日期为 2026 年 11 月 30 日。请检出该提交，不跟随变化中的 `main`。Python 与 TypeScript SDK 都从同一检出安装（包版本均声明为 `0.1.0`）；仅凭包版本无法区分源码快照。这是**自行部署的 Developer Preview**，不等于稳定发行版，也不承诺包仓库已有可安装发行物。
+Hexagon 目前是需要自行部署的 **Developer Preview**。请按[安装指南](/zh-CN/start/install)中的源码版本和命令完成部署；Python 或 TypeScript SDK 应从控制平面的同一份源码安装。
 
-该公开提交包含直接交付实现和 11 月 30 日验收记录。记录描述维护者发布前工作树上的执行，没有声明在这个确切 Git SHA 上从头重跑。公开源码可获得与历史验收通过是两个事实；本轮文档审阅没有重新执行云端验收。
+本文档对应提交 [`3090082`](https://github.com/NexusFox88/Hexagon/tree/30900821d88597e9f2da01511a083adc259b573b)。两个 SDK 的包版本均为 `0.1.0`，因此比较行为或反馈问题时，请使用源码提交号来标识安装版本。
 
-## 统一的凭据与网络契约
+在 Hexagon 源码目录运行：
 
-- Sandbox 账户管理凭据留在控制平面。
-- `credential_mode: sandbox` 明确把模型密钥交给 guest；Sandbox 内执行的认证 Tool 还需要单独同意交付 Tool 凭据。
-- `provider_native` 仅在适配器真正实现时把模型密钥隔离在 guest 外。目前文档所述原生实现为 Vercel；E2B 原生模式会被拒绝。不会静默降级。
-- 控制平面主动访问 Runtime，Sandbox 主动访问模型及普通 Tool；不要求凭据监听器、Sandbox 入站回调或 Cloudflared 隧道。
-- 结果收集、审批和显式选择在控制平面执行的 Tool 仍需要控制平面在线。已经交付 guest 的密钥不能收回，需要在上游撤销。
+```bash
+git rev-parse HEAD
+```
 
-## 选择入口
+使用其他版本时，先查看相应的更新说明和 API 变化，再复制本文档中的示例。选择 Sandbox、Harness 和模型时，可参阅[已测试组合](/zh-CN/integrations/verified-combinations)。
 
-| 目标 | 入口 | 证据边界 |
-| --- | --- | --- |
-| 评估执行能力 | [部署](/zh-CN/start/install) → [UI 评估](/zh-CN/start/ui-quickstart)，或[下载运行 SDK 程序](/zh-CN/start/first-session) | 起点为 E2B / Pi 1.5.2 / MiniMax-M3 Chat Completions / Exa，使用自己的账户 |
-| 接入业务任务 | [应用接入旅程](/zh-CN/start/embed) | 有公开持久化和事件回放示例；登录和完整业务 HTTP 流程仍需应用实现 |
-| 比较其他组合 | [已验证组合](/zh-CN/integrations/verified-combinations) | 核对具体 SDK、协议、行为和清理范围 |
+## 升级前准备
 
-## 历史与开发版资料
+按[升级步骤](/zh-CN/operate/upgrades)停止接收新任务、备份数据库和匹配的加密密钥，再安装对应版本的 SDK。确认升级后的服务正常之前，保留旧源码和备份。
 
-11 月 18–20 日基于代理的记录属于历史证据，不证明直接交付、已经移除的 Session access-grant API 或当前网络要求。旧 Vercel/DeepSeek 示例不是推荐的 E2B 入门配置。未来仅开发版指南必须给出公开可访问分支或完整提交，才能提供可复现命令；未公开工作树的证据必须明确标记。
+如果从旧版凭据代理架构升级：
 
-实验性组合和失败记录仍保留。连接校验成功只表示控制平面的配置检查通过，不等于云端执行通过。单台主机的干净安装不等于 Windows/Linux/macOS 支持矩阵或稳定 SLA。
+- 切换到 `direct-v1` 前关闭旧的 `external-v1` Session，再按所需凭据策略创建新 Session。
+- 阅读[凭据管理](/zh-CN/operate/credentials)。Sandbox 直接执行可能让 Agent 代码读取模型和 Tool 密钥，需要分别明确选择交付策略。
+- 移除已停用的 Session access-grant API 调用。查询连接状态和撤销 Tool 绑定请使用 [Session 访问 API](/zh-CN/reference/session-access)。浏览器访问运行中服务的方式见[私有预览指南](/zh-CN/build/private-preview)。
 
-## 反馈与升级
+旧示例和测试报告可能采用凭据代理架构。部署和 API 调用请使用当前指南；历史报告仅适用于其中列明的配置。
 
-通过 [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues) 提供产品 SHA、SDK 源码版本、Harness 版本、协议和脱敏错误阶段。不要上传密钥、owner token 或私有资源台账；未知云操作的 ID 私下保留用于协调。升级前备份数据库和匹配的加密密钥。旧 `external-v1` Session 不能在静默切换为 `direct-v1` 后继续执行。
+## 获取帮助
 
-源码契约与验收记录: [credentials](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/secret-management.md), [November 30 journey](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md), [support](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/release/support.md).
+在 [GitHub Issues](https://github.com/NexusFox88/Hexagon/issues) 提交问题，并提供：
+
+- 控制平面与 SDK 的源码提交号。
+- Sandbox 供应商、Harness 版本和模型协议。
+- 复现步骤、预期结果和实际错误。
+- 已移除凭据及私有内容的相关日志。
+
+云操作失败时，在私有记录中保留资源 ID，以便后续清理。不要把 API Key、owner token 或私有资源台账放进公开 Issue。也可先按[故障排查](/zh-CN/operate/troubleshooting)尝试恢复。

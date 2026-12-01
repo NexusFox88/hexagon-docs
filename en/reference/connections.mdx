@@ -1,6 +1,6 @@
 ---
-title: "Connections HTTP contract"
-description: "Connections describe tenant-owned Sandbox, model, Tool or protected HTTP services."
+title: "Connections API"
+description: "Create, validate and manage Sandbox, model and Tool connections."
 sidebarTitle: "Connections"
 ---
 
@@ -8,7 +8,34 @@ Application tokens may list/read connections; creation, updates, validation, dis
 
 ## Create and read
 
-`POST /v1/connections` accepts a strict object: required kind (`sandbox`, `model`, `tool`, `http`), nonempty provider, name (1–200 characters), optional config (object, default `{}`), optional credential (1–32,768 characters) or secret_id (managed Secret UUID). Credential and secret_id are mutually exclusive. The selected adapter parses config; the generic object schema is not proof that arbitrary provider fields are valid. A referenced managed Secret must exist and be enabled.
+`POST /v1/connections` accepts a strict object: required kind (`sandbox`, `model`, `tool`), nonempty provider, name (1–200 characters), optional execution (see below), optional config (object, default `{}`), optional credential (1–32,768 characters) or secret_id (managed Secret UUID). Credential and secret_id are mutually exclusive. The selected adapter validates its provider-specific config fields. A referenced managed Secret must exist and be enabled.
+
+`kind: http` is retired and returns `400 protected_http_retired_use_tools`. Configure an [HTTP Tool](/en/integrations/http-tools) with `kind: tool` instead.
+
+### Tool execution policy
+
+Set `execution` explicitly when creating a Tool connection:
+
+| Field | Values and behavior |
+| --- | --- |
+| `execution.location` | Required within `execution`: `sandbox` or `control_plane` |
+| `execution.credential_mode` | `provider_native` (default) or `sandbox`; authenticated Sandbox execution requires `sandbox` |
+
+For control-plane execution, including operations requiring approval:
+
+```json
+{"execution":{"location":"control_plane","credential_mode":"provider_native"}}
+```
+
+For Sandbox execution with explicit credential delivery:
+
+```json
+{"execution":{"location":"sandbox","credential_mode":"sandbox"}}
+```
+
+These are fields to include in a complete connection request. New Tool connections that omit `execution` default to `sandbox` with `provider_native`, which fails validation for authenticated Tools. Anonymous MCP is exempt from the credential-delivery requirement. Sandbox execution rejects any selected approval-required operation with `tool_sandbox_approval_unsupported`; use control-plane execution for those operations. Authenticated Sandbox execution without the required mode returns `tool_native_credentials_unsupported` in the validation result.
+
+The connection policy controls Tool execution. Model credential delivery is selected when creating a Session, through its `credential_mode`. See [Tool authorization](/en/build/tool-authorization).
 
 Prepare `connection-create.json` using the provider-specific [integration guide](/en/integrations/choose). Keep credential-bearing files private. There is no universal JSON body that configures every provider.
 
@@ -18,7 +45,7 @@ curl --fail-with-body --silent --show-error \
   --data-binary @connection-create.json "$HEXAGON_API_URL/v1/connections"
 ```
 
-Success is **201** with a connection projection: id, kind, provider, name, config, status, enabled, version, validation, created_at, updated_at, has_credential and secret_id. Secret_id here is the managed Secret reference, not the internal encrypted-envelope ID; plaintext credentials are absent. Creation does not validate or enable the connection, and has no idempotency key. Omitting a credential can be appropriate for a later OAuth flow or anonymous MCP, but does not make other providers ready.
+Success is **201** with a connection projection: id, kind, provider, name, config, execution, status, enabled, version, validation, created_at, updated_at, has_credential and secret_id. Secret_id here is the managed Secret reference, not the internal encrypted-envelope ID; plaintext credentials are absent. Creation does not validate or enable the connection, and has no idempotency key. Omitting a credential can be appropriate for a later OAuth flow or anonymous MCP, but does not make other providers ready.
 
 `GET /v1/connections` returns **200**, `{connections:[...]}`, nondeleted entries ordered by creation time, no pagination. `GET /v1/connections/{id}` returns **200** with one projection. Path IDs use UUID validation. Missing/deleted/foreign connections return `404 connection_not_found`.
 
@@ -33,9 +60,9 @@ Config and validation can contain account/configuration metadata; absence of cre
 
 ## Patch, validate, then enable
 
-`PATCH /v1/connections/{id}` accepts strict optional name, config, credential, secret_id and enabled:boolean. Kind/provider cannot be changed. Supplied config replaces the adapter config rather than merging it. Omitted fields retain their value. Credential and secret_id remain mutually exclusive; supplying a direct credential clears the managed Secret association. Null is not a general clear operation.
+`PATCH /v1/connections/{id}` accepts strict optional name, config, execution, credential, secret_id and enabled:boolean. Kind/provider cannot be changed. Supplied config replaces the adapter config rather than merging it. Omitted fields retain their value. Credential and secret_id remain mutually exclusive; supplying a direct credential clears the managed Secret association. Null is not a general clear operation.
 
-Config/credential/secret_id presence resets status to draft, disables the connection and clears validation, even when the supplied value is equivalent. Every accepted patch increments version, including name-only or empty patches. There is no expected_version check. Attempting to enable in the same request as such a change, or enabling a non-ready row, returns `409 validation_required`. Enabling against a disabled/deleted managed Secret returns `409 secret_disabled`.
+Config/execution/credential/secret_id presence resets status to draft, disables the connection and clears validation, even when the supplied value is equivalent. Every accepted patch increments version, including name-only or empty patches. There is no expected_version check. Attempting to enable in the same request as such a change, or enabling a non-ready row, returns `409 validation_required`. Enabling against a disabled/deleted managed Secret returns `409 secret_disabled`.
 
 ```sh
 curl --fail-with-body --silent --show-error --request PATCH \
@@ -43,7 +70,7 @@ curl --fail-with-body --silent --show-error --request PATCH \
   --data '{"enabled":false}' "$HEXAGON_API_URL/v1/connections/$HEXAGON_CONNECTION_ID"
 ```
 
-`POST /v1/connections/{id}/validate` may contact the external provider and, for OAuth, refresh credentials. It returns **200** with the updated connection even when verification failed: inspect status (ready/invalid) and validation.code. Success preserves enabled rather than automatically enabling; failure disables. Validation includes checked_at and the version it checked. If the connection changes during remote validation, the result cannot bless the new configuration: `409 connection_changed_during_validation`.
+`POST /v1/connections/{id}/validate` may contact the external provider and, for OAuth, refresh credentials. It returns **200** with the updated connection even when verification failed: inspect status (ready/invalid) and validation.code. Success preserves enabled rather than automatically enabling; failure disables. Validation includes checked_at and the version it checked. Successful verification also reports `verification_scope: control_plane` and `sandbox_execution: not_checked`; run a task to check access from inside the Sandbox. If the connection changes during remote validation, the result cannot bless the new configuration: `409 connection_changed_during_validation`.
 
 ```sh
 curl --fail-with-body --silent --show-error --request POST \
@@ -118,4 +145,4 @@ curl --fail-with-body --silent --show-error --request DELETE \
 
 Deletion does not clean up a Session for you, delete a managed Secret or revoke Provider credentials. Repeated deletion returns `404 connection_not_found`. Other shared errors include `400 invalid_request`, `400 ambiguous_credential`, `400 unsupported_connection_provider`, and managed Secret errors. Inspect returned validation on HTTP 200 instead of equating transport success with readiness.
 
-Sources: [connections](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/connections/connections.ts), [usage queries](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/connections/usage.ts), [routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts).  For consent and flow-state responses, see the [OAuth contract](/en/reference/oauth). Next: [connection workflow](/en/build/connection-lifecycle), [HTTP overview](/en/reference/http).
+Sources: [connections](https://github.com/NexusFox88/Hexagon/blob/main/modules/connections/connections.ts), [usage queries](https://github.com/NexusFox88/Hexagon/blob/main/modules/connections/usage.ts), [routes](https://github.com/NexusFox88/Hexagon/blob/main/apps/control-plane/server.ts).  For consent and flow-state responses, see the [OAuth contract](/en/reference/oauth). Next: [connection workflow](/en/build/connection-lifecycle), [HTTP overview](/en/reference/http).

@@ -1,17 +1,17 @@
 ---
 title: "接入 Instabox"
-description: "Instabox 提供文件、命令、私有访问和原生 suspend/resume。 当前不声明 OCI、网络 allowlist 或原生 Org Secret 集成。"
+description: "使用 Instabox 模板运行 Agent，支持私有预览和原生暂停恢复。"
 ---
 
-账户验证、真实创建、任务执行和最终清理是独立检查，不能由其中一项成功推断其他项。
+Instabox 提供基于模板的工作区、原生暂停恢复，以及通过 SSH 访问的私有预览。此连接器不提供 OCI 镜像、域名允许列表和原生 Org Secrets；需要这些功能时，可比较其他 [Sandbox 服务商](/zh-CN/integrations/sandboxes)。
 
 ## 主机与账户前提
 
-控制平面需要可运行的 OpenSSH `ssh` 和 `ssh-keygen`，支持 ed25519 密钥生成；连接验证会检查这些条件。管理端 HTTPS 与 SSH 入口必须可达。某个平台能启动 Hexagon，不代表其 SSH 工具与私有传输已验证。
+控制平面需要可运行的 OpenSSH `ssh` 和 `ssh-keygen`，支持 ed25519 密钥生成；连接验证会检查这些条件。管理端 HTTPS 与 SSH 入口必须可达。请在运行控制平面的同一主机上执行连接验证。
 
 准备有 machine 读取、创建和删除权限的 API key。config 只有 template，默认 agent-browser；可用的明确模板版本取决于账户。标识最多 128 字符，以小写字母或数字开始，其余允许小写字母、数字、点、@、下划线和连字符。
 
-以下使用本地管理客户端，hosted 初始化见[自托管](/zh-CN/operate/self-host)。保存返回 ID 后复用，不重复创建连接。
+设置本地环境变量 `INSTABOX_API_KEY`，再选择任一示例连接已运行的本地控制平面。远程客户端配置见[自托管](/zh-CN/operate/self-host)。保存返回的连接 ID，用于绑定 Session。
 
 ```python
 import os
@@ -43,9 +43,17 @@ await client.updateConnection(connection.id, { enabled: true });
 
 验证检查 OpenSSH 并列举 machines，不运行模型。ready 后明确启用。更新模板或凭据后重新验证并启用；已有 Session 保持固定配置。创建明确不选择账户 Vault/Org Secrets，API key 留在控制平面；用户主动配置的 Agent env 仍可被 guest 读取。
 
+## 启动首个 Session
+
+使用此服务商时，将 Session 的模型 `credential_mode` 设为 `sandbox`，并明确允许把模型密钥交付到 Sandbox。连接器不支持 `provider_native`；选择该模式会返回 `native_credential_isolation_unsupported`。
+
+Sandbox 账户密钥仍保留在控制平面。guest 代码可以读取以 Sandbox 模式交付的模型密钥。Tool 凭据需单独配置：控制平面 Tool 的密钥保留在服务端，Sandbox Tool 则需要自己的交付设置。详见[凭据设置](/zh-CN/operate/credentials)。
+
+完成下方连接配置并启用后，在 API Playground 选择此连接，生成包含上述设置的 [Python 或 TypeScript 程序](/zh-CN/start/first-session)。选择你需要的 SDK 即可，不必运行两种语言才能完成入门。
+
 ## 执行与私有预览
 
-使用 connection.id，按[首个 Session](/zh-CN/start/first-session)完成双 SDK 的实际任务与产物。当前创建要求 timeout_seconds 为 60—86400 的整数；控制平面承担期限管理，创建不请求 Provider 自动删除。
+使用 connection.id，按[首个 Session](/zh-CN/start/first-session)运行任务并下载产物。当前创建要求 timeout_seconds 为 60—86400 的整数；控制平面承担期限管理，创建不请求 Provider 自动删除。
 
 前台命令最多 600 秒、后台最多 3600 秒。命令返回截断或无效 UTF-8 时失败，不能把部分输出当完整回答。文件写入核对字节数和 SHA-256；读取要求有效 Content-Length 且最多 64 MiB，上层 API 仍可能更严格。
 
@@ -53,32 +61,19 @@ await client.updateConnection(connection.id, { enabled: true });
 
 ## suspend/resume 与清理
 
-空闲使用原生 suspend，下一轮向同一 Session submit 自动 resume。当前策略保留内存与文件系统，但仍需按具体 Harness 验证文件、对话及服务恢复；不能从单轮成功推断休眠成功。
+空闲使用原生 suspend，下一轮向同一 Session submit 自动 resume。暂停会保留内存与文件系统。可按[空闲与唤醒](/zh-CN/build/idle-and-wake)检查所选 Harness 的任务延续。
 
 suspend/resume/create/delete 均有 Provider operation。只有目标机器、操作类型和成功状态匹配才认为操作完成。paused 不是已删除；关闭须完成 delete 并确认 machine 不存在。控制平面停机会影响其负责的到期工作，本地停止不证明远程清理。
 
-## 明确拒绝与未知创建
+## 处理配额与创建错误
 
 只有同步 create 返回 HTTP 429，且结构化 `error.code=quota_exceeded`、没有 operation ID 时，当前实现才把它识别为明确未分配。平台记录 rejected，Run 报 sandbox_quota_exceeded；释放额度并关闭被拒绝 Session 后，才创建新的 Session。原被拒绝 Session 不会自动重试。
 
-普通 429、速率限制、传输错误、操作轮询失败不具有相同含义。创建响应丢失后保留原 operation，并通过精确名字和 metadata 分页查询。**空列表或人工确认“已查看”不证明从未创建**，不能在结果未知时循环创建新资源。
+普通 429、速率限制、传输错误、操作轮询失败不具有相同含义。创建响应丢失后保留原 operation，并通过精确名字和 metadata 分页查询。先通过[资源对账](/zh-CN/operate/reconciliation)确定原创建结果，再决定是否创建替代资源。
 
-仓库记录过 Instabox 管理连接间歇失败和未确认创建；历史成功旅程不能覆盖这些问题。当前账户状态应以实际查询和原始私有记录为准，不能从文档推断已无遗留资源。
 
-## 分阶段记录验收
 
-| 阶段 | 私有记录应保存 | 不能据此推断 |
-| --- | --- | --- |
-| 账户验证 | Connection ID、验证结果和时间 | 创建配额、模型可用或 SSH 服务健康 |
-| 真实创建 | Session、平台 operation、返回的 machine 与 Provider operation ID | 请求超时就等于没有分配 |
-| Agent 任务 | Run ID、实际测试输出、产物哈希与所需预览结果 | machine running 就等于任务成功 |
-| 删除 | 原 machine、删除 operation、终态与缺失检查 | 计算暂停或删除请求已受理就等于清理完成 |
-
-[11 月 16 日恢复记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-16-instabox-p0.md)区分了三个真实云场景：创建响应丢失后找回原带标签的 machine；保存删除回执后中断，恢复时继续轮询原回执；保存回执之前丢失删除响应，恢复时复用相同的稳定删除幂等键。这些是平台实现的 Provider 专属恢复路径，不是让应用通用重发远程副作用的指令。当前源码在没有删除回执时使用 `hexagon-delete-<machine-id>`，已有回执时查询该回执。
-
-同一记录还包含 Python / TypeScript 各自的 Pi 1.5.2 + SiliconFlow international 任务、串行分配，以及等待授权时实际终止 worker 的恢复验证。历史账户的一台机器配额和当时的资源缺失审计结论都有时间范围，不代表当前账户保证。账户验证、故障恢复和完整任务应分别记录。
-
-## 排查与验收
+## 故障排查
 
 | 症状 | 检查 |
 | --- | --- |
@@ -89,7 +84,5 @@ suspend/resume/create/delete 均有 Provider operation。只有目标机器、�
 | instabox_command_output_incomplete | 原任务输出与文件产物，不接受截断结果 |
 | 私有访问失败 | 证书目标、信任、有效期、SSH 网络、应用端口 |
 | instabox_deletion_unconfirmed | 原删除操作与 machine 查询 |
-
-额度较小时串行验证两套 SDK，不删减任何 SDK 的旅程。完成条件包括实际任务、文件完整性、私有访问、两轮恢复、删除确认与产物留存。参阅[执行矩阵](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/execution-matrix.md)与[serverless 证据](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-19-harness-serverless-matrix.json)。
 
 依据：[Instabox 工程指南](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/instabox.md)、[连接器](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/instabox.ts)、[SSH 传输](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/integrations/sandboxes/instabox-transport.ts)。下一步：[对账](/zh-CN/operate/reconciliation)、[故障排查](/zh-CN/operate/troubleshooting)、[已验证组合](/zh-CN/integrations/verified-combinations)。

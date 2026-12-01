@@ -24,7 +24,7 @@ curl --fail-with-body --silent --show-error --get \
 | `id`, `session_id` | Operation and owning Session IDs |
 | `kind`, `state` | Resource operation kind/state; not the Run state |
 | `provider_resource_id` | Recorded remote resource ID, if known |
-| `attempt_count` | Recorded attempt count; not a license to repeat a mutation |
+| `attempt_count` | Lifecycle attempt count; acknowledge/reopen do not increment it |
 | `review_state` | Independent review status, such as automatic/needs_review/acknowledged |
 | `last_checked_at`, `next_check_at` | Inspection/scheduling timestamps, possibly null |
 | `created_at`, `updated_at` | Record timestamps |
@@ -79,28 +79,14 @@ Choose acknowledge only when intentionally acknowledging the unresolved case. To
 3. Kind restore → resume the Session.
 4. Otherwise → call the Session provisioning reconciliation path.
 
-This is a Session-level operation, not a generic read-only Provider lookup. It may perform the lifecycle work authorized by that path. It must retain the original operation/resource identity rather than blindly creating replacement resources. In particular, do not assume an arbitrary new operation kind has its own dedicated dispatch branch.
+This is a Session-level operation, not a generic read-only Provider lookup. It may perform the lifecycle work authorized by that path. It must retain the original operation/resource identity rather than blindly creating replacement resources.
 
-Success returns **200** with the current detail object. A caught domain `ExecutionError` during immediate reconciliation also returns **200**, adding `reconciliation_error` with its code. Thus HTTP 200 alone does not prove resolution. Check operation state, review_state, reconciliation_error, Session state and available Provider evidence. Unexpected non-domain exceptions propagate through normal server error handling, even though the review transaction may already have committed.
+Success returns **200** with the current detail object. A caught domain `ExecutionError` during immediate reconciliation also returns **200**, adding `reconciliation_error` with its code. After the call, check state, review_state and reconciliation_error, then refresh the Session and provider resource state. Unexpected non-domain exceptions propagate through normal server error handling, even though the review transaction may already have committed.
 
 Malformed bodies return `400 invalid_request`; unknown/foreign operation returns 404; any operation not currently unknown returns `409 resource_operation_not_pending`. There is no Idempotency-Key support: repeating an accepted review can append another review record while the operation remains unknown. If the response is lost, read the latest reviews and state before deciding whether another action is necessary.
 
 Acknowledgement does not change unknown into completed/deleted, and reopening does not guarantee an automatic attempt has already run. Keep unresolved IDs until actual cleanup can be confirmed. See [reconciliation procedure](/en/operate/reconciliation) for investigation and Provider checks.
 
-Sources: [operation queries/review dispatch](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/operations.ts), [route parameters](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts), [lifecycle reconciliation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/sandboxes/lifecycle.ts).
-
-## Follow one unresolved operation through review
-
-Assume an operation starts with `state: unknown`, `review_state: automatic` and no reviews. The following sequence describes review records; it does not assert any Provider outcome:
-
-| Request | Recorded result | What remains unresolved |
-| --- | --- | --- |
-| acknowledge | First review appended, review_state acknowledged, next_check_at cleared | Operation state remains unknown; no lifecycle callback runs |
-| acknowledge again | Another review appended, still acknowledged | Even the same Idempotency-Key header does not deduplicate this action |
-| reopen | Another review appended, automatic scheduling restored | No synchronous lifecycle callback runs; the worker may act later |
-| reconcile | Another review commits before the selected lifecycle callback | Callback completion alone does not guarantee that state changed from unknown |
-
-`attempt_count` tracks lifecycle attempts and is not a review count. Acknowledge/reopen do not themselves increment it. The latest 50 reviews are a bounded history, so absence of an older note from the detail response does not prove that no such review was ever recorded. Keep your own private operation/action intent and distinguish it from a receipt.
 
 ## Handle the response without automatic replay
 

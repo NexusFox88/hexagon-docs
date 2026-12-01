@@ -3,7 +3,7 @@ title: "Python SDK 参考"
 description: "当前软件包名为 hexagon-agent-sdk，版本 0.1.0，导入名为 hexagon，要求 Python 3.10+。"
 ---
 
-当前软件包名为 `hexagon-agent-sdk`，版本 `0.1.0`，导入名为 `hexagon`，要求 Python 3.10+。在确认公开分发可用之前，从当前 checkout 安装：
+当前软件包名为 `hexagon-agent-sdk`，版本 `0.1.0`，导入名为 `hexagon`，要求 Python 3.10+。使用[安装指南](/zh-CN/start/install)准备的产品工作副本，在 `Hexagon` 仓库根目录执行：
 
 ```sh
 python3 -m venv .venv
@@ -11,7 +11,9 @@ python3 -m venv .venv
 python3 -m pip install ./sdk/python
 ```
 
-客户端使用同步标准库 HTTP，不是异步客户端；调用与事件迭代会阻塞当前线程。软件包版本不能区分全部开发快照，应记录安装产物及服务端 revision。参见[包元数据](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/python/pyproject.toml)。
+客户端使用同步标准库 HTTP，不是异步客户端；调用与事件迭代会阻塞当前线程。软件包版本不能区分全部开发快照，应记录安装产物及服务端 revision。参见[包元数据](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/sdk/python/pyproject.toml)。
+
+首次接入请按[后端集成](/zh-CN/build/backend-integration)和[完整示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/README.zh-CN.md)操作。本页用于查询单个方法及其返回值。
 
 ## 客户端与身份
 
@@ -19,104 +21,137 @@ python3 -m pip install ./sdk/python
 import os
 from hexagon import Hexagon, HexagonError
 
-# 已启动本地控制平面，通过私有工作区文件发现身份。
+# Local control plane already started; discovers a private workspace identity.
 client = Hexagon.local()
 
-# 远程控制平面的替代方式，仅在受信任后端使用。
+# Alternative for a remote control plane; use only in a trusted backend.
 # client = Hexagon(os.environ['HEXAGON_API_URL'],
 #                  os.environ['HEXAGON_API_TOKEN'], timeout=90)
 ```
 
 `base_url` 不包含 `/v1`，客户端会追加该前缀。构造函数不发请求验证凭据。`timeout` 默认 90 秒，用于 HTTP 操作及读取，不是 Run 执行期限。
 
-`local(data_directory=None, base_url=None, timeout=90)` 读取本地发现和 owner 文件。显式数据目录选择该工作区，否则查找工作区及配置的或用户级描述文件。可选 base_url 用于核对端点一致性，不会把 local 转成远程认证。私有文件和回环检查可能在请求前失败，见 [local.py](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/python/hexagon/local.py)。local 请求禁止重定向；显式客户端采用 urllib 默认重定向行为，因此应配置真实可信 origin，不依赖跳转。
+`local(data_directory=None, base_url=None, timeout=90)` 读取本地发现和 owner 文件。显式数据目录选择该工作区，否则查找工作区及配置的或用户级描述文件。可选 base_url 用于核对端点一致性，不会把 local 转成远程认证。私有文件和回环检查可能在请求前失败，见 [local.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/sdk/python/hexagon/local.py)。local 请求禁止重定向；显式客户端采用 urllib 默认重定向行为，因此应配置真实可信 origin，不依赖跳转。
 
 没有客户端级无参数 close 或异步上下文管理器。`client.close(session_id)` 关闭 Session 并执行资源生命周期，不是释放 HTTP 客户端。普通响应内部使用上下文管理器；保留了部分消费的生成器时应显式关闭它，但停止观察不取消 Run。
 
 ## 公共方法清单
 
-下表从 Python AST 提取真实签名和请求表达式，保留 keyword-only 参数与默认值。路径显示 SDK 表达式，其中 `{...}` 是实现插入并编码的值。除构造函数、二进制下载、事件生成器和 HTTP 204 外，返回值是直接解析的 JSON（通常为 dict），不会转换成模型对象。列表 envelope 原样保留，例如 `events()['events']`、`artifacts()['artifacts']`，不自动翻页。
+下表列出方法签名和对应 HTTP 接口。路径相对于 `/v1`，花括号表示资源 ID 或查询值。除构造函数、二进制下载、事件生成器和 HTTP 204 外，返回值是直接解析的 JSON（通常为 dict），不会转换成模型对象。列表 envelope 原样保留，例如 `events()['events']`、`artifacts()['artifacts']`，不自动翻页。
+
+### 客户端与请求
 
 | 签名（省略 self/cls） | HTTP 映射／返回方式 | 调用上下文 |
 | --- | --- | --- |
 | `local(*, data_directory=None, base_url=None, timeout=90)` | Local discovery → Hexagon instance / 本地发现 | [契约与错误](/zh-CN/operate/local-workspace) · [示例](/zh-CN/reference/python#客户端与身份) |
 | `__init__(base_url, token, timeout=90)` | Hexagon instance; no HTTP request / 无请求 | [契约与错误](/zh-CN/operate/local-workspace) · [示例](/zh-CN/reference/python#客户端与身份) |
 | `request(method, path, body=None, headers=None)` | JSON-decoded value; 204 → None | [契约与错误](/zh-CN/reference/http) · [示例](/zh-CN/reference/monitoring) |
-| `create_preview(session_id, port, ttl_seconds=600)` | `POST` `f"/sessions/{quote(session_id, safe='')}/previews"` | [契约与错误](/zh-CN/reference/artifacts-previews) · [示例](/zh-CN/build/private-preview) |
-| `revoke_preview(preview_id)` | `DELETE` `f"/previews/{quote(preview_id, safe='')}"` | [契约与错误](/zh-CN/reference/artifacts-previews) · [示例](/zh-CN/build/private-preview) |
-| `register_harness(*, image, **configuration)` | `POST` `'/harnesses'` | [契约与错误](/zh-CN/reference/harness-registration) · [示例](/zh-CN/integrations/harnesses/oci) |
-| `register_harness_package(**package)` | `POST` `'/harness-packages'` | [契约与错误](/zh-CN/reference/harness-registration) · [示例](/zh-CN/integrations/harnesses/source-package) |
-| `catalog()` | `GET` `'/catalog'` | [契约与错误](/zh-CN/reference/harness-registration) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
-| `applications()` | `GET` `'/applications'` | [契约与错误](/zh-CN/reference/oauth) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
-| `configure_application_oauth(provider, **configuration)` | `PUT` `f"/applications/{quote(provider, safe='')}/oauth-client"` | [契约与错误](/zh-CN/reference/oauth) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
-| `authorize_connection(connection_id)` | `POST` `f"/connections/{quote(connection_id, safe='')}/authorize"` | [契约与错误](/zh-CN/reference/oauth) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
-| `authorization_flow(flow_id)` | `GET` `f"/authorization-flows/{quote(flow_id, safe='')}"` | [契约与错误](/zh-CN/reference/oauth) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
-| `cancel_authorization(flow_id)` | `DELETE` `f"/authorization-flows/{quote(flow_id, safe='')}"` | [契约与错误](/zh-CN/reference/oauth) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
-| `create_secret(*, name, value)` | `POST` `'/secrets'` | [契约与错误](/zh-CN/reference/secrets) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
-| `session_environment(session_id)` | `GET` `f"/sessions/{quote(session_id, safe='')}/environment"` | [契约与错误](/zh-CN/reference/session-access) · [示例](/zh-CN/reference/session-access) |
-| `session_authorization(session_id)` | `GET` `f"/sessions/{quote(session_id, safe='')}/authorization"` | [契约与错误](/zh-CN/reference/session-access) · [示例](/zh-CN/reference/session-access) |
-| `revoke_session_connection(session_id, connection_id)` | `DELETE` `f"/sessions/{quote(session_id, safe='')}/connections/{quote(connection_id, safe='')}"` | [契约与错误](/zh-CN/reference/session-access) · [示例](/zh-CN/reference/session-access) |
-| `list_secrets()` | `GET` `'/secrets'` | [契约与错误](/zh-CN/reference/secrets) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
-| `secret(secret_id)` | `GET` `f"/secrets/{quote(secret_id, safe='')}"` | [契约与错误](/zh-CN/reference/secrets) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
-| `update_secret(secret_id, **changes)` | `PATCH` `f"/secrets/{quote(secret_id, safe='')}"` | [契约与错误](/zh-CN/reference/secrets) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
-| `delete_secret(secret_id)` | `DELETE` `f"/secrets/{quote(secret_id, safe='')}"` | [契约与错误](/zh-CN/reference/secrets) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
-| `create_access(session, connection_id)` | `POST` `f"/sessions/{quote(session, safe='')}/access"` | [契约与错误](/zh-CN/reference/session-access) · [示例](/zh-CN/reference/session-access) |
-| `list_access(session)` | `GET` `f"/sessions/{quote(session, safe='')}/access"` | [契约与错误](/zh-CN/reference/session-access) · [示例](/zh-CN/reference/session-access) |
-| `revoke_access(grant_id)` | `DELETE` `f"/access/{quote(grant_id, safe='')}"` | [契约与错误](/zh-CN/reference/session-access) · [示例](/zh-CN/reference/session-access) |
-| `overview()` | `GET` `'/overview'` | [契约与错误](/zh-CN/reference/monitoring) · [示例](/zh-CN/reference/monitoring) |
-| `list_sessions(**query)` | `GET` `'/sessions?' + urlencode(query)` | [契约与错误](/zh-CN/reference/monitoring) · [示例](/zh-CN/reference/monitoring) |
-| `list_runs(**query)` | `GET` `'/runs?' + urlencode(query)` | [契约与错误](/zh-CN/reference/runs) · [示例](/zh-CN/reference/python#有界读取-run-摘要分页) |
-| `pending(limit=25, offset=0)` | `GET` `f'/pending?limit={limit}&offset={offset}'` | [契约与错误](/zh-CN/reference/monitoring) · [示例](/zh-CN/reference/monitoring) |
-| `approvals(run_id)` | `GET` `f"/runs/{quote(run_id, safe='')}/approvals"` | [契约与错误](/zh-CN/reference/approvals-tools) · [示例](/zh-CN/build/approvals) |
-| `connection_dependencies(connection_id)` | `GET` `f"/connections/{quote(connection_id, safe='')}/dependencies"` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
-| `list_tokens()` | `GET` `'/tokens'` | [契约与错误](/zh-CN/reference/tokens) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
-| `create_token(label, expires_in_days=30)` | `POST` `'/tokens'` | [契约与错误](/zh-CN/reference/tokens) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
-| `rotate_token(token_id)` | `POST` `f"/tokens/{quote(token_id, safe='')}/rotate"` | [契约与错误](/zh-CN/reference/tokens) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
-| `revoke_token(token_id)` | `DELETE` `f"/tokens/{quote(token_id, safe='')}"` | [契约与错误](/zh-CN/reference/tokens) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
-| `deployment()` | `GET` `'/deployment'` | [契约与错误](/zh-CN/reference/deployment) · [示例](/zh-CN/reference/deployment) |
-| `update_deployment(config, expected_revision)` | `PUT` `'/deployment'` | [契约与错误](/zh-CN/reference/deployment) · [示例](/zh-CN/reference/deployment) |
-| `retry_ingress()` | `POST` `'/deployment/ingress/retry'` | [契约与错误](/zh-CN/reference/deployment) · [示例](/zh-CN/reference/deployment) |
-| `resource_operations(limit=50, offset=0)` | `GET` `f'/resource-operations?limit={limit}&offset={offset}'` | [契约与错误](/zh-CN/reference/resource-operations) · [示例](/zh-CN/operate/reconciliation) |
-| `resource_operation(operation_id)` | `GET` `f"/resource-operations/{quote(operation_id, safe='')}"` | [契约与错误](/zh-CN/reference/resource-operations) · [示例](/zh-CN/operate/reconciliation) |
-| `review_resource_operation(operation_id, action, note='')` | `POST` `f"/resource-operations/{quote(operation_id, safe='')}/review"` | [契约与错误](/zh-CN/reference/resource-operations) · [示例](/zh-CN/operate/reconciliation) |
-| `list_agents()` | `GET` `'/agents'` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
-| `agent(agent_id)` | `GET` `f"/agents/{quote(agent_id, safe='')}"` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
-| `revise_agent(agent_id, definition, expected_revision)` | `PUT` `f"/agents/{quote(agent_id, safe='')}"` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
-| `archive_agent(agent_id)` | `POST` `f"/agents/{quote(agent_id, safe='')}/archive"` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
-| `copy_agent(agent_id, name)` | `POST` `f"/agents/{quote(agent_id, safe='')}/copy"` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
-| `preflight_agent(definition, bindings)` | `POST` `'/agents/preflight'` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
-| `preflight_session(**definition)` | `POST` `'/sessions/preflight'` | [契约与错误](/zh-CN/reference/sessions) · [示例](/zh-CN/build/sandbox-policy) |
-| `list_connections()` | `GET` `'/connections'` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
-| `connection(connection_id)` | `GET` `f"/connections/{quote(connection_id, safe='')}"` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
-| `create_connection(**definition)` | `POST` `'/connections'` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
-| `discover_mcp_tools(connection_id)` | `POST` `f"/connections/{quote(connection_id, safe='')}/discover-mcp"` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
-| `connection_authorization(connection_id)` | `GET` `f"/connections/{quote(connection_id, safe='')}/authorization"` | [契约与错误](/zh-CN/reference/oauth) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
-| `disconnect_connection(connection_id)` | `POST` `f"/connections/{quote(connection_id, safe='')}/disconnect"` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
-| `validate_connection(connection_id)` | `POST` `f"/connections/{quote(connection_id, safe='')}/validate"` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
-| `update_connection(connection_id, **changes)` | `PATCH` `f"/connections/{quote(connection_id, safe='')}"` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
-| `delete_connection(connection_id)` | `DELETE` `f"/connections/{quote(connection_id, safe='')}"` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
-| `create_agent(*, env=None, **definition)` | `POST` `'/agents'` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
-| `create_session(*, env=None, **definition)` | `POST` `'/sessions'` | [契约与错误](/zh-CN/reference/sessions) · [示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.py) |
-| `session_initialization(session_id)` | `GET` `f"/sessions/{quote(session_id, safe='')}/initialization"` | [契约与错误](/zh-CN/reference/sessions) · [示例](/zh-CN/build/agent-templates) |
-| `session(session_id)` | `GET` `f"/sessions/{quote(session_id, safe='')}"` | [契约与错误](/zh-CN/reference/sessions) · [示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.py) |
-| `upload(session_id, files)` | `POST` `f"/sessions/{quote(session_id, safe='')}/files"` | [契约与错误](/zh-CN/reference/sessions) · [示例](/zh-CN/build/project-context) |
-| `submit(session_id, text, idempotency_key, *, origin=None)` | `POST` `f"/sessions/{quote(session_id, safe='')}/runs"` | [契约与错误](/zh-CN/reference/runs) · [示例](/zh-CN/build/backend-integration) |
-| `run(run_id)` | `GET` `f"/runs/{quote(run_id, safe='')}"` | [契约与错误](/zh-CN/reference/runs) · [示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.py) |
-| `tool_calls(run_id)` | `GET` `f"/runs/{quote(run_id, safe='')}/tool-calls"` | [契约与错误](/zh-CN/reference/approvals-tools) · [示例](/zh-CN/build/tool-authorization) |
-| `deny_tool_authorization(run_id, call_id, request_hash)` | `POST` `f"/runs/{quote(run_id, safe='')}/tool-calls/{quote(call_id, safe='')}/deny-authorization"` | [契约与错误](/zh-CN/reference/approvals-tools) · [示例](/zh-CN/build/tool-authorization) |
-| `resolve_tool_call(run_id, call_id, **resolution)` | `POST` `f"/runs/{quote(run_id, safe='')}/tool-calls/{quote(call_id, safe='')}/resolve"` | [契约与错误](/zh-CN/reference/approvals-tools) · [示例](/zh-CN/reference/approvals-tools) |
-| `cancel(run_id)` | `POST` `f"/runs/{quote(run_id, safe='')}/cancel"` | [契约与错误](/zh-CN/reference/runs) · [示例](/zh-CN/build/recovery) |
-| `pause(session_id, scope='session')` | `POST` `f"/sessions/{quote(session_id, safe='')}/pause"` | [契约与错误](/zh-CN/reference/sessions) · [示例](/zh-CN/build/idle-and-wake) |
-| `resume(session_id)` | `POST` `f"/sessions/{quote(session_id, safe='')}/resume"` | [契约与错误](/zh-CN/reference/sessions) · [示例](/zh-CN/build/idle-and-wake) |
-| `session_activity(period='24h')` | `GET` `f'/sessions/activity?period={period}'` | [契约与错误](/zh-CN/reference/monitoring) · [示例](/zh-CN/reference/monitoring) |
-| `close(session_id)` | `POST` `f"/sessions/{quote(session_id, safe='')}/close"` | [契约与错误](/zh-CN/reference/sessions) · [示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.py) |
-| `decide(approval_id, approved)` | `POST` `f"/approvals/{quote(approval_id, safe='')}/decision"` | [契约与错误](/zh-CN/reference/approvals-tools) · [示例](/zh-CN/build/approvals) |
-| `events(run_id, after='0')` | `GET` `f"/runs/{quote(run_id, safe='')}/events?after={quote(str(after), safe='')}"` | [契约与错误](/zh-CN/reference/runs) · [示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.py) |
-| `artifacts(run_id)` | `GET` `f"/runs/{quote(run_id, safe='')}/artifacts"` | [契约与错误](/zh-CN/reference/artifacts-previews) · [示例](/zh-CN/build/artifacts) |
-| `download_artifact(artifact_id)` | `GET` `f"/artifacts/{quote(artifact_id, safe='')}/content"`; bytes | [契约与错误](/zh-CN/reference/artifacts-previews) · [示例](/zh-CN/build/artifacts) |
-| `stream(run_id, after='0')` | `GET` `f"/runs/{quote(run_id, safe='')}/stream?after={quote(str(after), safe='')}"`; generator[dict] | [契约与错误](/zh-CN/reference/runs) · [示例](/zh-CN/build/stream-events) |
 
-使用 `python3 tooling/generate-python-doc-index.py` 重新生成。它提取签名和请求映射，不生成服务端 schema 或权限定义。`**definition`、`**changes`、`**package`、`**resolution`、`**configuration` 转发服务端验证的 JSON 字段，详见[配置](/zh-CN/reference/configuration)、[限制](/zh-CN/reference/limits)及下方工作流。方法存在不代表调用者拥有管理权限。
+### Session 与 Run
+
+| 签名（省略 self/cls） | HTTP 映射／返回方式 | 调用上下文 |
+| --- | --- | --- |
+| `session_environment(session_id)` | `GET` `/sessions/{session_id}/environment` | [契约与错误](/zh-CN/reference/session-access) · [示例](/zh-CN/reference/session-access) |
+| `session_authorization(session_id)` | `GET` `/sessions/{session_id}/authorization` | [契约与错误](/zh-CN/reference/session-access) · [示例](/zh-CN/reference/session-access) |
+| `list_sessions(**query)` | `GET` `/sessions?{query}` | [契约与错误](/zh-CN/reference/monitoring) · [示例](/zh-CN/reference/monitoring) |
+| `list_runs(**query)` | `GET` `/runs?{query}` | [契约与错误](/zh-CN/reference/runs) · [示例](/zh-CN/reference/python#有界读取-run-摘要分页) |
+| `preflight_session(**definition)` | `POST` `/sessions/preflight` | [契约与错误](/zh-CN/reference/sessions) · [示例](/zh-CN/build/sandbox-policy) |
+| `discover_mcp_tools(connection_id)` | `POST` `/connections/{connection_id}/discover-mcp` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
+| `create_session(*, env=None, **definition)` | `POST` `/sessions` | [契约与错误](/zh-CN/reference/sessions) · [示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.py) |
+| `session_initialization(session_id)` | `GET` `/sessions/{session_id}/initialization` | [契约与错误](/zh-CN/reference/sessions) · [示例](/zh-CN/build/agent-templates) |
+| `session(session_id)` | `GET` `/sessions/{session_id}` | [契约与错误](/zh-CN/reference/sessions) · [示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.py) |
+| `upload(session_id, files)` | `POST` `/sessions/{session_id}/files` | [契约与错误](/zh-CN/reference/sessions) · [示例](/zh-CN/build/project-context) |
+| `submit(session_id, text, idempotency_key, *, origin=None)` | `POST` `/sessions/{session_id}/runs` | [契约与错误](/zh-CN/reference/runs) · [示例](/zh-CN/build/backend-integration) |
+| `run(run_id)` | `GET` `/runs/{run_id}` | [契约与错误](/zh-CN/reference/runs) · [示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.py) |
+| `cancel(run_id)` | `POST` `/runs/{run_id}/cancel` | [契约与错误](/zh-CN/reference/runs) · [示例](/zh-CN/build/recovery) |
+| `pause(session_id, scope='session')` | `POST` `/sessions/{session_id}/pause` | [契约与错误](/zh-CN/reference/sessions) · [示例](/zh-CN/build/idle-and-wake) |
+| `resume(session_id)` | `POST` `/sessions/{session_id}/resume` | [契约与错误](/zh-CN/reference/sessions) · [示例](/zh-CN/build/idle-and-wake) |
+| `close(session_id)` | `POST` `/sessions/{session_id}/close` | [契约与错误](/zh-CN/reference/sessions) · [示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.py) |
+| `events(run_id, after='0')` | `GET` `/runs/{run_id}/events?after={after}` | [契约与错误](/zh-CN/reference/runs) · [示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/inspect-run.py) |
+| `stream(run_id, after='0')` | `GET` `/runs/{run_id}/stream?after={after}`; generator[dict] | [契约与错误](/zh-CN/reference/runs) · [示例](/zh-CN/build/stream-events) |
+
+### 结果与审批
+
+| 签名（省略 self/cls） | HTTP 映射／返回方式 | 调用上下文 |
+| --- | --- | --- |
+| `create_preview(session_id, port, ttl_seconds=600)` | `POST` `/sessions/{session_id}/previews` | [契约与错误](/zh-CN/reference/artifacts-previews) · [示例](/zh-CN/build/private-preview) |
+| `revoke_preview(preview_id)` | `DELETE` `/previews/{preview_id}` | [契约与错误](/zh-CN/reference/artifacts-previews) · [示例](/zh-CN/build/private-preview) |
+| `approvals(run_id)` | `GET` `/runs/{run_id}/approvals` | [契约与错误](/zh-CN/reference/approvals-tools) · [示例](/zh-CN/build/approvals) |
+| `tool_calls(run_id)` | `GET` `/runs/{run_id}/tool-calls` | [契约与错误](/zh-CN/reference/approvals-tools) · [示例](/zh-CN/build/tool-authorization) |
+| `deny_tool_authorization(run_id, call_id, request_hash)` | `POST` `/runs/{run_id}/tool-calls/{call_id}/deny-authorization` | [契约与错误](/zh-CN/reference/approvals-tools) · [示例](/zh-CN/build/tool-authorization) |
+| `resolve_tool_call(run_id, call_id, **resolution)` | `POST` `/runs/{run_id}/tool-calls/{call_id}/resolve` | [契约与错误](/zh-CN/reference/approvals-tools) · [示例](/zh-CN/reference/approvals-tools) |
+| `decide(approval_id, approved)` | `POST` `/approvals/{approval_id}/decision` | [契约与错误](/zh-CN/reference/approvals-tools) · [示例](/zh-CN/build/approvals) |
+| `artifacts(run_id)` | `GET` `/runs/{run_id}/artifacts` | [契约与错误](/zh-CN/reference/artifacts-previews) · [示例](/zh-CN/build/artifacts) |
+| `download_artifact(artifact_id)` | `GET` `/artifacts/{artifact_id}/content`; bytes | [契约与错误](/zh-CN/reference/artifacts-previews) · [示例](/zh-CN/build/artifacts) |
+
+### 连接与 OAuth
+
+| 签名（省略 self/cls） | HTTP 映射／返回方式 | 调用上下文 |
+| --- | --- | --- |
+| `applications()` | `GET` `/applications` | [契约与错误](/zh-CN/reference/oauth) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
+| `configure_application_oauth(provider, **configuration)` | `PUT` `/applications/{provider}/oauth-client` | [契约与错误](/zh-CN/reference/oauth) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
+| `authorize_connection(connection_id)` | `POST` `/connections/{connection_id}/authorize` | [契约与错误](/zh-CN/reference/oauth) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
+| `authorization_flow(flow_id)` | `GET` `/authorization-flows/{flow_id}` | [契约与错误](/zh-CN/reference/oauth) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
+| `cancel_authorization(flow_id)` | `DELETE` `/authorization-flows/{flow_id}` | [契约与错误](/zh-CN/reference/oauth) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
+| `revoke_session_connection(session_id, connection_id)` | `DELETE` `/sessions/{session_id}/connections/{connection_id}` | [契约与错误](/zh-CN/reference/session-access) · [示例](/zh-CN/reference/session-access) |
+| `connection_dependencies(connection_id)` | `GET` `/connections/{connection_id}/dependencies` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
+| `list_connections()` | `GET` `/connections` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
+| `connection(connection_id)` | `GET` `/connections/{connection_id}` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
+| `create_connection(**definition)` | `POST` `/connections` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
+| `connection_authorization(connection_id)` | `GET` `/connections/{connection_id}/authorization` | [契约与错误](/zh-CN/reference/oauth) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
+| `disconnect_connection(connection_id)` | `POST` `/connections/{connection_id}/disconnect` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
+| `validate_connection(connection_id)` | `POST` `/connections/{connection_id}/validate` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
+| `update_connection(connection_id, **changes)` | `PATCH` `/connections/{connection_id}` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
+| `delete_connection(connection_id)` | `DELETE` `/connections/{connection_id}` | [契约与错误](/zh-CN/reference/connections) · [示例](/zh-CN/reference/python#连接生命周期调用) |
+
+### Secret 与 Token
+
+| 签名（省略 self/cls） | HTTP 映射／返回方式 | 调用上下文 |
+| --- | --- | --- |
+| `create_secret(*, name, value)` | `POST` `/secrets` | [契约与错误](/zh-CN/reference/secrets) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
+| `list_secrets()` | `GET` `/secrets` | [契约与错误](/zh-CN/reference/secrets) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
+| `secret(secret_id)` | `GET` `/secrets/{secret_id}` | [契约与错误](/zh-CN/reference/secrets) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
+| `update_secret(secret_id, **changes)` | `PATCH` `/secrets/{secret_id}` | [契约与错误](/zh-CN/reference/secrets) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
+| `delete_secret(secret_id)` | `DELETE` `/secrets/{secret_id}` | [契约与错误](/zh-CN/reference/secrets) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
+| `list_tokens()` | `GET` `/tokens` | [契约与错误](/zh-CN/reference/tokens) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
+| `create_token(label, expires_in_days=30)` | `POST` `/tokens` | [契约与错误](/zh-CN/reference/tokens) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
+| `rotate_token(token_id)` | `POST` `/tokens/{token_id}/rotate` | [契约与错误](/zh-CN/reference/tokens) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
+| `revoke_token(token_id)` | `DELETE` `/tokens/{token_id}` | [契约与错误](/zh-CN/reference/tokens) · [示例](/zh-CN/reference/python#managed-secret-与应用-token-调用) |
+
+### Agent 模板
+
+| 签名（省略 self/cls） | HTTP 映射／返回方式 | 调用上下文 |
+| --- | --- | --- |
+| `list_agents()` | `GET` `/agents` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
+| `agent(agent_id)` | `GET` `/agents/{agent_id}` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
+| `revise_agent(agent_id, definition, expected_revision)` | `PUT` `/agents/{agent_id}` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
+| `archive_agent(agent_id)` | `POST` `/agents/{agent_id}/archive` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
+| `copy_agent(agent_id, name)` | `POST` `/agents/{agent_id}/copy` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
+| `preflight_agent(definition, bindings)` | `POST` `/agents/preflight` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
+| `create_agent(*, env=None, **definition)` | `POST` `/agents` | [契约与错误](/zh-CN/reference/agents) · [示例](/zh-CN/build/agent-templates) |
+
+### 目录与 Harness
+
+| 签名（省略 self/cls） | HTTP 映射／返回方式 | 调用上下文 |
+| --- | --- | --- |
+| `register_harness(*, image, **configuration)` | `POST` `/harnesses` | [契约与错误](/zh-CN/reference/harness-registration) · [示例](/zh-CN/integrations/harnesses/oci) |
+| `register_harness_package(**package)` | `POST` `/harness-packages` | [契约与错误](/zh-CN/reference/harness-registration) · [示例](/zh-CN/integrations/harnesses/source-package) |
+| `catalog()` | `GET` `/catalog` | [契约与错误](/zh-CN/reference/harness-registration) · [示例](/zh-CN/reference/python#目录与-oauth-用户同意调用) |
+
+### 监控与运维
+
+| 签名（省略 self/cls） | HTTP 映射／返回方式 | 调用上下文 |
+| --- | --- | --- |
+| `overview()` | `GET` `/overview` | [契约与错误](/zh-CN/reference/monitoring) · [示例](/zh-CN/reference/monitoring) |
+| `pending(limit=25, offset=0)` | `GET` `/pending?limit={limit}&offset={offset}` | [契约与错误](/zh-CN/reference/monitoring) · [示例](/zh-CN/reference/monitoring) |
+| `deployment()` | `GET` `/deployment` | [契约与错误](/zh-CN/reference/deployment) · [示例](/zh-CN/reference/deployment) |
+| `update_deployment(config, expected_revision)` | `PUT` `/deployment` | [契约与错误](/zh-CN/reference/deployment) · [示例](/zh-CN/reference/deployment) |
+| `resource_operations(limit=50, offset=0)` | `GET` `/resource-operations?limit={limit}&offset={offset}` | [契约与错误](/zh-CN/reference/resource-operations) · [示例](/zh-CN/operate/reconciliation) |
+| `resource_operation(operation_id)` | `GET` `/resource-operations/{operation_id}` | [契约与错误](/zh-CN/reference/resource-operations) · [示例](/zh-CN/operate/reconciliation) |
+| `review_resource_operation(operation_id, action, note='')` | `POST` `/resource-operations/{operation_id}/review` | [契约与错误](/zh-CN/reference/resource-operations) · [示例](/zh-CN/operate/reconciliation) |
+| `session_activity(period='24h')` | `GET` `/sessions/activity?period={period}` | [契约与错误](/zh-CN/reference/monitoring) · [示例](/zh-CN/reference/monitoring) |
+
+`**definition`、`**changes`、`**package`、`**resolution`、`**configuration` 转发服务端验证的 JSON 字段，详见[配置](/zh-CN/reference/configuration)、[限制](/zh-CN/reference/limits)及下方工作流。方法存在不代表调用者拥有管理权限。
 
 ## 工作流与返回值处理
 
@@ -134,15 +169,16 @@ client = Hexagon.local()
 | create_preview、revoke_preview、artifacts、download_artifact | 预览授权敏感，下载返回 bytes | [预览](/zh-CN/build/private-preview)、[产物](/zh-CN/build/artifacts) |
 | pause、resume、close、session_activity | 生命周期请求不直接证明 Provider 清理，period 仅接受 24h/7d | [空闲唤醒](/zh-CN/build/idle-and-wake) |
 | Secret、access、OAuth、Token 方法 | 敏感管理操作，保持租户边界，不记录返回凭据或 grant | [访问控制](/zh-CN/operate/access-control)、[凭据](/zh-CN/operate/credentials) |
-| deployment、update_deployment、retry_ingress、resource_operation* | revision 检查与持久操作调查，review 不证明资源不存在 | [配置](/zh-CN/reference/configuration)、[对账](/zh-CN/operate/reconciliation) |
+| deployment、update_deployment、resource_operation* | revision 检查与持久操作调查，review 不证明资源不存在 | [配置](/zh-CN/reference/configuration)、[对账](/zh-CN/operate/reconciliation) |
 
 ## 带上下文的最小调用序列
 
-片段要求已有客户端、就绪连接 ID、应用保存的 key 与持久化回调，不是包含完整清理的可执行程序；完整流程见[示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/first-session.py)。
+片段要求已有客户端、就绪连接 ID、应用保存的 key 与持久化回调。示例明确将模型凭据交付到 Sandbox 内，适用于 E2B；使用支持原生交付的适配器时可改用 `provider_native`。持久化、恢复与清理流程见[后端集成](/zh-CN/build/backend-integration)。
 
 ```python
 session = client.create_session(
     harness={'id': 'pi', 'version': '1.5.2'},
+    credential_mode='sandbox',
     sandbox_connection_id=sandbox_id, model_connection_id=model_id,
 )
 save_session_id(session['id'])
@@ -160,15 +196,15 @@ result = client.run(run['id'])
 
 ## 类型、错误与覆盖边界
 
-`hexagon` 导入了 `SessionPreflight`，其他 TypedDict 位于 [contracts.py](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/sdk/python/hexagon/contracts.py)。它们描述 JSON 形状，不验证运行时数据，也不把 dict 转成对象。多数方法没有返回类型注解，不能推断存在更完整的强类型接口。
+`hexagon` 导入了 `SessionPreflight`，其他 TypedDict 位于 [contracts.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/sdk/python/hexagon/contracts.py)。它们描述 JSON 形状，不验证运行时数据，也不把 dict 转成对象。多数方法没有返回类型注解，不能推断存在更完整的强类型接口。
 
 HTTP 错误转成 `HexagonError(status, code)`，缺省码为 `http_error`。网络、超时、JSON 解码、本地发现可能产生其他异常。stream 遇到截断或意外 EOF 抛 ConnectionError，收到 `stream.end` 正常结束，没有无限自动重连。session_activity 对非法 period 本地抛 ValueError。重试前看[错误参考](/zh-CN/reference/errors)。
 
-`request(method, path, body=None, headers=None)` 可访问已实现但没有便捷方法的 JSON 路由，例如某个 Session 的 Run 列表。它追加 `/v1`，不创造端点也不绕过权限。浏览器预览传输、凭据代理流量与 OAuth 浏览器跳转不是通用 JSON SDK 操作。SDK 没有完整 HTTP schema 模型层或内置持久业务 journal。
+`request(method, path, body=None, headers=None)` 可访问已实现但没有便捷方法的 JSON 路由，例如某个 Session 的 Run 列表。它追加 `/v1`，不创造端点也不绕过权限。浏览器预览传输与 OAuth 浏览器跳转不是通用 JSON SDK 操作。SDK 没有完整 HTTP schema 模型层或内置持久业务 journal。
 
 ## Managed Secret 与应用 Token 调用
 
-以下是彼此独立的辅助函数，需要已初始化的 **owner** 客户端。定义函数不会发送请求；只调用你实际需要的操作。同租户资源 ID 来自私有管理记录，凭据值来自你的凭据存储。示例向调用方传播错误，不自动重试写入。TypeScript 片段使用前文的 `Hexagon` 导入。
+以下是彼此独立的辅助函数，需要已初始化的 **owner** 客户端。定义函数不会发送请求；只调用你实际需要的操作。同租户资源 ID 来自私有管理记录，凭据值来自你的凭据存储。示例向调用方传播错误，不自动重试写入。示例使用前文初始化的客户端。
 
 ### 保存和检查 Provider 凭据
 
@@ -280,13 +316,13 @@ def disconnect_tool_credentials(client, connection_id):
 
 验证可能访问 Provider、刷新 OAuth 凭据，模型验证也可能产生用量。并发配置变更可能返回 `connection_changed_during_validation`；再次尝试前重新读取连接，核对预期配置。验证和启用不是一个原子请求，也没有客户端比较并交换保护，应在应用中协调管理变更。
 
-更新 `config` 会替换整个配置对象。凭据或配置变更会重置就绪状态，不应与 `enabled: true` 合并发送。即使重复停用、断开或发送空 PATCH，也可能推进版本。示例向调用方传播 HTTP 和网络错误，不自动重试；响应丢失后检查原 ID 和状态。检查函数可能返回私有账户元数据，不能直接作为日志输出。
+更新 `config` 会替换整个配置对象。凭据、配置或 execution 变更会重置就绪状态，不应与 `enabled: true` 合并发送。即使重复停用、断开或发送空 PATCH，也可能推进版本。示例向调用方传播 HTTP 和网络错误，不自动重试；响应丢失后检查原 ID 和状态。检查函数可能返回私有账户元数据，不能直接作为日志输出。
 
 准确字段与错误见[连接响应契约](/zh-CN/reference/connections)，既有 Session 的处理见[连接变更指南](/zh-CN/build/connection-lifecycle)，用户同意见 [OAuth](/zh-CN/reference/oauth)。
 
 ## 目录与 OAuth 用户同意调用
 
-这些辅助函数需要已初始化的 owner 客户端。目录查询用于检查已声明的集成和应用操作要求，不会验证你的账户，也不能证明执行组合可用。先选择支持 OAuth 的应用，按预期操作创建 Tool 连接，再使用 Provider 已注册的 client ID/secret 和匹配的回调 URL。回调路径必须为 `/oauth/callback`，详见 [OAuth 配置约束](/zh-CN/reference/oauth)。
+使用已初始化的 owner 客户端。先选择支持 OAuth 的应用，按预期操作和明确的执行策略创建 Tool 连接。需要审批的操作必须使用 `control_plane`。配置提供商已注册的 client ID/secret 和匹配的回调 URL。回调路径必须为 `/oauth/callback`，详见 [OAuth 配置约束](/zh-CN/reference/oauth)。
 
 ```python
 def read_integration_catalogs(client):
@@ -335,25 +371,15 @@ def cancel_pending_consent(client, flow_id):
 
 再次发起同意会取消该连接的 pending 流程。因此发起响应丢失后，不能盲目再次调用来恢复；保留结果不确定的事实，在适当时明确替换原尝试。取消流程不会撤销既有 Provider 凭据、取消 Run 或决定 Tool 审批。`app_oauth_setup_required`、`app_oauth_unsupported`、`app_oauth_flow_not_found` 和鉴权错误通过 SDK 传播，网络错误另行处理。详见 [OAuth 响应与错误](/zh-CN/reference/oauth)和[应用集成指南](/zh-CN/integrations/apps)。
 
-这些函数是由调用方提供凭据和 ID 的 SDK 上下文示例。本地代码检查不证明浏览器用户同意、Token 交换或 Provider 账户验证成功。
-
-Agent 列表、详情、预检、修订、复制、归档和固定初始化查询示例见[准备并提交模板修订](/zh-CN/build/agent-templates)。示例保留最初观察的 revision，并说明环境保留和响应丢失处理。
-
-六个 Session 环境、授权和 access grant 方法的上下文示例见 [SDK 访问示例](/zh-CN/reference/session-access)，区分明文读取、Token 签发、单 grant 撤销和 Session 绑定撤销。
-
-运维 SDK 示例覆盖[概览、Session/pending 分页、活动与 health](/zh-CN/reference/monitoring)，以及[部署 revision 更新和入口重试/停止](/zh-CN/reference/deployment)，区分状态观察、保存配置与运行中进程操作。
-
-显式[暂停/恢复示例](/zh-CN/build/idle-and-wake)与[已验证 Tool 结果登记](/zh-CN/reference/approvals-tools)说明生命周期意图、部分响应丢失，以及保持请求体不变的对账重放。
-
 ## 按资源查阅响应契约
 
-生成的签名说明客户端如何调用；精确响应投影、状态码、角色、状态前提和副作用应查看对应 HTTP 契约。大部分管理方法直接返回解码后的 JSON；调用没有抛异常，仍可能包含 invalid 的连接验证结果或 reconciliation_error，不能据此认定业务成功。
+下表按资源提供响应字段、状态码、权限和错误说明。除了处理异常，也要检查结果字段，例如连接验证可能返回 HTTP 200，但 `status` 为 `invalid`。
 
 | 资源 | 契约 |
 | --- | --- |
 | Runs、事件与取消 | [Runs、事件与取消](/zh-CN/reference/runs) |
 | Session 创建、文件和生命周期 | [Session 创建、文件和生命周期](/zh-CN/reference/sessions) |
-| Session 环境、授权与访问凭据 | [Session 环境、授权与访问凭据](/zh-CN/reference/session-access) |
+| Session 环境与连接访问 | [Session 环境与连接访问](/zh-CN/reference/session-access) |
 | 产物内容与私有预览 | [产物内容与私有预览](/zh-CN/reference/artifacts-previews) |
 | 审批与 Tool 恢复 | [审批与 Tool 恢复](/zh-CN/reference/approvals-tools) |
 | 连接、验证与使用记录 | [连接、验证与使用记录](/zh-CN/reference/connections) |
@@ -366,7 +392,7 @@ Agent 列表、详情、预检、修订、复制、归档和固定初始化查�
 | 监控与集合查询 | [监控与集合查询](/zh-CN/reference/monitoring) |
 | 本地部署配置 | [本地部署配置](/zh-CN/reference/deployment) |
 
-产物二进制下载和事件流使用上文说明的特殊返回路径。DELETE 并非统一空响应：Token 撤销返回 JSON，预览/access/Secret/连接删除使用 204，OAuth flow 取消返回 flow 对象。构建通用应用封装时必须保留这些差异。
+产物二进制下载和事件流使用上文说明的特殊返回路径。DELETE 并非统一空响应：Token 撤销返回 JSON，预览/Secret/连接删除使用 204，OAuth flow 取消返回 flow 对象。构建通用应用封装时必须保留这些差异。
 
 ## 查询已有 Run，不提交新工作
 
@@ -422,6 +448,6 @@ def read_run_summary_pages(client, *, max_pages=10):
     return {"runs": rows, "next_offset": offset}
 ```
 
-这里的 `runs` 是摘要，需要完整 input/output 时再调用 `client.run(id)`（TypeScript 加 `await`）。并发插入会移动 offset，因此本函数不是稳定导出，也不证明读取了每个 Run。返回的 next offset 是继续分页的提示，不是持久事件游标。事件重放应使用原 Run ID 和事件 `after` 契约。见[列表语义](/zh-CN/reference/runs)与[有界诊断示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/README.md)。
+这里的 `runs` 是摘要，需要完整 input/output 时再调用 `client.run(id)`（TypeScript 加 `await`）。并发插入会移动 offset。此函数适合有页数上限的浏览；需要稳定导出时，应协调写入，或从应用自行保存的快照收集。使用返回的 next offset 继续分页。事件重放应使用原 Run ID 和事件 `after` 契约。见[列表语义](/zh-CN/reference/runs)与[有界诊断示例](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/README.md)。
 
 接下来可阅读[完整首个 Session](/zh-CN/start/first-session)、[后端集成](/zh-CN/build/backend-integration)或[事件与状态参考](/zh-CN/reference/events-and-states)。

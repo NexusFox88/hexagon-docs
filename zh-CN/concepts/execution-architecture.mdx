@@ -1,12 +1,30 @@
 ---
 title: "控制平面、Runtime 与 Harness"
-description: "控制平面、Runtime 与 Harness：当前直接凭据交付版本的职责、配置和安全限制。"
+description: "了解哪个组件保存任务、管理工作区，以及实际运行 Agent。"
 ---
 
-## 请求方向与职责
+Hexagon 将任务管理与 Agent 执行分开。应用向控制平面提交任务，Agent 在云端 Sandbox 内运行。
 
-应用后端与 Console 访问已鉴权的控制平面 API。控制平面持有 Session/Run 状态、事件和云资源操作，并主动访问 Sandbox Runtime。Runtime 管理 Harness，Harness 直接调用配置的模型和普通 Sandbox 内 Tool。不需要 Sandbox 回调控制平面的凭据请求、8789 凭据监听器或 Cloudflared。
+| 组件 | 职责 |
+| --- | --- |
+| 控制平面 | 保存 Session、Run 和事件，管理云资源、访问权限与清理 |
+| Sandbox Runtime | 监督 Harness 进程，向控制平面提供执行状态、文件和 Tool 调用 |
+| Harness | 运行 Agent 循环，调用模型并使用 Tool 完成任务 |
 
-API/Console 与经过授权的应用预览是不同流量角色。托管 API 需要鉴权和 HTTPS；暴露预览不等于授权管理访问。出站代理和供应商网络白名单应允许实际 Runtime、模型与 Tool 目的地址。检查失败的网络段，不靠打开反向隧道解决。
+## 跟随一次任务
 
-观察者断开不取消执行。Runtime 观察进程状态，控制平面先持久化再流式发送事件，并协调未知云操作。[凭据交付](/zh-CN/operate/credentials)是独立于调度的明确策略。[当前证据](/zh-CN/integrations/verified-combinations)区分进程恢复、工作区恢复和清理。
+1. 应用后端或 Console 通过已认证的 API 提交 Run。
+2. 控制平面保存 Run，准备或唤醒 Session 的 Sandbox。
+3. Runtime 将任务和配置的上下文交给所选 Harness 执行。
+4. Harness 调用模型。Tool 根据各连接的策略，在 Sandbox 内或经控制平面 broker 执行。
+5. 控制平面保存事件、输出和导出产物，供应用读取。
+
+关闭浏览器标签页只会停止当前查看，不会取消 Run。重新连接已保存的 Run 即可继续观察，见[事件流](/zh-CN/build/stream-events)。
+
+## 区分控制平面与 Sandbox 的职责
+
+本地部署或托管部署描述的是控制平面的运行位置，两者都使用云端 Sandbox 执行 Agent。控制平面通过服务商的私有传输主动访问 Runtime。
+
+模型调用使用配置的端点和[凭据交付模式](/zh-CN/operate/credentials)。Sandbox Tool 使用明确交付的凭据；控制平面 Tool 则需要控制平面在线，处理授权、审批和派发。执行方式在 [Tool 设置](/zh-CN/build/tools)中选择。
+
+管理 API 与私有预览用途不同。后端通过 API 管理任务，预览允许已授权用户访问 Agent 启动的服务。预览访问权不包含管理权限。所需连接见[网络配置](/zh-CN/operate/networking)。

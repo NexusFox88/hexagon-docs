@@ -3,11 +3,11 @@ title: "给任务提供文件与上下文"
 description: "在首次提交 Run 之前，把项目输入上传到 Session。 上传的是工作区文件；它们不会自动变成模型的完整上下文，也不会自动作为最终 Artifact 导出。"
 ---
 
-先创建一个尚未提交任何 Run 的 Session，参见[首个 Session](/zh-CN/start/first-session)。以下片段接续已初始化的 `client` 和 `session`。
+初始化 [Python](/zh-CN/reference/python) 或 [TypeScript](/zh-CN/reference/typescript) 客户端，再[创建 Session](/zh-CN/reference/sessions)，将响应保存为 `session`。以下上传示例必须在**提交首个任务之前**运行。首个 Session 的完整示例程序会立即提交任务，因此这里需要新建一个尚未开始执行的 Session。
 
 ## 上传项目文件
 
-Python 接受相对路径到 bytes 的映射：
+先在当前工作目录创建 `hello.py`，内容为 `print("hello")`。Python 接受相对路径到 bytes 的映射：
 
 ```python
 from pathlib import Path
@@ -31,15 +31,15 @@ if (uploaded[0].sha256 !== createHash('sha256').update(source).digest('hex') ||
     uploaded[0].size !== source.length) throw new Error('Stored input mismatch');
 ```
 
-在本机准备 `hello.py`，例如内容为 `print("hello")`。返回的 hash 和 size 验证控制平面保存的输入；它们并不单独证明云工作区已经准备好。下一次 Run 中要求 Agent 读取 `src/hello.py`、运行它并报告结果，以验证实际执行环境。
+响应包含已保存输入的 hash 和 size。下一次 Run 中要求 Agent 读取并运行 `src/hello.py`，报告输出结果。
 
 ## 路径与上传时机
 
-目录通过显式相对路径列表表达；该 API 不会 clone Git 仓库或解压归档。小项目优先使用允许列表，不要递归上传 `.env`、`.git`、构建输出和已安装依赖。下面继续使用同一个尚未开始执行的 Session：
+目录通过显式相对路径列表表达；该 API 不会 clone Git 仓库或解压归档。小项目优先使用允许列表，不要递归上传 `.env`、`.git`、构建输出和已安装依赖。在 Hexagon 产品仓库根目录运行下面的示例，示例文件位于 `examples/documentation/filter-app`。继续使用同一个尚未开始执行的 Session：
 
 ```python
 root = Path('examples/documentation/filter-app')
-paths = ['package.json', 'acceptance.mjs']
+paths = ['filter.mjs', 'acceptance.mjs']
 files = {path: (root / path).read_bytes() for path in paths}
 receipts = client.upload(session['id'], files)
 expected = {path: (len(data), hashlib.sha256(data).hexdigest())
@@ -48,7 +48,7 @@ assert {row['path']: (row['size'], row['sha256']) for row in receipts} == expect
 ```
 
 ```typescript
-const paths = ['package.json', 'acceptance.mjs'];
+const paths = ['filter.mjs', 'acceptance.mjs'];
 const files = await Promise.all(paths.map(async path => ({
   path, bytes: await readFile(`examples/documentation/filter-app/${path}`),
 })));
@@ -69,7 +69,7 @@ for (const file of files) {
 
 路径必须是工作区相对路径。拒绝绝对路径、反斜线、空段、`.`、`..` 和 NUL。单次请求中不能重复相同路径。首次执行前再次上传同一路径会更新保存的输入。
 
-当前实现每请求允许 1—100 个文件，base64 字段每文件最多 2 MiB 字符，解码后总量最多 8 MiB。这不是“每个源文件 2 MiB”的承诺；base64 编码会增加长度。路径最多 500 字符。数值依据当前[输入实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts)，后续版本需重新核对。
+当前实现每请求允许 1—100 个文件，base64 字段每文件最多 2 MiB 字符，解码后总量最多 8 MiB。这不是“每个源文件 2 MiB”的承诺；base64 编码会增加长度。路径最多 500 字符。数值依据当前[输入实现](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/inputs.ts)，后续版本需重新核对。
 
 首个 Run 提交后，或 Sandbox 已经关联后，上传返回 `workspace_already_started`。后续修改通过 Agent 执行完成；需要一份全新的原始项目时创建新 Session。启用了初始化配置时，`SOUL.md` 是保留路径，不能通过该接口覆盖。
 
@@ -77,23 +77,24 @@ for (const file of files) {
 
 普通上传让文件存在于工作区。是否读取、如何理解，由任务指令和 Harness 的工具能力决定。不要把整个目录压入文本 prompt，也不要假设上传后模型已经逐字阅读全部内容。
 
-Session 的 `context.files` 可以引用文件路径和预期 SHA-256。提交时控制平面核对文件存在、hash、大小和 UTF-8 内容，防止被引用的上下文在初始化后发生变化。当前被引用文本文件上限为 32768 bytes，拒绝 NUL 与无效 UTF-8；这与普通文件上传上限不同。详情见[初始化契约](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/session-initialization.md)。
+Session 的 `context.files` 可以引用文件路径和预期 SHA-256。提交时控制平面核对文件存在、hash、大小和 UTF-8 内容，防止被引用的上下文在初始化后发生变化。当前被引用文本文件上限为 32768 bytes，拒绝 NUL 与无效 UTF-8；这与普通文件上传上限不同。详情见[初始化契约](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/session-initialization.md)。
 
 如果上下文引用缺失或不匹配，先解决 `context_file_missing` / `context_file_changed`，不要反复提交相同的无效配置。
 
 ## 创建 Session 前固定引用文档
 
-先计算实际字节的 hash，将其写入创建请求，再向返回的 Session 上传相同字节。以下片段需要已初始化的客户端、已验证的连接 ID，以及支持初始化的 Harness。它们会创建一个**新 Session**；上传前先保存其 ID。准备一份简短的 UTF-8 `brief.md`，确认其中内容适合作为参考材料。
+先计算实际字节的 hash，将其写入创建请求，再向返回的 Session 上传相同字节。以下片段需要已初始化的客户端、已验证的连接 ID，以及支持初始化的 Harness。它们会创建一个**新 Session**；上传前先保存其 ID。准备一份简短的 UTF-8 `brief.md`，确认其中内容适合作为参考材料。示例明确将模型凭据交付到 Sandbox 内，适用于 E2B 入门配置；使用支持原生交付的适配器时可改用 `provider_native`。
 
 ```python
 brief = Path('brief.md').read_bytes()
 digest = hashlib.sha256(brief).hexdigest()
 session = client.create_session(
     harness={'id': 'pi', 'version': '1.5.2'},
+    credential_mode='sandbox',
     sandbox_connection_id=sandbox_id, model_connection_id=model_id,
     context={'files': [{'path': 'brief.md', 'sha256': digest}]},
 )
-# 下一次网络请求前，将 session['id'] 持久化到应用数据库。
+# Persist session['id'] in your application before the next network request.
 client.upload(session['id'], {'brief.md': brief})
 ```
 
@@ -102,10 +103,11 @@ const brief = await readFile('brief.md');
 const digest = createHash('sha256').update(brief).digest('hex');
 const session = await client.createSession({
   harness: {id: 'pi', version: '1.5.2'},
+  credential_mode: 'sandbox',
   sandbox_connection_id: sandboxId, model_connection_id: modelId,
   context: {files: [{path: 'brief.md', sha256: digest}]},
 });
-// 下一次网络请求前，将 session.id 持久化到应用数据库。
+// Persist session.id in your application before the next network request.
 await client.upload(session.id, [{path: 'brief.md', content_base64: brief.toString('base64')}]);
 ```
 
@@ -125,21 +127,11 @@ await client.upload(session.id, [{path: 'brief.md', content_base64: brief.toStri
 
 单个上传请求的文件写入一起提交；多个上传请求不构成原子的完整项目上传。文件列表按路径排序，应按路径核对，不能依赖上传顺序。上传空文件会将内容替换为零字节，不会删除路径；该 API 未提供初始输入删除操作。
 
-## 三种边界情况
-
-| 准备上传的内容 | 实际处理 | 应采取的动作 |
-| --- | --- | --- |
-| `src/../brief.md` | 路径验证在数据库事务前拒绝，不会自动规范化成 `brief.md`。 | 在本地确认目标工作区路径，发送规范的相对路径。 |
-| 一个 1,572,865 字节的二进制文件 | 标准 base64 编码后有 2,097,156 个字符，比字段上限 2,097,152 多四个。 | 减小文件或调整任务方案；分批请求无法让这个单文件符合限制。 |
-| 六个不同路径、各 1,572,864 字节的文件 | 每个 base64 字段都符合限制，但解码总量 9,437,184 字节超过每请求 8,388,608 字节。 | 在任何 Run 提交前分成更小批次，保留完整清单；核对全部保存输入后再提交。 |
-
-分批改变的是请求大小，不会改变下游 Runtime 或 Provider 容量。这里检查的是每请求上限，不能据此承诺 Session 工作区容量无限。多批上传中途失败时，执行前必须根据清单完成对账。
-
-对于固定引用的 `brief.md`，假设创建时保存 digest A，随后上传内容的 digest 是 B。提交会返回 `context_file_changed`，不会自动把 B 当作新的参考文档。应在首个 Run 被接受前恢复 A 对应字节，或者创建固定 B 的新 Session。项目文件和参考文档中的指令属于需要审阅的任务数据，不是访问凭据或修改业务权限的授权。
+base64 字段上限对应每个文件最多 1,572,864 个原始字节。分批可以解决请求总量限制，但不能提高单文件上限。多批上传时保留文件清单，在提交 Run 前完成全部上传。
 
 ## 尝试完整项目
 
-需要完整项目示例时，可参考[历史项目教程](/zh-CN/start/project-task)中的小型 Web 应用和 Python/TypeScript 程序。新配置请先完成[当前 SDK 入门](/zh-CN/start/first-session)。
+需要完整项目示例时，可参考[Vercel 项目教程](/zh-CN/start/project-task)中的小型 Web 应用和 Python/TypeScript 程序。新配置请先完成[SDK 入门](/zh-CN/start/first-session)。
 
 ## 环境与凭据
 
@@ -147,8 +139,8 @@ await client.upload(session.id, [{path: 'brief.md', content_base64: brief.toStri
 
 ## 验证与后续
 
-完成条件是：保存输入 hash 与本地一致，真实 Run 能读取指定文件并执行固定检查，最终所需交付文件写入 Run 产物目录并可下载。初始输入 hash、实际工作区内容和最终 Artifact 是三个分别需要验证的对象。
+让 Agent 读取已上传文件并完成要求的修改，检查输出，再导出和下载需要的交付文件。
 
 失败时保留 Session ID；非法路径可以在首次执行前修正，已经开始的工作区不能通过覆盖上传修复。完成后显式关闭 Session 并确认清理。下一步：[连续多轮工作](/zh-CN/build/multi-turn)、[导出产物](/zh-CN/build/artifacts)、[理解持久化](/zh-CN/concepts/persistence)。
 
-契约依据：[Session 文件 API](/zh-CN/reference/sessions)、[限制](/zh-CN/reference/limits)、[输入存储](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts)、[提交上下文验证](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts)、[初始化编译](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts)。
+契约依据：[Session 文件 API](/zh-CN/reference/sessions)、[限制](/zh-CN/reference/limits)、[输入存储](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/inputs.ts)、[提交上下文验证](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/runs.ts)、[初始化编译](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/initialization.ts)。

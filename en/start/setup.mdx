@@ -12,7 +12,7 @@ Use one concrete configuration for the first walkthrough. You can compare altern
 | Control plane | Self-host locally with PostgreSQL | Manage configuration and inspect results in Console |
 | Cloud Sandbox | E2B, with a template available to your account | Execute the agent outside your application server |
 | Agent engine (Harness) | Built-in Pi `1.5.2` | Run the model/tool loop; no custom Harness package required |
-| Model | MiniMax-M3 over OpenAI Chat Completions, if available to your account | Matches the suggested configuration's recorded acceptance |
+| Model | MiniMax-M3 over OpenAI Chat Completions, if available to your account | Provides the model responses for planning, search and file editing |
 | Search Tool | Exa, executed inside Sandbox | Exercise an actual external read and produce a sourced file |
 
 You need access to the selected model, an available E2B template and sufficient provider quota. See [tested combinations](/en/integrations/verified-combinations) if you want to adapt this setup.
@@ -30,11 +30,11 @@ In that case, review [credential delivery](/en/operate/credentials) and [verifie
 - Model API access, its exact Chat Completions base URL, model ID and quota. A chat subscription or vendor name alone is not enough.
 - An Exa API key for search. Connection verification itself can consume search credits.
 
-You do not need Python, an SDK program or a saved Agent template for the Console walkthrough. You do not need a public inbound credential tunnel. Cloud/model/Tool usage is charged through your accounts; stopping the local server does not stop billing for resources left running.
+You do not need Python, an SDK program or a saved Agent template for the Console walkthrough. Cloud/model/Tool usage is charged through your accounts; stopping the local server does not stop billing for resources left running.
 
 ## If you already use another provider or model
 
-Check the exact provider, Harness version, model protocol and credential mode in [connections and compatibility](/en/integrations/choose). A listed adapter or a successful connection check does not certify the task. Keep your existing setup only when its requirements match; do not substitute a different protocol while following the recipe unchanged.
+Check the exact provider, Harness version, model protocol and credential mode in [connections and compatibility](/en/integrations/choose). Keep your existing setup when those requirements match. If the model uses a different protocol, choose a compatible Harness and follow its setup instructions before running the task.
 
 ## Choose the next action
 

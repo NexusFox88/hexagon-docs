@@ -87,4 +87,4 @@ API 就绪后，继续检查下方 Console 界面。下一篇教程将接入云�
 
 已鉴权 API 检查通过、Console 能读取当前工作区数据，即可进入[UI 快速上手](/zh-CN/start/ui-quickstart)。
 
-之后需要停止服务时，先结束或取消 Run、关闭云 Session，再执行 `npm run local -- stop`。有活动 Run 时启动器可能拒绝停止。停止控制平面不等于删除云资源。
+之后需要停止服务时，先结束或取消 Run、关闭云 Session，再执行 `npm run local -- stop`。启动器停止前不会检查活动 Run，请先确认任务状态并完成资源清理。停止控制平面不等于删除云资源。

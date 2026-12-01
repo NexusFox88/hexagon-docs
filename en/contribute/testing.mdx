@@ -1,9 +1,9 @@
 ---
 title: "Run tests and record acceptance evidence"
-description: "Acceptance comes from the user journey, refined by the acceptance ledger, including the later minimal Session entry."
+description: "Set up isolated tests, check installed SDKs, and validate product changes with real cloud journeys when needed."
 ---
 
-Acceptance comes from the [user journey](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/journey-source.md), refined by the [acceptance ledger](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/acceptance.md), including the later minimal Session entry. A saved Agent is optional. Do not reduce acceptance to what the current implementation or a convenient runner already covers.
+Use this guide when changing Hexagon product code. Start with the [acceptance requirements](https://github.com/NexusFox88/Hexagon/blob/main/testing/acceptance.md) and the user journey affected by your change. For documentation-only work, follow [documentation checks](/en/contribute/documentation).
 
 ## Choose the right level
 
@@ -15,7 +15,7 @@ Acceptance comes from the [user journey](https://github.com/NexusFox88/hexagon-d
 | Real cloud combination tests | Exact provider, Harness/version or digest, model protocol and client scenario | Untested combinations, all UI paths, or arbitrary custom packages |
 | Browser and full user journey | Actual configuration, authorization, preview interaction and user-visible outcomes | Global resource absence without a provider audit |
 
-A green fixture is evidence for its assertions. Registration, credential verification and a successful model answer are each narrower than a completed user task.
+Start with the tests covering your change, then run the repository gates. Use a real cloud journey when the change affects provider execution, model/Tool behavior or resource lifecycle.
 
 ## Deterministic commands
 
@@ -29,7 +29,7 @@ npm run release:check
 
 `verify` refuses to proceed without the database URL, then runs `check` and `test`. Running `npm test` alone without that URL can omit database-backed coverage; do not report it as the full gate. Vitest creates a random schema, applies migrations, and drops the schema during normal teardown. Test files are serialized because the global scheduler can claim another file's fixture Runs. Preserve explicit concurrency tests; do not turn file parallelism on casually.
 
-`verify:packages` requires Python packaging dependencies, builds packages, installs them in temporary consumers, verifies imports, and runs the Harness API, SDK interoperability, local SDK and authorization-denial suites against the installed artifacts. It writes `.local/evidence/sdk-packages.json`, including artifact hashes and status. Temporary consumers must remain available for cloud runners that reference this record.
+`verify:packages` checks the built Python wheel and TypeScript tarball using installed consumers. Install the Python build dependencies from the development guide first. See [installed SDK checks](#keep-installed-artifact-and-source-checks-separate) below for its test suites, output record and temporary directories.
 
 For a targeted iteration, use the actual test path:
 
@@ -51,47 +51,37 @@ Never rely on fallback database addresses when running destructive or stateful c
 
 ## Real cloud checks are an explicit separate step
 
-They require a running control plane, ready cloud/model connections, correct ingress, quota, pinned Harness definitions and an installed-package verification record where required. They may incur provider and model charges. Connection IDs belong in a private configuration; provider keys stay in control-plane credential storage.
+They require a running control plane, ready cloud/model connections, reachable Runtime transport, quota, pinned Harness definitions and an installed-package verification record where required. They may incur provider and model charges. Connection IDs belong in a private configuration; Sandbox management keys stay in control-plane credential storage. Model and Tool delivery must match the selected credential and execution modes; explicitly authorize any delivery into a Sandbox.
 
 ```sh
 npm run verify:compatibility -- /absolute/path/to/private-config.json
 ```
 
-Use the complete configuration and filters in the [compatibility runner guide](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/compatibility-runner.md). This command runs installed SDKs and creates a new private journal. Selecting one client yields partial evidence; omitted cells do not pass. The narrower `npm run verify:cloud -- /absolute/path/to/private-config.json pi` uses its own configured Harness map and runs both clients; its configuration is not interchangeable with the compatibility runner's schema. Read [its implementation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/tooling/cloud-matrix.ts) and the child journey inputs before preparing it.
+Use the complete configuration and filters in the [compatibility runner guide](https://github.com/NexusFox88/Hexagon/blob/main/testing/compatibility-runner.md). This command runs installed SDKs and creates a new private journal. Selecting one client yields partial evidence; omitted cells do not pass. The narrower `npm run verify:cloud -- /absolute/path/to/private-config.json pi` uses its own configured Harness map and runs both clients; its configuration is not interchangeable with the compatibility runner's schema. Read [its implementation](https://github.com/NexusFox88/Hexagon/blob/main/tooling/cloud-matrix.ts) and the child journey inputs before preparing it.
 
-`npm run verify:serverless -- <provider> <harness-key>` is a separate pause/resume test. It selects ready connections from the local installation and currently expects MiniMax-M3 model connections. Inspect [the runner](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/tooling/cloud-serverless.ts) before use: its private report name is provider/Harness-specific, so preserve earlier reports before rerunning. It is not a generic benchmark or the complete Web journey.
+`npm run verify:serverless -- <provider> <harness-key>` is a separate pause/resume test. It selects ready connections from the local installation and currently expects MiniMax-M3 model connections. Inspect [the runner](https://github.com/NexusFox88/Hexagon/blob/main/tooling/cloud-serverless.ts) before use: its private report name is provider/Harness-specific, so preserve earlier reports before rerunning. It is not a generic benchmark or the complete Web journey.
 
 ## Preserve the full journey
 
 Each of Python and TypeScript must independently create a Session, upload and verify input, submit idempotently, observe/replay events, complete a real task, handle authorization and approval, retrieve artifacts, continue the conversation, cancel and close. Also continue each language's Session from the other language.
 
-For the full Web task, use the fixed [filter application](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/fixtures/filter-app/README.md). Do not edit its acceptance test to make the task pass. Confirm real file changes, test output, authenticated interactive preview, zero report writes before approval and exactly one afterward, final response/state agreement, retained exported artifacts after close, and revoked preview access.
+For the full Web task, use the fixed [filter application](https://github.com/NexusFox88/Hexagon/blob/main/testing/fixtures/filter-app/README.md). Do not edit its acceptance test to make the task pass. Confirm real file changes, test output, authenticated interactive preview, zero report writes before approval and exactly one afterward, final response/state agreement, retained exported artifacts after close, and revoked preview access.
 
 Keep separate branches for connection rotation/disable/delete, Tool refusal/expiration, worker and Runtime failure, cancellation races, uncertain create/delete outcomes, tenant isolation, and actual allowed/denied network probes. Exercise supported pause/resume or other capabilities explicitly. A conversation-only Harness cannot be credited with Tools or previews. A successful compatibility row does not silently cover these branches.
 
 ## Read test outcomes, not just exit codes
 
-The current testing/tenant-boundaries.test.ts uses `describe.skipIf(!process.env.TEST_DATABASE_URL)`. Without database configuration it can exit 0 while reporting one skipped test: no tenant-isolation assertion ran. Full gates therefore reject a missing TEST_DATABASE_URL before starting their tests.
-
-The [2026-11-20 missing-database check](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-11-20-test-gates-docs.json) observed:
-
-| Command | Observation | Valid conclusion |
-| --- | --- | --- |
-| `npm run verify` | Exit 1 requiring TEST_DATABASE_URL | Gate rejected a missing prerequisite; no full regression pass or failure was established |
-| `npm run verify:packages` | Exit 1 requiring TEST_DATABASE_URL | Installed-artifact acceptance did not start; no SDK pass |
-| `npm test -- testing/tenant-boundaries.test.ts` | Exit 0 with one skipped test | Scenario unexecuted; no isolation pass |
-
-This check deliberately removed the child process's database variable, connected to no database and produced no cloud evidence. During normal acceptance, inspect executed/skipped counts, failures and actual assertions alongside exit status. Recording zero-execution output as passed silently removes required coverage.
+Check both the exit status and the executed/skipped counts. Database-backed suites such as `testing/tenant-boundaries.test.ts` skip when `TEST_DATABASE_URL` is absent. If a required scenario was skipped, provide its prerequisites and rerun it; `npm run verify` catches the missing database setting before starting.
 
 ## Schema isolation has boundaries
 
-[Database setup](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/database-setup.ts) creates a random hexagon_test_... schema in the configured database, migrates it and provides a connection with the matching search_path through test context. [Environment setup](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/test-environment.ts) supplies that connection to tests. Normal teardown deletes the corresponding schema. This does not automatically isolate every external service, extension or database-level action; use a dedicated disposable database.
+[Database setup](https://github.com/NexusFox88/Hexagon/blob/main/testing/database-setup.ts) creates a random hexagon_test_... schema in the configured database, migrates it and provides a connection with the matching search_path through test context. [Environment setup](https://github.com/NexusFox88/Hexagon/blob/main/testing/test-environment.ts) supplies that connection to tests. Normal teardown deletes the corresponding schema. This does not automatically isolate every external service, extension or database-level action; use a dedicated disposable database.
 
 A forcibly terminated process may not run teardown. Identify the original process and specific schema ownership before removing leftovers. Prefix-based bulk deletion is not ownership verification. Retain private failure records so cleanup cannot accidentally affect a development workspace.
 
 ## Keep installed-artifact and source checks separate
 
-verify:packages checks its database prerequisite before packaging. It then builds a TypeScript tarball and Python wheel, installs them in independent temporary directories, and uses HEXAGON_TEST_TS_MODULE and HEXAGON_TEST_PYTHON_PATH to run selected API/SDK suites against installed artifacts. The script names specific test files; it does not automatically cover every SDK method.
+verify:packages checks its database prerequisite before packaging. It then builds a TypeScript tarball and Python wheel, installs them in independent temporary directories, and uses HEXAGON_TEST_TS_MODULE and HEXAGON_TEST_PYTHON_PATH to run selected API/SDK suites against installed artifacts. The selected suites are `modules/harnesses/api.test.ts`, `testing/sdk-interoperability.test.ts`, `testing/local-sdk.test.ts` and `modules/tools/authorization-denial.test.ts`. Add focused tests when changing a method outside their coverage.
 
 A repository import or TypeScript compile cannot prove that a distributed package includes all required files. A successful package import cannot prove a real-model journey. Record source checks, installed-package checks and real-cloud checks separately, linking package SHA-256, version and source revision/snapshot.
 

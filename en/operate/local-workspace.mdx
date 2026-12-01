@@ -1,67 +1,76 @@
 ---
 title: "Manage a local workspace"
-description: "A local workspace contains deployment configuration, private identity, and encryption keys."
-sidebarTitle: "Local workspace (legacy)"
+description: "Start, stop and select your local control plane while preserving its data and credentials."
+sidebarTitle: "Local workspace"
 ---
 
-> Migration notice: this page retains legacy reference material. Credential listeners, reverse ingress and Session access-grant APIs belong to external-v1 and are removed in the current pinned version. Use [current network requirements](/en/operate/networking) and [version scope](/en/start/version); do not follow legacy tunnel or grant instructions for direct-v1.
+A local workspace is your control plane's private configuration directory. It contains the owner identity, encryption key and deployment settings. Sessions, Runs, connections and exported artifacts live in PostgreSQL. Keep the database and private directory together when backing up or moving a deployment.
 
-A local workspace contains deployment configuration, private identity, and encryption keys. PostgreSQL contains tasks and connection records. Recovery requires the matching components together.
+For first-time setup, follow [Install Hexagon](/en/start/install). The commands below run from the product repository root.
 
-Complete [installation](/en/start/install), then run these commands from the repository root with the same DATABASE_URL and HEXAGON_DATA_DIR as the original deployment.
+## Start and check the service
+
+Use the same `DATABASE_URL` and `HEXAGON_DATA_DIR` that you used during installation:
 
 ```sh
 npm run local -- doctor
-npm run local -- status
 npm run local -- start
+npm run local -- status
 ```
 
-Doctor checks Node/database and purpose-specific Python, OpenSSH, and cloudflared prerequisites. Missing an optional dependency does not disable every feature. Management health and credential-ingress health are distinct.
+`doctor` checks Node.js and database connectivity. It also reports Python availability for the Python SDK and OpenSSH for Instabox; those dependencies are needed only when you use those features.
 
-The default data directory is `.local/control-plane`. Keep an explicit HEXAGON_DATA_DIR consistent. Select a workspace with Python `Hexagon.local(data_directory=...)` or TypeScript `Hexagon.local({dataDirectory: ...})` when needed.
+`start` prints the Console URL and the location of the private owner credential file. Open the Console URL to manage your connections and Sessions. If a service is already running, `start` reports it instead of launching another copy. `status` checks the API using the selected workspace's identity.
 
-Do not copy owner Tokens to frontend code. Console and SDKs have separate local discovery mechanisms. A new browser credential after restart does not imply lost database history.
+If startup fails, inspect `service.log` in the private data directory. A startup timeout can leave the process running; check `status` before trying again.
 
-## Keep workspace selection consistent
+## Select the same workspace in your SDK
 
-A different data directory alone is not a complete isolated deployment. For two concurrent workspaces, use separate PostgreSQL targets, private data directories, API ports, preview ports and credential-listener ports; give each its own ingress routing. The launcher probes `127.0.0.1` using `PORT` and the selected directory's owner file. Running status/stop with a different port or directory can inspect the wrong service or fail authentication. Carry the same environment into every lifecycle command.
+The default directory is `.local/control-plane`. Set `HEXAGON_DATA_DIR` consistently when using another directory. For scripts outside the repository, select it explicitly:
 
-| Item | Must remain paired across restart |
+```python
+from hexagon import Hexagon
+
+client = Hexagon.local(data_directory='/absolute/path/to/control-plane-data')
+```
+
+```typescript
+import { Hexagon } from '@hexagon/agent-sdk';
+
+const client = await Hexagon.local({
+  dataDirectory: '/absolute/path/to/control-plane-data',
+});
+```
+
+Local discovery reads `connection.json` and the matching owner identity. These files must belong to the current user and remain private. Use the local client on the control-plane machine; for a remote deployment, use an explicit API URL and token as shown in the [SDK guide](/en/start/embed).
+
+For two independent local deployments, use separate databases, data directories, API ports and preview ports:
+
+| Setting | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Existing task/connection records and schema |
-| `HEXAGON_DATA_DIR` | Matching owner identity, encryption key and saved settings |
-| `PORT` | Launcher health/identity checks and SDK API address |
-| `PREVIEW_PORT` / `HEXAGON_ACCESS_PORT` | The deployment's separate listeners and corresponding routing |
+| `DATABASE_URL` | Selects stored Sessions, connections and other records |
+| `HEXAGON_DATA_DIR` | Selects the matching identity, encryption key and settings |
+| `PORT` | Selects the API and Console listener; default `8787` |
+| `PREVIEW_PORT` | Selects the private-preview listener; default `8788` |
 
-Do not run two launchers against one data directory, copy another workspace's owner file to bypass authentication, or delete a directory to resolve an unknown cloud operation. Multiple workspaces are explicit deployments, not a built-in multi-workspace switcher or a high-availability topology.
+Carry the same settings into every lifecycle command. Changing only the data directory does not create an isolated database. Do not run two launchers against the same private directory.
 
-## Save configuration
+## Change network settings
 
-Use Console Settings → Network & ingress, or a credential-free configuration file:
+When your machine needs an outbound proxy, follow [Network setup](/en/operate/networking). Save the configuration using Console Settings or `npm run local -- configure`, then restart to apply it. See [configuration reference](/en/reference/configuration) for supported fields and environment overrides.
 
-```json
-{"no_proxy":[],"ingress":{"mode":"cloudflare"}}
-```
+Provider credentials belong in connections, not in deployment network settings.
 
-```sh
-npm run local -- configure /absolute/path/deployment-config.json
-npm run local -- restart
-```
-
-Revision checks prevent silent conflicting updates. Explicit process environment overrides saved network settings; bypass entries merge with loopback. Do not store Provider keys here. Save disabled ingress to keep it disabled; stopping a temporary tunnel does not change saved mode.
-
-## Planned downtime
-
-Settle active Runs, close unused cloud Sessions, confirm deletion, then run:
+## Stop or restart
 
 ```sh
 npm run local -- stop
+# Or stop and start with the same settings:
+npm run local -- restart
 ```
 
-The launcher refuses active Runs, verifies process identity/PID before signalling, and waits for graceful shutdown without unconditional force-killing. If a process exists but cannot authenticate, inspect private service.log and workspace/port selection instead of deleting PID files and starting duplicates.
+The launcher checks process identity before signalling it and waits for graceful shutdown. If it reports that shutdown is still pending, inspect the original process and log before starting another instance.
 
-Cloud deadlines cannot be enforced on schedule while the control plane is down. Unknown cleanup survives in database records and needs reconciliation after restart. Stopping local processes does not delete cloud resources.
+Stopping the control plane does not close cloud Sessions or delete their resources. For planned downtime, finish or cancel active work, close Sessions you no longer need, and check their cleanup status first. Tasks that depend on control-plane Tools need the control plane online; resource deadlines and cleanup also require it to resume processing.
 
-Verify restart retains Sessions, connections, artifacts, and usable credentials, followed by a test task with confirmed cleanup. A listening management port alone is insufficient. See [backup/restore](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/local-installation.md#backup-upgrade-and-restore).
-
-Sources: [launcher](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/tooling/local.ts), [settings](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/deployment/settings.ts). Next: [networking](/en/operate/networking), [reconciliation](/en/operate/reconciliation), [backup and restore](/en/operate/backup-restore).
+After restart, check `status`, open the Console and confirm your existing Sessions and connections are present. See [backup and restore](/en/operate/backup-restore) before moving or replacing the database or private directory.

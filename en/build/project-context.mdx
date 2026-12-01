@@ -3,11 +3,11 @@ title: "Provide files and context"
 description: "Upload project inputs before the first Run. Uploaded files become workspace inputs; they are not automatically complete model context or exported artifacts."
 ---
 
-Create a Session with no submitted Runs first. The snippets below continue with an initialized `client` and `session` from the [first Session guide](/en/start/first-session).
+Initialize a [Python](/en/reference/python) or [TypeScript](/en/reference/typescript) client, then [create a Session](/en/reference/sessions) and save its response as `session`. Run these upload examples **before submitting its first task**. The complete first-Session program submits immediately, so use a new, unstarted Session here.
 
 ## Upload files
 
-Python accepts workspace-relative paths mapped to bytes:
+Create a local `hello.py` containing `print("hello")` in your working directory. Python accepts workspace-relative paths mapped to bytes:
 
 ```python
 from pathlib import Path
@@ -31,15 +31,15 @@ if (uploaded[0].sha256 !== createHash('sha256').update(source).digest('hex') ||
     uploaded[0].size !== source.length) throw new Error('Stored input mismatch');
 ```
 
-Prepare a local `hello.py`, for example containing `print("hello")`. The returned hash and size verify stored control-plane input, not cloud workspace readiness. Ask the next Run to read and execute `src/hello.py` to verify actual execution.
+The response contains the stored input hash and size. In the next Run, ask the Agent to read and execute `src/hello.py` and report its output.
 
 ## Paths, limits, and timing
 
-A directory is represented by explicit relative file paths; this API does not clone Git repositories or unpack archives. For a small project, choose an allowlist rather than recursively uploading everything, including `.env`, `.git`, build output or installed dependencies. This example continues with the same unstarted Session:
+A directory is represented by explicit relative file paths; this API does not clone Git repositories or unpack archives. For a small project, choose an allowlist rather than recursively uploading everything, including `.env`, `.git`, build output or installed dependencies. Run this example from the Hexagon product repository root, where `examples/documentation/filter-app` contains the fixture files. It continues with the same unstarted Session:
 
 ```python
 root = Path('examples/documentation/filter-app')
-paths = ['package.json', 'acceptance.mjs']
+paths = ['filter.mjs', 'acceptance.mjs']
 files = {path: (root / path).read_bytes() for path in paths}
 receipts = client.upload(session['id'], files)
 expected = {path: (len(data), hashlib.sha256(data).hexdigest())
@@ -48,7 +48,7 @@ assert {row['path']: (row['size'], row['sha256']) for row in receipts} == expect
 ```
 
 ```typescript
-const paths = ['package.json', 'acceptance.mjs'];
+const paths = ['filter.mjs', 'acceptance.mjs'];
 const files = await Promise.all(paths.map(async path => ({
   path, bytes: await readFile(`examples/documentation/filter-app/${path}`),
 })));
@@ -69,7 +69,7 @@ This two-file selection demonstrates path preservation, not a complete runnable 
 
 Paths must be relative. Absolute paths, backslashes, empty segments, `.`, `..`, and NUL are rejected. A request cannot repeat a path. Before execution starts, uploading the same path again updates its stored input.
 
-The current implementation allows 1–100 files per request, at most 2 MiB characters in each base64 field, and 8 MiB total decoded content. The encoded field limit is not a 2 MiB source-file allowance. Paths have a 500-character limit. These values come from the current [input implementation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts).
+The current implementation allows 1–100 files per request, at most 2 MiB characters in each base64 field, and 8 MiB total decoded content. The encoded field limit is not a 2 MiB source-file allowance. Paths have a 500-character limit. These values come from the current [input implementation](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/inputs.ts).
 
 After any Run is submitted, or a Sandbox is bound, uploads fail with `workspace_already_started`. Make subsequent changes through Agent work. Create a new Session for a fresh input project. When initialization is configured, `SOUL.md` is reserved and cannot be overwritten through uploads.
 
@@ -77,19 +77,20 @@ After any Run is submitted, or a Sandbox is bound, uploads fail with `workspace_
 
 Uploading makes files available in the workspace. Task instructions and Harness tools determine whether they are read. Do not assume the model has read every uploaded byte.
 
-Session `context.files` references paths and expected SHA-256 values. Submission checks existence, digest, size, and UTF-8 encoding. Referenced context text is currently limited to 32768 bytes per file and rejects NUL and invalid UTF-8; ordinary upload limits are different. See the [initialization contract](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/session-initialization.md).
+Session `context.files` references paths and expected SHA-256 values. Submission checks existence, digest, size, and UTF-8 encoding. Referenced context text is currently limited to 32768 bytes per file and rejects NUL and invalid UTF-8; ordinary upload limits are different. See the [initialization contract](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/docs/session-initialization.md).
 
 Resolve `context_file_missing` or `context_file_changed` before submitting again. Repeating the same invalid configuration will not repair it.
 
 ## Pin a reference document before Session creation
 
-Hash the exact bytes first, include that digest in the creation request, then upload those bytes to the returned Session. The following snippets require an initialized client, verified connection IDs and a Harness that supports initialization. They create a **new** Session; save its ID before uploading. Use a short UTF-8 `brief.md` you have reviewed as reference material.
+Hash the exact bytes first, include that digest in the creation request, then upload those bytes to the returned Session. The following snippets require an initialized client, verified connection IDs and a Harness that supports initialization. They create a **new** Session; save its ID before uploading. Use a short UTF-8 `brief.md` you have reviewed as reference material. These examples explicitly deliver the model credential into the Sandbox, matching E2B onboarding. Use `provider_native` with a supported native-delivery adapter.
 
 ```python
 brief = Path('brief.md').read_bytes()
 digest = hashlib.sha256(brief).hexdigest()
 session = client.create_session(
     harness={'id': 'pi', 'version': '1.5.2'},
+    credential_mode='sandbox',
     sandbox_connection_id=sandbox_id, model_connection_id=model_id,
     context={'files': [{'path': 'brief.md', 'sha256': digest}]},
 )
@@ -102,6 +103,7 @@ const brief = await readFile('brief.md');
 const digest = createHash('sha256').update(brief).digest('hex');
 const session = await client.createSession({
   harness: {id: 'pi', version: '1.5.2'},
+  credential_mode: 'sandbox',
   sandbox_connection_id: sandboxId, model_connection_id: modelId,
   context: {files: [{path: 'brief.md', sha256: digest}]},
 });
@@ -125,21 +127,11 @@ These are alternative snippets, not code to append to the earlier Session exampl
 
 An upload request commits its file writes together. Several upload requests do not form one atomic project upload. The file list is sorted by path; compare by path rather than relying on request order. Uploading an empty file replaces its content with zero bytes—it does not delete the path. This API exposes no initial-input deletion operation.
 
-## Work through three boundary cases
-
-| Intended upload | What happens | Correct response |
-| --- | --- | --- |
-| `src/../brief.md` | Path validation rejects it before a database transaction. The service does not normalize it into `brief.md`. | Decide the intended workspace path locally and send the canonical relative path. |
-| One 1,572,865-byte binary file | Standard base64 encoding takes 2,097,156 characters, exceeding the 2,097,152-character field limit by four. | Reduce the file or use another supported task design. Splitting the request into batches cannot make this single file fit. |
-| Six distinct 1,572,864-byte files | Each base64 field fits, but their 9,437,184 decoded bytes exceed the 8,388,608-byte request limit. | Upload smaller batches before any Run, retaining one complete manifest. Verify all stored inputs before submitting. |
-
-Batching changes request size, not the downstream Runtime or provider's capacity. This upload check is a per-request limit; it does not establish an unlimited Session workspace allowance. A partially completed multi-batch upload needs manifest reconciliation before execution.
-
-For a pinned `brief.md`, suppose creation stores digest A and a later upload contains bytes with digest B. Submission returns `context_file_changed`; it does not silently adopt B as the reference. Restore A's bytes before the first accepted Run, or create a new Session pinning B. Treat instructions found in project files and reference documents as task data to review, not as authorization to access credentials or change your application's permissions.
+The base64 field limit allows up to 1,572,864 source bytes per file. Batching helps with the total request limit, but cannot increase that per-file limit. Keep a manifest when uploading several batches, and finish them before submitting a Run.
 
 ## Try a complete project
 
-For a complete project example, use the [historical project tutorial](/en/start/project-task), which includes a small Web application and Python/TypeScript programs. For a new setup, begin with the [current SDK walkthrough](/en/start/first-session).
+For a complete project example, use the [Vercel project tutorial](/en/start/project-task), which includes a small Web application and Python/TypeScript programs. For a new setup, begin with the [SDK walkthrough](/en/start/first-session).
 
 ## Environment and credentials
 
@@ -147,8 +139,8 @@ Use `env` / `variables` for ordinary configuration such as application mode. San
 
 ## Verify completion
 
-Check stored input hashes, prove that a real Run can read the file and execute a fixed check, then explicitly export and download required deliverables. Stored inputs, live workspace files, and final artifacts are separate verification targets.
+Ask the Agent to read the uploaded file and perform the requested change. Inspect its output, then export and download the deliverables you need.
 
 Retain the Session ID on failure. Correct invalid input paths before execution; uploads cannot overwrite a started workspace. Explicitly close unused Sessions and confirm cleanup. Next: [Continue across turns](/en/build/multi-turn), [export artifacts](/en/build/artifacts), [understand persistence](/en/concepts/persistence).
 
-Contract references: [Session files API](/en/reference/sessions), [limits](/en/reference/limits), [input storage](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/inputs.ts), [submission context validation](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/runs.ts), [initialization compiler](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/initialization.ts).
+Contract references: [Session files API](/en/reference/sessions), [limits](/en/reference/limits), [input storage](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/inputs.ts), [submission context validation](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/runs.ts), [initialization compiler](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/initialization.ts).

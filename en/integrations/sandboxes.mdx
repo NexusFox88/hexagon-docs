@@ -5,7 +5,14 @@ description: "A Sandbox supplies the cloud execution environment; a Harness runs
 
 Local and hosted describe the control plane location. Both can use these cloud providers. Choose the capabilities your application needs, then configure a compatible Harness and model.
 
-## Registered capabilities
+## Start with your requirements
+
+- **First task:** use the [E2B walkthrough](/en/start/ui-quickstart) with the starter Harness and model configuration.
+- **Restricted outbound access:** compare E2B and Modal, the connectors that accept a domain allowlist.
+- **A custom container:** compare the OCI column below, then follow [image registration](/en/integrations/harnesses/oci).
+- **An existing provider account:** open its guide below for credentials, connection fields and lifecycle behavior.
+
+## Connector capabilities
 
 Every target below declares files, commands, and private preview. “No” means the current Hexagon connector does not expose that capability; it does not describe all vendor products.
 
@@ -23,7 +30,7 @@ Every target below declares files, commands, and private preview. “No” means
 | [Fly Machines](/en/integrations/sandboxes/fly-machines) | `fly-machines` | No | Public | suspend / start |
 | [Instabox](/en/integrations/sandboxes/instabox) | `instabox` | No | No | suspend / resume |
 
-## Interpret the conditions
+## Network, images and lifecycle
 
 - **Networking:** only E2B and Modal declare network_allowlist. Unsupported restrictions fail before allocation instead of silently allowing open networking. Allow the actual model, Tool and installation-download destinations.
 - **OCI:** Modal supports native OCI including private images; Fly Machines uses public images; E2B prepares public images in a Session-owned Template. Resolution, build, and executable Harness compatibility are separate checks. See [OCI integration](/en/integrations/harnesses/oci).
@@ -31,15 +38,17 @@ Every target below declares files, commands, and private preview. “No” means
 - **Automatic standby:** Blaxel and Sprites control standby timing. It is not confirmed explicit suspension by Hexagon. Unobservable compute or billing state is unknown, not inferred from an idle timer.
 - **Deletion:** pause, stop, and snapshots are not cleanup. Closing must reconcile compute, associated endpoints, and image-preparation resources as applicable.
 
-Fly Sprites and Fly Machines have different APIs and lifecycles; their configuration is not interchangeable. Daytona is absent from the current public registry. A historical prototype is not support for new connections.
+Fly Sprites and Fly Machines use different APIs and lifecycle operations; follow the guide for the product you use. Daytona cannot be selected for new connections.
 
 ## Configure and validate
 
-1. Select a provider in Console Sandbox configuration, or create a kind=sandbox connection with management-client create_connection / createConnection. Read that provider's schema and setup_url; do not reuse another provider's fields.
-2. Submit the provider credential as the connection credential, retained in the control plane. Do not put it in Agent environment, project files, or frontend code.
-3. Validate, then explicitly enable. Validation scope varies by provider; listing resources does not establish every allocation, image-build, or deletion permission.
-4. Preflight with a compatible Harness/model, then verify a real task, files, required preview, and cleanup. Start with [E2B](/en/integrations/sandboxes/e2b) or the [first Session](/en/start/first-session).
-5. Independently verify next-turn auto-wake, retained files, and conversation when using idle transitions. Single-turn success is insufficient.
+1. In Console, open **Infrastructure → Sandbox → + Add Sandbox** and select your provider. For SDK setup, open its guide in the table above; each provider has different connection fields.
+2. Enter the provider credential in the connection form. Hexagon keeps this management credential in the control plane; keep it out of Agent environment variables, project files and frontend code.
+3. Click **Verify and connect**, then confirm **Ready** in the list. With the management SDK, validate the connection and explicitly enable it after successful validation.
+4. Run a small task with your chosen Harness and model. Open its output files, try a preview if your application needs one, then close the Session and confirm cleanup in **Resource diagnostics**.
+5. If your application keeps idle Sessions, follow [sleep and wake](/en/build/idle-and-wake) to check that a later turn can read the saved files and continue the conversation.
+
+Connection verification checks provider access. Allocation, image builds and execution happen when you run a task and may still fail because of quota or permissions.
 
 Template, image, region, CPU, and memory fields depend on the provider schema. Session timeout/idle settings are not a universal machine specification. Editing a connection invalidates validation and disables it; existing Sessions retain pinned configuration. See [connection changes](/en/build/connection-lifecycle).
 

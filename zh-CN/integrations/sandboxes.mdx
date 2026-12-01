@@ -5,7 +5,14 @@ description: "Sandbox 提供云执行环境；Harness 在其中执行 Agent 任�
 
 先选择应用需要的能力，再配置兼容的 Harness 和模型。
 
-## 当前注册能力
+## 从实际需求开始选择
+
+- **运行第一个任务**：按 [E2B 入门教程](/zh-CN/start/ui-quickstart)配置 Harness 和模型。
+- **限制出站访问**：比较 E2B 和 Modal；这两个连接器支持域名允许列表。
+- **使用自定义容器**：查看下表的 OCI 支持，再按[镜像注册指南](/zh-CN/integrations/harnesses/oci)配置。
+- **已有供应商账户**：打开下表中的接入指南，查看凭据、连接字段和资源生命周期。
+
+## 连接器能力
 
 所有下列目标均声明文件、命令和私有预览能力。“不支持”表示当前 Hexagon 连接器未提供该能力，不评价供应商其他产品。
 
@@ -23,7 +30,7 @@ description: "Sandbox 提供云执行环境；Harness 在其中执行 Agent 任�
 | [Fly Machines](/zh-CN/integrations/sandboxes/fly-machines) | `fly-machines` | 不支持 | 公开 | suspend / start |
 | [Instabox](/zh-CN/integrations/sandboxes/instabox) | `instabox` | 不支持 | 不支持 | suspend / resume |
 
-## 如何理解条件
+## 网络、镜像与生命周期
 
 - **网络**：只有 E2B 和 Modal 声明 network_allowlist。请求不支持的限制会在分配前失败，不能默默退化为开放网络。放行实际的模型、Tool 和安装下载地址。
 - **OCI**：Modal 直接使用 OCI 并可处理私有镜像；Fly Machines 为公开镜像；E2B 通过 Session 自有 Template 准备公开镜像。镜像可解析、可构建和 Harness 可执行是三个检查，具体看 [OCI 指南](/zh-CN/integrations/harnesses/oci)。
@@ -31,15 +38,17 @@ description: "Sandbox 提供云执行环境；Harness 在其中执行 Agent 任�
 - **自动 standby**：Blaxel / Sprites 由 Provider 控制时机，不是 Hexagon 确认的显式暂停。无法观察的实际计算或计费状态属于未知，不能从空闲计时器推断。
 - **删除**：暂停、stop、快照均不等于清理。关闭 Session 后需确认资源及关联端点、镜像准备资源的清理结果。
 
-Fly Sprites 与 Fly Machines 使用不同 API 和生命周期，不能交换配置。Daytona 不在当前公开注册表；历史原型不是新建连接的支持承诺。
+Fly Sprites 与 Fly Machines 使用不同 API 和生命周期操作，请按你使用的产品查阅指南。新建连接时不能选择 Daytona。
 
 ## 配置与首次验证
 
-1. 从 Console 的 Sandbox 配置入口选择 provider，或通过管理客户端 create_connection / createConnection 创建 kind=sandbox 的连接。读取该 Provider 的配置 schema 和 setup_url；不要将另一个 Provider 的字段套用进来。
-2. 将 Provider 凭据作为连接 credential 提交，保留在控制平面。不要加入 Agent env、项目文件或前端代码。
-3. 验证连接，再明确启用。验证操作的范围取决于 Provider；成功列举资源不代表具有所有创建、镜像构建或删除权限。
-4. 用兼容 Harness 和模型预检 Session，再完成实际任务、文件读写、所需预览和最终清理。先从 [E2B 接入](/zh-CN/integrations/sandboxes/e2b)或[首个 Session](/zh-CN/start/first-session)开始。
-5. 需要休眠时独立验证第二轮自动唤醒与文件、对话连续性，不以单轮成功代替。
+1. 在 Console 打开 **基础设施 → Sandbox → 添加 Sandbox**，选择供应商。通过 SDK 配置时，打开上表中对应供应商的指南，按其字段创建连接。
+2. 在连接表单中填写供应商凭据。Hexagon 将管理凭据保留在控制平面；不要放入 Agent 环境变量、项目文件或前端代码。
+3. 点击 **验证并连接**，确认列表显示 **就绪**。使用管理 SDK 时，先验证连接，再在验证成功后明确启用。
+4. 用选定的 Harness 和模型运行小任务。打开输出文件；应用需要预览时，检查预览访问；最后关闭 Session，在 **资源诊断** 中确认清理结果。
+5. 应用需要保留闲置 Session 时，按[休眠与唤醒](/zh-CN/build/idle-and-wake)检查后续任务能否读取已有文件并继续对话。
+
+连接验证检查供应商访问权限。资源创建、镜像构建和执行发生在任务运行时，仍可能因配额或权限不足而失败。
 
 模板、镜像、地区、CPU、内存等字段依 Provider schema 而定。Session 的 timeout / idle 设置不等于统一云机器规格。修改连接会使验证失效并禁用；已有 Session 保留固定配置，见[连接变更](/zh-CN/build/connection-lifecycle)。
 

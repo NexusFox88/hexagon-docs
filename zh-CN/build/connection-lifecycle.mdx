@@ -4,7 +4,20 @@ description: "连接表示控制平面中的一个 Provider、模型或工具账
 sidebarTitle: "变更连接配置"
 ---
 
-需要连接管理权限；普通应用执行 Token 不能更新或删除连接。变更前记录连接 ID、受影响的 Session 和需要保留的执行证据。
+当已配置的服务需要更换密钥、切换账户或停用时，使用本指南。若多个连接共用一个 Secret，请按[凭据轮换](/zh-CN/operate/credentials)处理。
+
+需要已初始化的管理客户端；普通应用 Token 不能修改连接。开始前，找出受影响的 Session，并等待活动任务结束；需要立即停止访问时除外。
+
+## 选择变更方式
+
+| 你要做什么 | 建议操作 |
+| --- | --- |
+| 为同一服务账户更换密钥 | 更新原连接，重新验证，再启用；创建新 Session 使用替代凭据。 |
+| 切换供应商账户或执行配置 | 新建并验证独立连接，用新 Session 试运行后再接收新任务；保留旧连接用于清理资源。 |
+| 暂停新的 Sandbox／模型任务 | 禁用连接；已经发出的请求仍可能完成。 |
+| 不再使用某个连接 | 关闭依赖的 Session，完成资源清理，再删除连接。 |
+
+例如，从 Sandbox 账户 A 切换到账户 B 时，应保留 A 的连接，直到 A 的 Session 全部关闭。直接把 A 的密钥换成 B 的密钥，可能使原有资源无法清理。
 
 ## 更新后重新验证
 
@@ -48,7 +61,7 @@ await client.updateConnection(connectionId, { enabled: false });
 
 ## 发布一次配置变更
 
-区分凭据修复与执行环境变更。更新凭据后，验证和启用恢复的是可用资格，不证明新凭据仍能访问既有云资源。保留私有资源证据，便于调查账户或权限不匹配。更换连接账户不是资源迁移。
+更换凭据后，检查它是否仍能管理原账户下已创建的资源；清理成功前保留资源 ID。更新连接不会替换已经交付到 Sandbox 的密钥：创建新 Session，关闭不再需要的旧 Session，并在旧密钥不再使用时到供应商处撤销。
 
 计划变更执行环境时，先识别依赖 Session、处理活动任务、准备并验证目标连接，再使用目标定义创建一个试运行 Session。真实执行所需任务并确认清理后，再将新任务导向它。既有 Session 保留固定执行配置，新验证结果不会改写该快照。
 
@@ -65,14 +78,10 @@ await client.updateConnection(connectionId, { enabled: false });
 
 完成依赖处理后调用 `delete_connection` / `deleteConnection`。它删除 Hexagon 中的连接，不删除供应商账户，也不等于在供应商侧撤销 API key。若要停用上游凭据，另行在供应商账户执行相应管理流程。
 
-## 验收
+## 确认变更结果
 
-在专用测试连接上验证：正常任务 → 禁用 → 新任务被拒绝 → 已有资源可清理 → 无依赖后可删除。更新凭据时分别测试错误凭据保持禁用和正确凭据验证后启用。核对旧 Session 初始化快照不被重写。
+用目标连接创建新 Session，完成一个小任务，并确认使用的是预期服务账户。计划轮换时，关闭不再需要的旧 Session，确认对应云资源已清理，再撤销旧密钥。
 
-依据：[连接实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/connections/connections.ts)、[执行边界](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/docs/architecture.md)。下一步：[故障恢复](/zh-CN/build/recovery)。
+验证失败时，让连接保持禁用并查看验证结果。删除返回 `connection_in_use` 时，查找并关闭仍依赖它的 Session。更换账户后若云资源清理失败，使用资源 ID 检查原账户，并按[资源对账](/zh-CN/operate/reconciliation)处理。
 
-## 对照已有生命周期记录
-
-轮换共享生产凭据前，先用专用连接熟悉流程。更换账户后若清理失败，应使用原资源 ID 检查旧账户的访问权限，并保留连接记录直到清理完成。
-
-下一步：[凭据轮换](/zh-CN/operate/credentials)、[资源对账](/zh-CN/operate/reconciliation)、[初始化快照](/zh-CN/concepts/initialization)。
+下一步：[凭据轮换](/zh-CN/operate/credentials)、[连接 API](/zh-CN/reference/connections)或[初始化快照](/zh-CN/concepts/initialization)。

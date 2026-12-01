@@ -6,9 +6,11 @@ sidebarTitle: "Identity and permissions"
 
 These identities belong to control-plane tenants; they are not automatically product users or team roles.
 
+## Choose an identity
+
 Local Console/SDK access uses protected discovery. Remote clients use explicit URLs and Tokens. Do not distribute discovery files or owner Tokens to browsers.
 
-Application Tokens can read allowed task resources, create Sessions, submit/cancel Runs, upload initial files, close Sessions, and use permitted preview/access operations. They can create Agents but cannot infer permission to revise/archive them. Connection CRUD, Secrets, Token management, approval decisions, Tool refusal/reconciliation, and other management routes require appropriate owner access. See the exact [route allowlist](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts).
+Application Tokens can read allowed task resources, create Sessions, submit/cancel Runs, upload initial files, close Sessions, and use permitted preview/access operations. They can create Agents; revising or archiving an Agent requires an owner identity. Connection CRUD, Secrets, Token management, approval decisions, Tool refusal/reconciliation, and other management routes require appropriate owner access. See the exact [route allowlist](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/credentials/application-tokens.ts).
 
 Applications must still authorize business ownership within a shared tenant. A Session ID is not authorization, and an application Token is not inherently scoped to a single Session.
 
@@ -26,8 +28,6 @@ These examples describe the application-role route gate. Passing that gate still
 | `GET /v1/runs/<id>/approvals` | Allowed | Observe a pending decision |
 | `POST /v1/approvals/<id>/decision` | Denied | Observation is not decision authority |
 | `POST /v1/tokens` | Denied | Cannot mint additional application credentials |
-
-For an isolated acceptance check, issue a disposable application Token, use it for authenticated health and a permitted task, then verify that Token creation and approval decisions return 403. Revoke it and repeat an authenticated request; it must fail. Use a second test tenant to check foreign resource lookup/binding, separately from two application users sharing one tenant. Do not use an owner Token for those negative checks.
 
 ## Issue a Token
 
@@ -51,7 +51,7 @@ Creation returns the usable plaintext value; listing returns metadata. The datab
 
 For application-managed overlap, create a separate Token, deploy and verify it, then revoke the old one. That is different from atomic rotation, and you own the overlap window.
 
-`revoke_token` / `revokeToken` revokes an application Token. last_used_at helps investigate usage but does not prove every client has migrated.
+`revoke_token` / `revokeToken` revokes an application Token. Use `last_used_at` to spot clients still using the old Token, and confirm each deployment uses the replacement before revoking it.
 
 ## If a rotation response is lost
 
@@ -63,4 +63,4 @@ For 401, inspect format, expiry/revocation, and the intended control plane. A 40
 
 Verify allowed execution, denied administration, rejection of the old rotated Token, preserved expiry, and failed authentication after revocation. Also verify business-user isolation and cross-tenant read/binding denial.
 
-Sources: [Tokens](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts), [authentication](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/api-auth.ts). Next: [backend integration](/en/build/backend-integration), [security boundaries](/en/concepts/security-boundaries), [HTTP API](/en/reference/http).
+Sources: [Tokens](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/credentials/application-tokens.ts), [authentication](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/credentials/api-auth.ts). Next: [backend integration](/en/build/backend-integration), [security boundaries](/en/concepts/security-boundaries), [HTTP API](/en/reference/http).

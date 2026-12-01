@@ -1,10 +1,16 @@
 ---
-title: "Catalog and Harness registration HTTP contract"
-description: "Catalog discovery is available to owner/application tokens; both registration routes require an owner."
+title: "Catalog and Harness registration API reference"
+description: "List available integrations and register a custom Harness as an OCI image or source package."
 sidebarTitle: "Catalog and Harness registration"
 ---
 
-Registrations are tenant-scoped. Registration is not a Sandbox launch, model test or certification of a declared capability.
+Use the catalog to choose an existing Harness. Register a custom Harness when you need to run your own implementation, using either a container image or a small Python/Node source package.
+
+## Before you start
+
+Set `HEXAGON_API_URL` to the control-plane origin without `/v1` and `HEXAGON_API_TOKEN` to a backend token. Owner and application tokens can read the catalog; registration requires an owner token and creates a tenant-scoped definition.
+
+For a complete registration example, follow the [OCI image guide](/en/integrations/harnesses/oci) or [source-package guide](/en/integrations/harnesses/source-package). Registration saves the definition. Create a Session with the returned Harness ID and version to run it.
 
 ## Discover catalogs
 
@@ -15,7 +21,7 @@ curl --fail-with-body --silent --show-error \
   -H "Authorization: Bearer $HEXAGON_API_TOKEN" "$HEXAGON_API_URL/v1/catalog"
 ```
 
-Harness entries include their source definition plus protocol, model_providers, continuation, distribution and verification. The current projection computes distribution from image, recipe and source metadata; do not use that label alone as proof of installation. Verification entries match exact image reference, protocol and command and include their Sandbox/model/client/scenario scope. An empty verification array means this projection has no matching evidence, not necessarily that execution is impossible. Choose compatible connections and preflight the actual Session.
+Each Harness includes `protocol`, `model_providers`, `continuation`, `distribution` and `verification`. Use the first four fields to select its protocol, model provider, conversation support and installation format. `verification` lists tested combinations matching that image, command and protocol; see [tested combinations](/en/integrations/verified-combinations) for the model and scenario details. Before creating a Session, run [preflight](/en/build/sandbox-policy) with your chosen connections.
 
 ## Register an OCI Harness
 
@@ -74,7 +80,7 @@ curl --fail-with-body --silent --show-error \
 
 Success **201** returns id/version/capabilities/model_providers, digest and created_at, not the full source files. Digest is computed over a canonical package with deduplicated/sorted capabilities and sorted files. Identical canonical content at the same key is accepted; different content or an OCI collision yields `409 harness_version_conflict`.
 
-Registration stores inert data in the control plane. During execution, files are installed and byte-checked in the Sandbox, the interpreter must exist, and the program must implement the declared protocol. Source acceptance alone does not establish tool support, continuation, correctness or isolation beyond the documented Sandbox boundary.
+Registration stores inert data in the control plane. During execution, files are installed and byte-checked in the Sandbox, the interpreter must exist, and the program must implement the declared protocol. Run a task with your intended model and Tools before using the package in your application.
 
 Malformed strict inputs return `400 invalid_request`; image-specific registry/manifest failures use resolver errors. Private registry lookup may return secret_not_found (404), secret_disabled (409), secret_store_unavailable (503) or image_registry_credential_invalid (400). A lost registration response should be reconciled against catalog identity/digest rather than changing version to bypass a conflict.
 
@@ -98,6 +104,6 @@ Both registration operations use the common [error envelope](/en/reference/error
 | `harness_initialization_unsupported` / `harness_tools_unsupported` | 400 | Requested capabilities are not supported by the selected protocol |
 | `harness_version_conflict` | 409 | Same tenant/id/version already has different content, including the other distribution type; reconcile before choosing a genuinely new version |
 
-Private registry Secret failures are listed above. Source-package path, entrypoint, file count, encoding-size and strict-schema violations return `400 invalid_request`; a successful package registration does not run the interpreter or validate behavior. Registry reads may retry bounded read failures internally; this does not authorize retrying image publication, cloud allocation or external Tool writes.
+Private registry Secret failures are listed above. Source-package path, entrypoint, file count, encoding-size and strict-schema violations return `400 invalid_request`; a successful package registration does not run the interpreter or validate behavior.
 
-Sources: [catalog projection](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/catalog.ts), [OCI registration](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/harnesses/images.ts), [source packages](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/execution/harness-packages.ts), [routes](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/apps/control-plane/server.ts). Examples assume an origin without `/v1`. Next: [HTTP overview](/en/reference/http), [Harness selection](/en/integrations/harnesses).
+Sources: [catalog projection](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/harnesses/catalog.ts), [OCI registration](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/harnesses/images.ts), [source packages](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/execution/harness-packages.ts), [routes](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/apps/control-plane/server.ts). Next: [HTTP overview](/en/reference/http), [Harness selection](/en/integrations/harnesses).

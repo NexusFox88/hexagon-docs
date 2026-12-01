@@ -10,7 +10,7 @@ sidebarTitle: "身份与权限"
 
 local Console 和 SDK 通过受保护的本地发现连接工作区。远程 SDK 使用明确 base URL 和 Token。不要把本地发现文件复制成公共配置，或将 owner Token 放进浏览器。
 
-application Token 可以读取允许的任务资源、创建 Session、提交 / 取消 Run、上传初始文件、关闭 Session、管理自身可访问的预览与委托访问。它也可创建 Agent，但不能因此推断允许修订 / 归档。连接 CRUD、Secret、Token 管理、审批决定、工具拒绝 / 对账等管理路由不在其允许范围。准确列表见[路由权限实现](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts)。
+application Token 可以读取允许的任务资源、创建 Session、提交 / 取消 Run、上传初始文件、关闭 Session、管理自身可访问的预览与委托访问。它也可创建 Agent；修订和归档 Agent 需要 owner 身份。连接 CRUD、Secret、Token 管理、审批决定、工具拒绝 / 对账等管理路由不在其允许范围。准确列表见[路由权限实现](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/credentials/application-tokens.ts)。
 
 同一租户中的多个业务用户仍由应用执行归属校验。拿到一个 Session ID 不代表有业务权限；Token 也不是自动限定到某个单独 Session 的密钥。
 
@@ -28,8 +28,6 @@ application Token 可以读取允许的任务资源、创建 Session、提交 / 
 | `GET /v1/runs/<id>/approvals` | 允许 | 观察待决审批 |
 | `POST /v1/approvals/<id>/decision` | 拒绝 | 可观察不等于可作决定 |
 | `POST /v1/tokens` | 拒绝 | 不能自行签发更多应用凭据 |
-
-隔离验收时，签发专用 application Token，用它读取鉴权健康信息并执行允许的任务，再确认创建 Token 和审批决定均返回 403。撤销后重试鉴权请求，应被拒绝。另用第二个测试租户检查跨租户读取/绑定；这与同租户内两个业务用户的隔离是不同检查。不要用 owner Token 替代负向验证。
 
 ## 创建 Token
 
@@ -53,7 +51,7 @@ const issued = await ownerClient.createToken('application backend', 30);
 
 如果需要应用层平滑切换，可以先创建独立新 Token、部署并验证，再撤销旧 Token；这与原子 rotate 不同，重叠有效期由你管理。不要把新值发送到不受信任的客户端。
 
-`revoke_token` / `revokeToken` 撤销指定 application Token。列表中的 last_used_at 有助于调查使用情况，但不能单独证明所有部署已完成轮换。
+`revoke_token` / `revokeToken` 撤销指定 application Token。可用列表中的 `last_used_at` 查找仍在使用旧 Token 的客户端，并在撤销前确认各部署已配置替代 Token。
 
 ## 轮换响应丢失时
 
@@ -65,4 +63,4 @@ const issued = await ownerClient.createToken('application backend', 30);
 
 验证允许的执行调用成功、管理路由被拒绝、旧 Token 在轮换后失败、新 Token 保留原到期时间、撤销后后续鉴权失败。再用两个业务用户检查应用层不能互读任务，及跨租户不能读取或绑定资源。
 
-依据：[Token 生命周期](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/application-tokens.ts)、[鉴权](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/modules/credentials/api-auth.ts)。下一步：[后端集成](/zh-CN/build/backend-integration)、[安全边界](/zh-CN/concepts/security-boundaries)、[HTTP API](/zh-CN/reference/http)。
+依据：[Token 生命周期](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/credentials/application-tokens.ts)、[鉴权](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/modules/credentials/api-auth.ts)。下一步：[后端集成](/zh-CN/build/backend-integration)、[安全边界](/zh-CN/concepts/security-boundaries)、[HTTP API](/zh-CN/reference/http)。

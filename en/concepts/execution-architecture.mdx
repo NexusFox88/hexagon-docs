@@ -1,12 +1,30 @@
 ---
 title: "Control plane, Runtime and Harness"
-description: "Understand control-plane ownership, Sandbox Runtime supervision and direct model and Tool execution."
+description: "Understand which component stores your task, manages its workspace and runs the Agent."
 ---
 
-## Request direction and ownership
+Hexagon separates task management from Agent execution. Your application submits work to the control plane; the Agent runs inside a cloud Sandbox.
 
-Your backend and Console call the authenticated control-plane API. The control plane owns Session/Run state, events and cloud-resource operations, and initiates requests to Sandbox Runtime. Runtime supervises the Harness. The Harness calls its configured model endpoint and ordinary Sandbox-local Tools directly. There is no Sandbox-to-control-plane credential callback, public credential listener on 8789, or Cloudflared prerequisite.
+| Component | Responsibility |
+| --- | --- |
+| Control plane | Stores Sessions, Runs and events; manages cloud resources, access and cleanup |
+| Sandbox Runtime | Supervises the Harness process and exposes execution status, files and Tool calls to the control plane |
+| Harness | Runs the Agent loop, calls the model and uses Tools to complete the task |
 
-API/Console and authorized application previews are separate traffic roles. A hosted API needs authenticated HTTPS; exposing a preview does not authorize access to management. Outbound proxies and provider network allowlists must permit the real Runtime, model and Tool destinations. Inspect the failing leg rather than opening a reverse tunnel.
+## Follow one task
 
-A viewer disconnect does not cancel execution. Runtime observes process state; the control plane persists events before streaming and reconciles unknown cloud operations. [Credential delivery](/en/operate/credentials) is an explicit policy, separate from scheduling. [Current evidence](/en/integrations/verified-combinations) distinguishes process recovery, workspace recovery and cleanup.
+1. Your backend or Console submits a Run through the authenticated API.
+2. The control plane saves the Run and prepares or wakes the Session's Sandbox.
+3. Runtime starts the selected Harness with the task and configured context.
+4. The Harness calls the model. Tool calls execute either inside the Sandbox or through the control-plane broker, according to each connection's policy.
+5. The control plane stores events, output and exported artifacts for your application to read.
+
+Closing a browser tab stops that viewer's observation; it does not cancel the Run. Reconnect to the saved Run to continue observing. See [event streaming](/en/build/stream-events).
+
+## Keep the control plane and Sandbox roles distinct
+
+A local or hosted deployment describes where the control plane runs. Both use cloud Sandboxes for Agent execution. The control plane initiates Runtime requests over the provider's private transport.
+
+Model calls use the configured endpoint and [credential delivery mode](/en/operate/credentials). Sandbox Tools use their explicitly delivered credentials. Control-plane Tools require the control plane online for authorization, approval and dispatch. Choose the path in [Tool settings](/en/build/tools).
+
+The management API and private previews serve different purposes. Your backend uses the API to manage work; a preview lets an authorized user reach a service started by the Agent. Preview access does not grant management access. See [network setup](/en/operate/networking) for the required connections.
