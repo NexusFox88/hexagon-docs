@@ -9,13 +9,18 @@ description: "选择起步配置，了解它运行过哪些任务，以及替换
 
 | 组件 | 你需要准备什么 |
 | --- | --- |
-| Sandbox | 有可用模板和配额的 E2B 账户 |
+| 产品 / SDK | 公开提交 `3090082`；从该检出安装 Python、TypeScript SDK `0.1.0` |
+| Sandbox | E2B `base` 模板，账户具有可用配额 |
 | Agent 引擎 | 内置 Pi 1.5.2 |
-| 模型 | 通过 Chat Completions 兼容端点访问 MiniMax-M3 的权限 |
+| 模型 | `MiniMax-M3`、Chat Completions；测试端点为 `https://api.minimaxi.com/v1`，账户必须获得该端点的访问权限 |
 | 搜索 | Exa 账户及 API key |
 | 凭据交付 | 明确允许模型与 Exa 密钥进入 Sandbox；其中的代码能够读取这些密钥 |
 
-11 月 30 日的开发构建运行过两种已安装 SDK、Exa 调用、文件导出、控制平面中断后的继续执行、闲置唤醒和资源清理。具体流程见 [11 月 30 日运行记录](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md)；本文档对应的源码版本见[版本与升级](/zh-CN/start/version)。
+12 月 2 日，使用上方公开可获取的提交，下载并运行 Console 生成的 Python 和 TypeScript 程序。两者均通过真实 Exa 调用完成研究任务，导出 `mcp-summary.md`，并在 Sandbox 休眠后于同一 Session 中继续任务。恢复、清理及准确边界见 [12 月 2 日教程记录](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-12-02-public-onboarding.md)。
+
+此推荐覆盖上表的 Chat Completions 配置，不代表其他 Harness、MiniMax 协议、账户区域、私有预览、写入审批或供应商原生凭证隔离已经通过验证。Guest 代码能够读取模型与 Exa 密钥；请按[安全边界](/zh-CN/concepts/security-boundaries)判断是否接受。
+
+之前的 [11 月 30 日运行记录](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md)继续保留，其中的控制平面中断和生命周期场景有独立记录。
 
 按[部署 Hexagon](/zh-CN/start/install)和[运行第一个任务](/zh-CN/start/ui-quickstart)开始体验。需要接入应用时，继续[用 SDK 创建首个 Session](/zh-CN/start/first-session)。
 

@@ -37,6 +37,68 @@ node examples/documentation/event-delivery-server.mjs
 
 [backend-intents.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/backend-intents.py)提供持久化与鉴权产物实现，[后端集成](/zh-CN/build/backend-integration)提供命令和生产边界，[事件流](/zh-CN/build/stream-events)解释游标语义。通过 [SDK 教程](/zh-CN/start/first-session)接入已配置的云服务。
 
+## 使用业务所有权运行真实云任务
+
+完成 SDK 教程后先保留 Session，不要关闭。保存它的私有日志；即使由 TypeScript 创建 Session，也为本练习安装同一检出的 Python SDK。这里复用 `backend-intents.py`，在已有云工作区创建新的 Run。示例没有登录实现：`alice`、`bob` 是测试身份。实际 HTTP handler 必须从已有登录会话取得身份，不能从请求 JSON 接受用户自报身份。
+
+将 `SESSION_ID` 设为 SDK 教程打印的 Session ID，为本练习准备新的私有目录：
+
+```sh
+umask 077
+mkdir -p .local/business-demo
+export SESSION_ID='YOUR_EXISTING_SESSION_ID'
+printf '%s\n' 'Read mcp-summary.md from this workspace, add a short Next step section, and export the revised file in the current Run artifact directory. Do not repeat the search.' > .local/business-demo/task.txt
+.venv/bin/python examples/documentation/backend-intents.py --database .local/business-demo/tasks.sqlite --user alice bind --session "$SESSION_ID"
+.venv/bin/python examples/documentation/backend-intents.py --database .local/business-demo/tasks.sqlite --user alice prepare --session "$SESSION_ID" --request research-1 --input-file .local/business-demo/task.txt
+.venv/bin/python examples/documentation/backend-intents.py --database .local/business-demo/tasks.sqlite --user alice submit --request research-1
+```
+
+提交命令在任务被接受后返回。关闭该终端，稍后重新打开并执行：
+
+```sh
+.venv/bin/python examples/documentation/backend-intents.py --database .local/business-demo/tasks.sqlite --user alice status --request research-1
+```
+
+重复 `status` 直到 `completed`；如果是 `failed` 或 `cancelled`，先调查原因。用相同业务请求再次执行 `submit` 会查询已保存的 Run，不会创建第二个任务。将 `status` 的身份改为 `--user bob`，确认请求被所有权检查拒绝。UI 重连也应执行相同的鉴权。
+
+完成后，将以下代码保存为检出目录中的 `download-business-result.py`，用 `.venv/bin/python` 执行。它复用现有交付实现，在返回文件内容前检查业务所有权、产物关联、大小与哈希：
+
+```python
+import importlib.util
+from pathlib import Path
+from hexagon import Hexagon
+
+spec = importlib.util.spec_from_file_location("intents", "examples/documentation/backend-intents.py")
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+store = module.IntentStore(".local/business-demo/tasks.sqlite")
+client = Hexagon.local()
+try:
+    run = store.status(client, "alice", "research-1")
+    assert run["state"] == "completed", run["state"]
+    artifact = client.artifacts(run["id"])["artifacts"][0]
+    try:
+        store.deliver_artifact(client, "bob", "research-1", artifact["id"])
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("Cross-user access was not rejected")
+    content = store.deliver_artifact(client, "alice", "research-1", artifact["id"])
+    Path(".local/business-demo/report.md").write_bytes(content)
+    print("Downloaded report.md; cross-user access rejected")
+finally:
+    store.close()
+```
+
+打开 `report.md`，确认来源和要求的修改。然后持久化清理意图并协调资源删除：
+
+```sh
+.venv/bin/python examples/documentation/backend-intents.py --database .local/business-demo/tasks.sqlite --user alice request-cleanup --session "$SESSION_ID"
+.venv/bin/python examples/documentation/backend-intents.py --database .local/business-demo/tasks.sqlite --user alice cleanup-step --session "$SESSION_ID"
+```
+
+要求返回 `state: confirmed` 和 `observed_state: closed`。清理待处理时，检查 Console 的资源操作，继续对同一个 Session 协调清理。再次运行下载程序，确认清理后仍可读取已导出的结果。这是使用测试身份的真实云端后端练习，不是完整的 SaaS 登录实现，也不代表所有 Sandbox 都支持相同生命周期。
+
 ## 仍由应用实现的部分
 
 将这些组件接入现有登录、任务数据库和后台 worker。每次读取任务或下载文件，都根据当前登录用户检查权限。资源清理应独立于浏览器连接运行，避免用户关闭页面后工作区长期闲置计费。

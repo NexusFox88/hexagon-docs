@@ -37,6 +37,68 @@ The first command uses temporary SQLite plus a fake remote SDK to test durable i
 
 Use [backend-intents.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/backend-intents.py) for the persistence/authorized-artifact implementation and [backend integration](/en/build/backend-integration) for its commands and production boundaries. Use [stream events](/en/build/stream-events) for cursor semantics. Use [the SDK tutorial](/en/start/first-session) to connect your configured cloud services.
 
+## Run a real cloud task with business ownership
+
+Complete the SDK tutorial without closing its Session. Keep its private journal, and install the Python SDK from the same checkout even if TypeScript created that Session. This example reuses `backend-intents.py`; it creates a new Run in the existing cloud workspace. It does not implement login: `alice` and `bob` are test principals. Your HTTP handler must obtain the principal from your existing authenticated session, not accept it from request JSON.
+
+Set `SESSION_ID` to the Session ID printed by the SDK tutorial. Use a new private directory for this exercise:
+
+```sh
+umask 077
+mkdir -p .local/business-demo
+export SESSION_ID='YOUR_EXISTING_SESSION_ID'
+printf '%s\n' 'Read mcp-summary.md from this workspace, add a short Next step section, and export the revised file in the current Run artifact directory. Do not repeat the search.' > .local/business-demo/task.txt
+.venv/bin/python examples/documentation/backend-intents.py --database .local/business-demo/tasks.sqlite --user alice bind --session "$SESSION_ID"
+.venv/bin/python examples/documentation/backend-intents.py --database .local/business-demo/tasks.sqlite --user alice prepare --session "$SESSION_ID" --request research-1 --input-file .local/business-demo/task.txt
+.venv/bin/python examples/documentation/backend-intents.py --database .local/business-demo/tasks.sqlite --user alice submit --request research-1
+```
+
+The submit command returns after acceptance. Close that terminal, return later, and run:
+
+```sh
+.venv/bin/python examples/documentation/backend-intents.py --database .local/business-demo/tasks.sqlite --user alice status --request research-1
+```
+
+Repeat `status` until `completed`; investigate `failed` or `cancelled` before continuing. Repeating `submit` with the same business request queries its saved Run; it does not start a second task. Run `status` with `--user bob` to confirm an ownership rejection. A UI reconnection should perform this same authorization check.
+
+After completion, save this as `download-business-result.py` in the checkout and run it with `.venv/bin/python`. It uses the existing delivery implementation to check business ownership, artifact association, size and hash before returning bytes:
+
+```python
+import importlib.util
+from pathlib import Path
+from hexagon import Hexagon
+
+spec = importlib.util.spec_from_file_location("intents", "examples/documentation/backend-intents.py")
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+store = module.IntentStore(".local/business-demo/tasks.sqlite")
+client = Hexagon.local()
+try:
+    run = store.status(client, "alice", "research-1")
+    assert run["state"] == "completed", run["state"]
+    artifact = client.artifacts(run["id"])["artifacts"][0]
+    try:
+        store.deliver_artifact(client, "bob", "research-1", artifact["id"])
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("Cross-user access was not rejected")
+    content = store.deliver_artifact(client, "alice", "research-1", artifact["id"])
+    Path(".local/business-demo/report.md").write_bytes(content)
+    print("Downloaded report.md; cross-user access rejected")
+finally:
+    store.close()
+```
+
+Open `report.md` and verify the source and requested edit. Then persist and reconcile cleanup:
+
+```sh
+.venv/bin/python examples/documentation/backend-intents.py --database .local/business-demo/tasks.sqlite --user alice request-cleanup --session "$SESSION_ID"
+.venv/bin/python examples/documentation/backend-intents.py --database .local/business-demo/tasks.sqlite --user alice cleanup-step --session "$SESSION_ID"
+```
+
+Require `state: confirmed` and `observed_state: closed`. If cleanup is pending, inspect Console operations and retry reconciliation of this same Session. Run the download program again to verify that exported results remain available after cleanup. This is a real-cloud backend exercise with test principals, not a complete SaaS login implementation or proof that every Sandbox supports the same lifecycle.
+
 ## What still belongs to your application
 
 Connect these components to your existing login, task database and background worker. Authorize every task read and download against the signed-in user. Schedule cleanup independently of browser connections so an abandoned tab cannot leave a workspace running indefinitely.

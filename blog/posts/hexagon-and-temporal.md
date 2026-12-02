@@ -112,7 +112,7 @@ Hexagon's [checkpoint implementation](https://github.com/NexusFox88/Hexagon/blob
 
 Choose Temporal when you need durable coordination for application workflows or an agent loop integrated with its execution model. You can build the surrounding agent platform yourself or use its available integrations.
 
-Evaluate Hexagon when you want a common API and operating surface for agent Sessions, Runs, sandboxes, events, and results. Hexagon is a developer preview. Check the [verified execution combinations](https://docs.hexagon.autos/en/integrations/verified-combinations); a connector catalog does not establish universal compatibility.
+Evaluate Hexagon when you want a common API and operating surface for agent Sessions, Runs, sandboxes, events, and results. Hexagon is self-managed open-source software. Check the [verified execution combinations](https://docs.hexagon.autos/en/integrations/verified-combinations); a connector catalog does not establish universal compatibility.
 
 Use both when your product needs durable business orchestration around agent execution that Hexagon manages. Keep their recovery boundaries explicit, especially where a retry can create an external effect.
 

@@ -107,7 +107,7 @@ The [Run implementation](https://github.com/NexusFox88/Hexagon/blob/main/modules
 
 They have limits. Submission idempotency is scoped to a tenant and Session. Exported artifacts cover selected deliverables. An interrupted runtime can become a failed Run. Arbitrary live migration and universal rollback are not promises we make. The [recovery guide](https://docs.hexagon.autos/en/build/recovery) separates these cases.
 
-Hexagon is a developer preview. Its value should be judged against those observable behaviors, including the cases that still require investigation.
+Hexagon is self-managed open-source software. Its value should be judged against those observable behaviors, including the cases that still require investigation.
 
 ## Add this to your next evaluation
 

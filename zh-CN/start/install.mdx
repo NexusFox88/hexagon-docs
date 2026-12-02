@@ -19,6 +19,8 @@ createdb hexagon
 
 local 和 hosted 描述控制平面的位置。真实 Agent 任务仍在云 Sandbox 执行；安装控制平面不会创建供应商账户，也不代表用本机环境代替云 Sandbox。
 
+推荐的 Sandbox 直接执行配置中，控制平面主动发起云资源管理和 Runtime 连接；Sandbox 直接访问模型与 Tool 服务。不需要安装 Cloudflared，也不要暴露入站凭证监听端口。模型与 Tool 密钥仅在明确同意后进入 guest；Sandbox 账户管理密钥留在控制平面。[凭证边界](/zh-CN/concepts/security-boundaries)说明供应商原生替代方式及显式在线 Tool 的例外。
+
 ## 安装并启动
 
 在终端执行以下命令，启动前把数据库连接串替换为你的专用数据库：

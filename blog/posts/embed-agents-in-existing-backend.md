@@ -14,7 +14,7 @@ These categories overlap. The [OpenHands SDK](https://docs.openhands.dev/sdk) ex
 
 Hexagon is relevant to the third case. Its API organizes execution around Sessions, Runs and durable events, while a Runtime in the Sandbox manages the Harness process. Your application still decides who may submit a task or read its result. If a Sandbox API and your existing job system already cover those responsibilities, another control plane may add work without solving a missing requirement.
 
-Before choosing, check a [verified Sandbox, Harness and model combination](https://docs.hexagon.autos/en/integrations/verified-combinations) and complete one task through your own backend. Hexagon is a developer preview; an adapter template or a provider name in the catalog is not evidence that every combination has passed that journey.
+Before choosing, check a [verified Sandbox, Harness and model combination](https://docs.hexagon.autos/en/integrations/verified-combinations) and complete one task through your own backend. Hexagon is self-managed open-source software; an adapter template or a provider name in the catalog is not evidence that every combination has passed that journey.
 
 ## Keep the integration in your backend
 
@@ -55,7 +55,7 @@ For example, a release-review record can move from `requested` to `running` once
 
 Start with one user, one Session, one Run, and one supported sandbox/harness/model combination. Complete the [first Session](https://docs.hexagon.autos/en/start/first-session), then the [project task](https://docs.hexagon.autos/en/start/project-task). Check the failure path as carefully as the successful result: response loss, event disconnect, unauthorized reads, and cleanup should all have an explicit application behavior.
 
-Hexagon currently remains a self-managed developer preview. The code examples in its documentation illustrate real API shapes, but your authentication, persistence, deployment, and business authorization require integration work. [Inspect the project on GitHub](https://github.com/NexusFox88/Hexagon) and star it if you want to follow that work as it evolves.
+Hexagon is self-managed open-source software. The code examples in its documentation illustrate real API shapes, but your authentication, persistence, deployment, and business authorization require integration work. [Inspect the project on GitHub](https://github.com/NexusFox88/Hexagon) and star it if you want to follow that work as it evolves.
 
 ## Test the boundary before adding more agents
 
@@ -67,6 +67,6 @@ The example is an operator-side SDK journey. In a multi-user product, add and te
 
 Use Hexagon when durable task identity, recovery or authorized result delivery is missing from your existing backend. If your worker already persists those relationships and reconciles Sandbox cleanup, keep that setup until a concrete gap justifies another service.
 
-Start with the [pinned public version](https://docs.hexagon.autos/en/start/version) and [one recommended configuration](https://docs.hexagon.autos/en/integrations/verified-combinations). The November 30 maintainer record covers real control-plane absence, same-Run recovery, files/conversation and cleanup; it does not certify your application's login or every combination. Follow the [application journey](https://docs.hexagon.autos/en/start/embed) to run the existing persistence and browser-replay examples, then integrate your own ownership-checked task and download endpoints. A synthetic replay demonstrates observation only; use the [SDK evaluation](https://docs.hexagon.autos/en/start/first-session) for cloud execution.
+Use the [real cloud business-task exercise](https://docs.hexagon.autos/en/start/embed#run-a-real-cloud-task-with-business-ownership) after the [Python or TypeScript tutorial](https://docs.hexagon.autos/en/start/first-session). Submit one persisted business request, leave the terminal, query the original Run, reject a different test principal, download the report, and reconcile cleanup. It reuses the public SQLite intent implementation. Your existing login must supply the authenticated principal; the example does not implement a production login service.
 
 Record your previous approach, the actual missing behavior, integration effort, outcome and remaining limitations. Share a sanitized [issue](https://github.com/NexusFox88/Hexagon/issues); maintainer tests and directory listings are not independent customer evidence.

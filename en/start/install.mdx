@@ -19,6 +19,8 @@ If your database is on another machine or uses password authentication, obtain i
 
 Local and hosted describe the control plane. Real Agent tasks still execute in cloud Sandboxes; this installation does not create provider accounts or install a local Sandbox substitute.
 
+For the recommended Sandbox-direct configuration, the control plane initiates cloud management and Runtime connections; the Sandbox calls model and Tool services directly. Do not install Cloudflared or expose an inbound credential-listener port. Model and Tool keys enter the guest only with explicit consent; Sandbox account-management keys stay in the control plane. [Credential boundaries](/en/concepts/security-boundaries) describe provider-native alternatives and explicit online Tool exceptions.
+
 ## Install and start
 
 Run the following in a terminal. Replace the database URL with your dedicated database connection string before starting:

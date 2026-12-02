@@ -9,13 +9,18 @@ Start with **E2B + built-in Pi 1.5.2 + MiniMax-M3 over Chat Completions + Exa**.
 
 | Component | What you need |
 | --- | --- |
-| Sandbox | An E2B account with an available template and quota |
+| Product / SDKs | Public commit `3090082`; Python and TypeScript SDK `0.1.0` installed from that checkout |
+| Sandbox | E2B `base` template, with available account quota |
 | Agent engine | Built-in Pi 1.5.2 |
-| Model | Access to MiniMax-M3 through a Chat Completions-compatible endpoint |
+| Model | `MiniMax-M3`, Chat Completions, tested at `https://api.minimaxi.com/v1`; use an account authorized for that endpoint |
 | Search | An Exa account and API key |
 | Credential delivery | Explicit permission to place model and Exa keys inside the Sandbox; guest code can read them |
 
-The November 30 development build was exercised with both installed SDKs, Exa calls, exported files, continuation after control-plane interruption, idle wake and cleanup. See the [November 30 execution report](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md) for the tested workflow and [versions and upgrades](/en/start/version) for the documented source revision.
+On December 2, the publicly obtainable commit above was used to download and run the Console-generated Python and TypeScript programs. Both completed the research task with real Exa calls, exported `mcp-summary.md`, and continued in the same Session after Sandbox sleep. See the [December 2 tutorial record](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/testing/evidence/2026-12-02-public-onboarding.md) for recovery, cleanup and the precise boundaries.
+
+This recommendation covers the Chat Completions configuration above. It does not certify other Harnesses, MiniMax protocols, account regions, private previews, write approvals or provider-native credential isolation. Model and Exa keys are readable by guest code. Use the [security boundary](/en/concepts/security-boundaries) to decide whether that is acceptable.
+
+The earlier [November 30 execution report](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/testing/evidence/2026-11-30-release-readiness-journey.md) remains available for its independently recorded control-plane interruption and lifecycle scenarios.
 
 Follow [Deploy Hexagon](/en/start/install), then [Run your first task](/en/start/ui-quickstart). For application integration, continue with [your first SDK Session](/en/start/first-session).
 
