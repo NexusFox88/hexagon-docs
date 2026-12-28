@@ -1,0 +1,59 @@
+---
+title: "用 BoxLite 在本机运行第一个 Agent 任务"
+sidebarTitle: "用 BoxLite 在本机运行"
+description: "无需注册云 Sandbox，在本机 Linux 虚拟机里运行 Pi，检查它写入的文件，并在虚拟机清理后再次下载。"
+---
+
+先让 Pi 给 `hello.txt` 写一行文字。Hexagon 会校验全部 19 个字节，删除虚拟机，再从控制平面取回文件。打开 Console 中的 Session 可以查看执行过程。
+
+## 检查运行环境
+
+[Linux 开发预览包](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.0-boxlite.1)面向 **Ubuntu 22.04 x86_64**。请使用有 KVM 访问权限的普通用户，预留至少 4 GiB 空间。安装需要 Bash、curl、GNU tar、xz、coreutils、flock 和 Bubblewrap。首次运行会联网下载 Node.js、PostgreSQL、BoxLite 和 Pi 所需的组件，无需预装 Docker 或注册云 Sandbox。
+
+```sh
+uname -m
+test -r /dev/kvm && test -w /dev/kvm && echo "KVM accessible"
+bwrap --unshare-user --ro-bind / / -- /usr/bin/true && echo "Namespaces available"
+```
+
+如果检查失败，请与管理员核对 KVM 用户组和用户命名空间策略，保留系统安全防护。Apple Silicon Mac 可按[源码构建说明](https://github.com/NexusFox88/Hexagon/blob/v0.1.0-boxlite.1/docs/boxlite.md#build-and-verify-from-source)操作，暂未提供经过 Apple 公证的安装包。
+
+## 运行第一个任务
+
+准备好支持工具调用的 HTTPS Messages 端点、模型 ID 和专用限额密钥。也可以使用宿主机上兼容的模型服务。安装包不包含模型权重。验证模型和推理都可能消耗额度。
+
+在自己的目录中执行一次下方命令。如需核对构建来源，可查看[发行说明](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.0-boxlite.1)。
+
+```sh
+(
+  set -eu
+  mkdir -m 700 hexagon-local
+  cd hexagon-local
+  base=https://github.com/NexusFox88/Hexagon/releases/download/v0.1.0-boxlite.1
+  file=hexagon-boxlite-linux-x64.tar.gz
+  curl -fL --retry 3 -O "$base/$file" -O "$base/$file.sha256"
+  sha256sum -c "$file.sha256"
+  tar -xzf "$file"
+  ./hexagon quickstart --sandbox boxlite
+)
+```
+
+1. 核对模型名称和端点。已有默认服务的密钥可以按回车。使用其他端点请填写 `custom`。
+2. 阅读权限提示。**虚拟机中的代码能读取模型密钥并访问互联网。** 请只运行可信任务，确认后在隐藏输入框粘贴密钥。虚拟机使用独立工作区，宿主机的项目目录不会挂载进去。
+3. 等待终端依次显示 `Verified 19 bytes`、`Local VM removed` 和 `Download verified again after cleanup`。打开输出路径中的文件，应看到 `Hello from Hexagon` 和一个换行符。
+
+终端输出的 Console 链接指向本次 Session。虚拟机删除后，文件与历史仍保存在本机控制平面。要接入自己的程序，可以在 API Playground 使用已有连接生成 Python 或 TypeScript 示例。
+
+## 中断后恢复或停止服务
+
+回到最初的目录执行 `cd hexagon-local`，继续使用原安装目录和系统账户。
+
+| 遇到的情况 | 操作 |
+| --- | --- |
+| 下载中断 | 保留缓存，再次运行 `./hexagon quickstart --sandbox boxlite`。 |
+| 执行中关闭了终端 | 运行 `./hexagon quickstart --resume` 继续查看原任务。 |
+| 无法确定是否已创建 Session | 先在 Console 中检查 Session，避免重复提交。 |
+| Pi 已结束但没有文件 | 检查工具调用和模型能力。确认已关闭后，用 `./hexagon quickstart --new` 开始另一次可能计费的任务。 |
+| 暂时不用 | 运行 `./hexagon status`，确认已清理后执行 `./hexagon stop`。数据库会保留。管理服务停止期间，运行中的虚拟机可能继续工作，清理也可能延迟。 |
+
+本机模型服务可通过 `host.boxlite.internal` 供虚拟机访问。请使用匹配该名称的证书，确认宿主机和虚拟机都能访问端点。[Linux 测试脚本](https://github.com/NexusFox88/Hexagon/blob/v0.1.0-boxlite.1/tooling/boxlite-linux-model.sh)展示了如何在一次性环境中使用临时 TLS 证书和本机模型。私钥应始终保留在宿主机。

@@ -3,7 +3,7 @@ title: "控制平面、Runtime 与 Harness"
 description: "了解哪个组件保存任务、管理工作区，以及实际运行 Agent。"
 ---
 
-Hexagon 将任务管理与 Agent 执行分开。应用向控制平面提交任务，Agent 在云端 Sandbox 内运行。
+Hexagon 将任务管理与 Agent 执行分开。应用向控制平面提交任务，Agent 在 Sandbox 内运行。
 
 | 组件 | 职责 |
 | --- | --- |
@@ -23,7 +23,7 @@ Hexagon 将任务管理与 Agent 执行分开。应用向控制平面提交任�
 
 ## 区分控制平面与 Sandbox 的职责
 
-本地部署或托管部署描述的是控制平面的运行位置，两者都使用云端 Sandbox 执行 Agent。控制平面通过服务商的私有传输主动访问 Runtime。
+本地部署或托管部署描述的是控制平面的运行位置，两者都可用云 Sandbox。本机控制平面也可以运行 [BoxLite](/zh-CN/start/boxlite)，通过经过身份验证的本机回环连接访问 Runtime。
 
 模型调用使用配置的端点和[凭据交付模式](/zh-CN/operate/credentials)。Sandbox Tool 使用明确交付的凭据；控制平面 Tool 则需要控制平面在线，处理授权、审批和派发。执行方式在 [Tool 设置](/zh-CN/build/tools)中选择。
 

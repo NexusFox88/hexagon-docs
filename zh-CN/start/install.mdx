@@ -3,6 +3,8 @@ title: "部署 Hexagon"
 description: "本教程从源码检出启动 Hexagon。 完成后，你可以打开 Console，配置云 Sandbox 和模型连接，并使用本地 SDK 自动发现工作区。"
 ---
 
+想先生成一个真实文件？[用 BoxLite 在本机运行 Pi](/zh-CN/start/boxlite)，无需注册云 Sandbox，仍需准备模型端点。
+
 在本机启动 Hexagon API 和 Console。安装前先核对[首次任务所需的账户](/zh-CN/start/setup)。只验证安装是否成功，无需运行云任务。
 
 已有可用实例？直接运行 [Python 或 TypeScript 示例](/zh-CN/start/first-session)，或跟着 [Console 教程](/zh-CN/start/ui-quickstart)操作。
@@ -17,7 +19,7 @@ createdb hexagon
 
 数据库在其他机器或需要密码时，使用管理员提供的连接串，不要复用其他应用的数据库。后续选择 Python SDK 教程时才需要 Python 3.10 或更高版本。
 
-local 和 hosted 指[控制平面](/zh-CN/reference/glossary#执行组件)的运行位置。Agent 任务仍在云 Sandbox 中执行，需要使用你自己的供应商账户。
+local 和 hosted 指[控制平面](/zh-CN/reference/glossary#执行组件)的运行位置。本页的云端教程使用你自己的供应商账户。本机控制平面还可以使用 BoxLite。
 
 推荐的 Sandbox 直接执行配置中，控制平面主动发起云资源管理和 Runtime 连接；Sandbox 直接访问模型与 Tool 服务。不需要安装 Cloudflared，也不要暴露入站凭证监听端口。模型与 Tool 密钥仅在明确同意后进入 guest；Sandbox 账户管理密钥留在控制平面。[凭证边界](/zh-CN/concepts/security-boundaries)说明供应商原生替代方式及显式在线 Tool 的例外。
 

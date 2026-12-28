@@ -25,6 +25,7 @@
                 "pages": [
                   "en/index",
                   "en/start/setup",
+                  "en/start/boxlite",
                   "en/start/install",
                   "en/start/ui-quickstart"
                 ]
@@ -323,6 +324,7 @@
                 "pages": [
                   "zh-CN/index",
                   "zh-CN/start/setup",
+                  "zh-CN/start/boxlite",
                   "zh-CN/start/install",
                   "zh-CN/start/ui-quickstart"
                 ]

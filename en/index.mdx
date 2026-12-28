@@ -3,7 +3,9 @@ title: "Is Hexagon right for you?"
 description: "Decide whether Hexagon fits your application, understand the operating cost, then choose a first evaluation."
 ---
 
-Hexagon is a self-hosted execution service for applications that run coding agents in cloud Sandboxes. Your backend submits tasks and retrieves results through an API. You keep your product UI and user permissions.
+Hexagon is a self-hosted execution service for applications that run coding agents in a local BoxLite VM or a cloud Sandbox. Your backend submits tasks and retrieves results through an API. You keep your product UI and user permissions.
+
+[Run Pi locally with BoxLite](/en/start/boxlite) to get a real file without a cloud sandbox account. You still need a model endpoint.
 
 ## Start with the problem you need to solve
 
@@ -28,7 +30,7 @@ Hexagon manages execution around an agent engine; it does not replace that engin
 
 You operate a control plane and PostgreSQL database, keep the encryption key with backups and manage cloud/model accounts. Your backend authenticates business users and maps them to their tasks. Closing an unused Session and confirming cleanup is part of operating the feature.
 
-A local control plane still runs real tasks in cloud Sandboxes. Compute, models and external Tools can incur charges. Credential isolation depends on the selected provider and explicit delivery policy, not merely on self-hosting.
+A local control plane can run a task in a BoxLite VM or a cloud Sandbox. Compute, models and external Tools can incur charges. Credential isolation depends on the selected provider and explicit delivery policy, not merely on self-hosting.
 
 Hexagon is self-managed open-source software. Start with a [tested configuration](/en/integrations/verified-combinations), then try your own task and recovery requirements before a wider rollout.
 

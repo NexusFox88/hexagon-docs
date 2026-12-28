@@ -3,6 +3,8 @@ title: "Deploy Hexagon"
 description: "Start Hexagon from a source checkout. You will be able to open Console, configure cloud Sandbox/model connections, and let local SDKs discover the workspace."
 ---
 
+[Run Pi locally with BoxLite](/en/start/boxlite) to get a real file without a cloud sandbox account. You still need a model endpoint.
+
 Start the Hexagon API and Console on your machine. Before installing, check the [accounts you need for your first task](/en/start/setup). You can verify the installation without running a cloud task.
 
 Already have a working instance? Go straight to the [Python or TypeScript example](/en/start/first-session) or the [Console walkthrough](/en/start/ui-quickstart).
@@ -17,7 +19,7 @@ createdb hexagon
 
 If your database is on another machine or uses password authentication, obtain its connection string from its administrator. Do not use another application's database. Python 3.10+ is needed only if you choose the Python SDK tutorial later.
 
-Local and hosted describe where the [control plane](/en/reference/glossary#execution-components) runs. Agent tasks still run in cloud Sandboxes. You’ll need your own provider accounts for those tasks.
+Local and hosted describe where the [control plane](/en/reference/glossary#execution-components) runs. The cloud tutorials use your provider accounts. A local control plane can also use the BoxLite preview.
 
 For the recommended Sandbox-direct configuration, the control plane initiates cloud management and Runtime connections; the Sandbox calls model and Tool services directly. Do not install Cloudflared or expose an inbound credential-listener port. Model and Tool keys enter the guest only with explicit consent; Sandbox account-management keys stay in the control plane. [Credential boundaries](/en/concepts/security-boundaries) describe provider-native alternatives and explicit online Tool exceptions.
 

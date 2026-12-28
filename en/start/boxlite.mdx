@@ -1,0 +1,59 @@
+---
+title: "Run a coding agent locally with BoxLite"
+sidebarTitle: "Run locally with BoxLite"
+description: "Start Pi in a local Linux VM, check the file it writes and retrieve it after cleanup. You can try Hexagon without a cloud sandbox account."
+---
+
+Give Pi a small job first. Ask it to write one line to `hello.txt`. Hexagon checks all 19 bytes, removes the VM and retrieves the file a second time. You can open the Session in Console to see what happened.
+
+## Check your machine
+
+The [Linux developer preview](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.0-boxlite.1) targets **Ubuntu 22.04 on x86_64**. Use a regular user account with KVM access and at least 4 GiB free. The installer uses Bash, curl, GNU tar, xz, coreutils, flock and Bubblewrap. It sets up Node.js, PostgreSQL, BoxLite and Pi in a private directory. Allow internet access for the initial downloads. You can skip Docker and cloud sandbox registration.
+
+```sh
+uname -m
+test -r /dev/kvm && test -w /dev/kvm && echo "KVM accessible"
+bwrap --unshare-user --ro-bind / / -- /usr/bin/true && echo "Namespaces available"
+```
+
+If either check fails, check your KVM group membership and the distribution's user namespace policy with your administrator. Keep system security protections enabled. On Apple Silicon, use the [source build instructions](https://github.com/NexusFox88/Hexagon/blob/v0.1.0-boxlite.1/docs/boxlite.md#build-and-verify-from-source). A notarized Mac download is still pending.
+
+## Run the first task
+
+Have a tool-capable HTTPS Messages endpoint, its model ID and a dedicated, limited key ready. A compatible model server on the host also works. The installer includes no model weights. Model validation and inference can consume quota.
+
+Run this once from a directory you own. The [release page](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.0-boxlite.1) also has instructions for verifying build provenance.
+
+```sh
+(
+  set -eu
+  mkdir -m 700 hexagon-local
+  cd hexagon-local
+  base=https://github.com/NexusFox88/Hexagon/releases/download/v0.1.0-boxlite.1
+  file=hexagon-boxlite-linux-x64.tar.gz
+  curl -fL --retry 3 -O "$base/$file" -O "$base/$file.sha256"
+  sha256sum -c "$file.sha256"
+  tar -xzf "$file"
+  ./hexagon quickstart --sandbox boxlite
+)
+```
+
+1. Check the model name and endpoint. Press Enter to use the displayed service if you have its key, or type `custom` for another endpoint.
+2. Review access before confirming. **Code in the VM can read the model key and reach the internet.** Use a trusted task. Paste the key only at the hidden prompt. The VM has a separate workspace. Your checkout stays on the host.
+3. Wait for `Verified 19 bytes`, `Local VM removed` and `Download verified again after cleanup`. Open the file at the printed path. You should see `Hello from Hexagon` followed by one newline.
+
+The printed Console link opens this Session. The local service keeps the file and history after the VM goes away. For an app integration, open API Playground and generate a Python or TypeScript example using your connections.
+
+## Recover or stop
+
+From your original directory, run `cd hexagon-local`. Keep using this installation and the same operating system account.
+
+| What happened | Next command or check |
+| --- | --- |
+| A setup download stopped | Run `./hexagon quickstart --sandbox boxlite` again. Keep the download cache. |
+| The terminal closed during a Run | Use `./hexagon quickstart --resume` to follow the original task. |
+| Session creation is uncertain | Check Sessions in Console before submitting anything else. |
+| Pi finished without a file | Inspect tool calls and your model's tool support. After closure, `./hexagon quickstart --new` starts a separate task that may incur charges. |
+| You are done for now | Run `./hexagon status`, check cleanup and run `./hexagon stop`. Stopping the service leaves its database intact. An active VM can keep running while cleanup is paused. |
+
+For a local model server, the guest reaches the host at `host.boxlite.internal`. Use a certificate for that name and make sure the endpoint is reachable from the host and guest. The [Linux test setup](https://github.com/NexusFox88/Hexagon/blob/v0.1.0-boxlite.1/tooling/boxlite-linux-model.sh) shows a temporary TLS identity and a loopback server on a disposable runner. Keep private keys on the host.

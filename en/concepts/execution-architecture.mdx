@@ -3,7 +3,7 @@ title: "Control plane, Runtime and Harness"
 description: "Understand which component stores your task, manages its workspace and runs the Agent."
 ---
 
-Hexagon separates task management from Agent execution. Your application submits work to the control plane; the Agent runs inside a cloud Sandbox.
+Hexagon separates task management from Agent execution. Your application submits work to the control plane; the Agent runs inside a Sandbox.
 
 | Component | Responsibility |
 | --- | --- |
@@ -23,7 +23,7 @@ Closing a browser tab stops that viewer's observation; it does not cancel the Ru
 
 ## Keep the control plane and Sandbox roles distinct
 
-A local or hosted deployment describes where the control plane runs. Both use cloud Sandboxes for Agent execution. The control plane initiates Runtime requests over the provider's private transport.
+A local or hosted deployment describes where the control plane runs. Both support cloud execution. A local control plane can also run [BoxLite](/en/start/boxlite) and contact the Runtime through an authenticated loopback connection.
 
 Model calls use the configured endpoint and [credential delivery mode](/en/operate/credentials). Sandbox Tools use their explicitly delivered credentials. Control-plane Tools require the control plane online for authorization, approval and dispatch. Choose the path in [Tool settings](/en/build/tools).
 
