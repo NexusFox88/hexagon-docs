@@ -1,0 +1,94 @@
+---
+title: "在本机运行 Hexagon"
+description: "在自己的电脑上启动 API 并打开控制台，无需注册云沙箱账号。"
+---
+
+## 安装并启动
+
+<Tabs>
+  <Tab title="Linux">
+    **已经安装过？** 运行 `~/.local/bin/hexagon` 即可。
+
+    **首次安装**需要 Ubuntu 22.04 x86_64、KVM 访问权限、Bubblewrap 和 4 GiB 可用空间。
+
+    用普通账号在 Bash 中执行下面整段命令，校验、安装并启动 [Hexagon v0.1.0](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.0)。
+
+    ```bash
+    (
+      set -eu
+      work=$(mktemp -d)
+      trap 'rm -f "$work/install.sh" && rmdir "$work"' EXIT
+      cd "$work"
+      curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
+        https://github.com/NexusFox88/Hexagon/releases/download/v0.1.0/install.sh -o install.sh
+      echo 'c3d733692b2e1ed7ebc0735fa3fd123c87005a5a2d9d361b5ee43a7d33c7c5e9  install.sh' | sha256sum -c -
+      bash install.sh
+      cd "$HOME"
+      "$HOME/.local/bin/hexagon"
+    )
+    ```
+
+    首次运行需下载约 500 MiB。Hexagon 会自动配置数据库和运行环境，无需预装 Docker、Node.js 或 PostgreSQL。下载中断时，重新执行同一段命令即可。
+  </Tab>
+  <Tab title="macOS">
+    **Apple 芯片的 Mac** 目前需要从源码构建。请先准备 Git、Node.js 24、npm 和 tar。暂未提供签名的 Mac 安装包。
+
+    ```bash
+    git clone --depth 1 --branch v0.1.0 https://github.com/NexusFox88/Hexagon.git
+    cd Hexagon
+    npm ci
+    npm run build:boxlite-image
+    npm run build:boxlite -- .local/releases/hexagon-darwin-arm64
+    cd .local/releases/hexagon-darwin-arm64
+    ./hexagon
+    ```
+
+    下次进入同一个构建目录，运行 `./hexagon` 即可。
+  </Tab>
+</Tabs>
+
+如果你想用自己的 PostgreSQL 数据库，或 Linux 机器不支持 KVM，可以[从源码启动 API 和控制台](/zh-CN/start/install)。这种方式可以连接云沙箱执行任务。
+
+## 打开控制台
+
+启动成功后，终端会打印一行类似下面的地址。
+
+```text
+Console: http://127.0.0.1:8787/console/
+```
+
+如果浏览器没有自动打开，请在同一台电脑上访问终端打印的地址。端口可能不同，以实际输出为准。请勿分享这个地址。
+
+看到「会话」或代码审查表单，就说明 Hexagon 已启动。浏览控制台无需填写 API 密钥。
+
+## 查看状态、停止和重新打开
+
+| 操作 | Linux 安装包 | macOS 构建目录 |
+| --- | --- | --- |
+| 查看状态 | `~/.local/bin/hexagon status` | `./hexagon status` |
+| 停止服务 | `~/.local/bin/hexagon stop` | `./hexagon stop` |
+| 重新打开 | `~/.local/bin/hexagon` | `./hexagon` |
+
+查看状态时，确认 `api` 和 `database` 都显示 `ready`。关闭浏览器后，Hexagon 仍在运行。停止服务前，先等任务完成，再关闭对应的会话以释放虚拟机。已保存的报告会留在工作区。
+
+<Accordion title="Linux 安装时遇到 KVM 或 Bubblewrap 错误">
+  用安装 Hexagon 时的账号执行下面的检查。
+
+  ```bash
+  test -r /dev/kvm && test -w /dev/kvm && echo "KVM ready"
+  bwrap --unshare-user --ro-bind / / -- /usr/bin/true && echo "User namespaces ready"
+  ```
+
+  第一项未通过时，检查硬件虚拟化是否开启，以及当前账号是否有权访问 KVM。找不到 `bwrap` 时，安装 `bubblewrap` 软件包。如果系统限制用户命名空间，请与管理员确认策略，保留系统安全防护。
+
+  Linux 安装器还需要 Bash、curl、GNU tar、xz、coreutils 和 flock。
+</Accordion>
+
+<Accordion title="使用已有的模型服务试跑第一个任务">
+  1. 如果尚未进入审查界面，在**会话**中点击**本机运行**。保留**示例代码**。
+  2. 在「模型」中选择已保存的连接，或选择「连接 HTTPS 模型」。按服务商提供的信息填写接口格式、API 基础地址、模型 ID 和专用密钥。所选模型需支持工具调用。
+
+  任务在你电脑上的虚拟机中运行。虚拟机可以访问互联网，也能读取你提供的密钥。模型服务商可能收到文件和任务内容，验证连接和执行推理都可能产生费用。
+
+  阅读并确认访问权限，点击**开始审查**。完成后打开 `review.md`，然后关闭会话以释放虚拟机。
+</Accordion>

@@ -1,0 +1,94 @@
+---
+title: "Run Hexagon locally"
+description: "Start the API and open the Console on your computer. No cloud sandbox account required."
+---
+
+## Install and start
+
+<Tabs>
+  <Tab title="Linux">
+    **Already installed?** Run `~/.local/bin/hexagon`.
+
+    **First install** requires Ubuntu 22.04 on x86_64, KVM access, Bubblewrap and 4 GiB free.
+
+    Paste this block into Bash as your regular user. It verifies, installs and starts [Hexagon v0.1.0](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.0).
+
+    ```bash
+    (
+      set -eu
+      work=$(mktemp -d)
+      trap 'rm -f "$work/install.sh" && rmdir "$work"' EXIT
+      cd "$work"
+      curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
+        https://github.com/NexusFox88/Hexagon/releases/download/v0.1.0/install.sh -o install.sh
+      echo 'c3d733692b2e1ed7ebc0735fa3fd123c87005a5a2d9d361b5ee43a7d33c7c5e9  install.sh' | sha256sum -c -
+      bash install.sh
+      cd "$HOME"
+      "$HOME/.local/bin/hexagon"
+    )
+    ```
+
+    The first run downloads about 500 MiB and sets up the database and runtime. You don’t need Docker, Node.js or PostgreSQL installed. If the download stops, run the same block again.
+  </Tab>
+  <Tab title="macOS">
+    On a **Mac with Apple silicon**, build Hexagon from source with Git, Node.js 24, npm and tar. There is no signed Mac installer yet.
+
+    ```bash
+    git clone --depth 1 --branch v0.1.0 https://github.com/NexusFox88/Hexagon.git
+    cd Hexagon
+    npm ci
+    npm run build:boxlite-image
+    npm run build:boxlite -- .local/releases/hexagon-darwin-arm64
+    cd .local/releases/hexagon-darwin-arm64
+    ./hexagon
+    ```
+
+    Next time, run `./hexagon` in that same build directory.
+  </Tab>
+</Tabs>
+
+If you have your own PostgreSQL database or don't have KVM on Linux, [start the API and Console from a source checkout](/en/start/install). You can use a cloud sandbox for tasks on that setup.
+
+## Open the Console
+
+Look for a line like this in your terminal.
+
+```text
+Console: http://127.0.0.1:8787/console/
+```
+
+If your browser doesn't open, visit the address printed on **your** machine. The port may differ. Keep the address private.
+
+When you see **Sessions** or the code review form, Hexagon is running. You can explore the Console without entering an API key.
+
+## Check, stop or reopen Hexagon
+
+| Action | Linux installer | macOS build directory |
+| --- | --- | --- |
+| Check status | `~/.local/bin/hexagon status` | `./hexagon status` |
+| Stop | `~/.local/bin/hexagon stop` | `./hexagon stop` |
+| Open again | `~/.local/bin/hexagon` | `./hexagon` |
+
+Check that `api` and `database` both say `ready`. Closing your browser leaves Hexagon running. Before stopping the service, let active tasks finish and close their sessions to release the VMs. Your saved reports stay in the workspace.
+
+<Accordion title="Linux setup stopped at KVM or Bubblewrap">
+  Run these checks with the same account you used to install Hexagon.
+
+  ```bash
+  test -r /dev/kvm && test -w /dev/kvm && echo "KVM ready"
+  bwrap --unshare-user --ro-bind / / -- /usr/bin/true && echo "User namespaces ready"
+  ```
+
+  If the first check fails, check hardware virtualization and your account's KVM access. If `bwrap` is missing, install the `bubblewrap` package. If user namespaces are restricted, ask your administrator about the policy. Keep system protections enabled.
+
+  The Linux installer also needs Bash, curl, GNU tar, xz, coreutils and flock.
+</Accordion>
+
+<Accordion title="Run a first task with your model provider">
+  1. In **Sessions**, choose **Run locally** if the review form isn't already open. Leave **Sample code** selected.
+  2. Under **Model**, choose a saved connection or select **Connect an HTTPS model**. Use your provider’s API format, base URL, model ID and a dedicated API key. Choose a model that supports tool calls.
+
+  The task runs in a VM on your computer. The VM can access the internet and read the supplied key. Your provider can receive the files and instructions and may charge for verification and inference.
+
+  Review the access notice and click **Run review**. Open `review.md` when the task finishes, then close the session to release the VM.
+</Accordion>

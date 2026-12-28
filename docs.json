@@ -25,7 +25,7 @@
                 "pages": [
                   "en/index",
                   "en/start/setup",
-                  "en/start/boxlite",
+                  "en/start/local",
                   "en/start/install",
                   "en/start/ui-quickstart"
                 ]
@@ -324,7 +324,7 @@
                 "pages": [
                   "zh-CN/index",
                   "zh-CN/start/setup",
-                  "zh-CN/start/boxlite",
+                  "zh-CN/start/local",
                   "zh-CN/start/install",
                   "zh-CN/start/ui-quickstart"
                 ]
@@ -638,6 +638,30 @@
     }
   },
   "redirects": [
+    {
+      "source": "/en/start/boxlite",
+      "destination": "/en/start/local"
+    },
+    {
+      "source": "/en/start/boxlite.md",
+      "destination": "/en/start/local.md"
+    },
+    {
+      "source": "/en/start/boxlite.mdx",
+      "destination": "/en/start/local.md"
+    },
+    {
+      "source": "/zh-CN/start/boxlite",
+      "destination": "/zh-CN/start/local"
+    },
+    {
+      "source": "/zh-CN/start/boxlite.md",
+      "destination": "/zh-CN/start/local.md"
+    },
+    {
+      "source": "/zh-CN/start/boxlite.mdx",
+      "destination": "/zh-CN/start/local.md"
+    },
     {
       "source": "/",
       "destination": "/en/index"

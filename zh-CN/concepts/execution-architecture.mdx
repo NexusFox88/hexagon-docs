@@ -23,7 +23,7 @@ Hexagon 将任务管理与 Agent 执行分开。应用向控制平面提交任�
 
 ## 区分控制平面与 Sandbox 的职责
 
-本地部署或托管部署描述的是控制平面的运行位置，两者都可用云 Sandbox。本机控制平面也可以运行 [BoxLite](/zh-CN/start/boxlite)，通过经过身份验证的本机回环连接访问 Runtime。
+本地部署或托管部署描述的是控制平面的运行位置，两者都可用云 Sandbox。本机控制平面也可以运行 [BoxLite](/zh-CN/start/local)，通过经过身份验证的本机回环连接访问 Runtime。
 
 模型调用使用配置的端点和[凭据交付模式](/zh-CN/operate/credentials)。Sandbox Tool 使用明确交付的凭据；控制平面 Tool 则需要控制平面在线，处理授权、审批和派发。执行方式在 [Tool 设置](/zh-CN/build/tools)中选择。
 
