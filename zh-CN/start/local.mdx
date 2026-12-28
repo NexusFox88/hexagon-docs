@@ -7,11 +7,13 @@ description: "在自己的电脑上启动 API 并打开控制台，无需注册�
 
 <Tabs>
   <Tab title="Linux">
-    **已经安装过？** 运行 `~/.local/bin/hexagon` 即可。
+    **已安装 v0.1.1？** 运行 `~/.local/bin/hexagon` 即可。
+
+    **从 v0.1.0 升级？** 等任务完成，关闭对应会话，执行 `~/.local/bin/hexagon stop`。备份工作区后，用原来的账号执行下方命令。已有的连接和报告会保留。
 
     **首次安装**需要 Ubuntu 22.04 x86_64、KVM 访问权限、Bubblewrap 和 4 GiB 可用空间。
 
-    用普通账号在 Bash 中执行下面整段命令，校验、安装并启动 [Hexagon v0.1.0](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.0)。
+    用普通账号在 Bash 中执行下面整段命令，校验、安装并启动 [Hexagon v0.1.1](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.1)。
 
     ```bash
     (
@@ -20,8 +22,8 @@ description: "在自己的电脑上启动 API 并打开控制台，无需注册�
       trap 'rm -f "$work/install.sh" && rmdir "$work"' EXIT
       cd "$work"
       curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
-        https://github.com/NexusFox88/Hexagon/releases/download/v0.1.0/install.sh -o install.sh
-      echo 'c3d733692b2e1ed7ebc0735fa3fd123c87005a5a2d9d361b5ee43a7d33c7c5e9  install.sh' | sha256sum -c -
+        https://github.com/NexusFox88/Hexagon/releases/download/v0.1.1/install.sh -o install.sh
+      echo '9d939c235316ddce00d67f803c044c706aa50890b077a23e3ffb18a5e8bf5adb  install.sh' | sha256sum -c -
       bash install.sh
       cd "$HOME"
       "$HOME/.local/bin/hexagon"
@@ -34,7 +36,7 @@ description: "在自己的电脑上启动 API 并打开控制台，无需注册�
     **Apple 芯片的 Mac** 目前需要从源码构建。请先准备 Git、Node.js 24、npm 和 tar。暂未提供签名的 Mac 安装包。
 
     ```bash
-    git clone --depth 1 --branch v0.1.0 https://github.com/NexusFox88/Hexagon.git
+    git clone --depth 1 --branch v0.1.1 https://github.com/NexusFox88/Hexagon.git
     cd Hexagon
     npm ci
     npm run build:boxlite-image

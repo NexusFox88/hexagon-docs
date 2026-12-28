@@ -7,11 +7,13 @@ description: "Start the API and open the Console on your computer. No cloud sand
 
 <Tabs>
   <Tab title="Linux">
-    **Already installed?** Run `~/.local/bin/hexagon`.
+    **Already on v0.1.1?** Run `~/.local/bin/hexagon`.
+
+    **Upgrading from v0.1.0?** Let your tasks finish, close their sessions and run `~/.local/bin/hexagon stop`. Back up your workspace, then run the block below with the same account. Your connections and reports stay in place.
 
     **First install** requires Ubuntu 22.04 on x86_64, KVM access, Bubblewrap and 4 GiB free.
 
-    Paste this block into Bash as your regular user. It verifies, installs and starts [Hexagon v0.1.0](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.0).
+    Paste this block into Bash as your regular user. It verifies, installs and starts [Hexagon v0.1.1](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.1).
 
     ```bash
     (
@@ -20,8 +22,8 @@ description: "Start the API and open the Console on your computer. No cloud sand
       trap 'rm -f "$work/install.sh" && rmdir "$work"' EXIT
       cd "$work"
       curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
-        https://github.com/NexusFox88/Hexagon/releases/download/v0.1.0/install.sh -o install.sh
-      echo 'c3d733692b2e1ed7ebc0735fa3fd123c87005a5a2d9d361b5ee43a7d33c7c5e9  install.sh' | sha256sum -c -
+        https://github.com/NexusFox88/Hexagon/releases/download/v0.1.1/install.sh -o install.sh
+      echo '9d939c235316ddce00d67f803c044c706aa50890b077a23e3ffb18a5e8bf5adb  install.sh' | sha256sum -c -
       bash install.sh
       cd "$HOME"
       "$HOME/.local/bin/hexagon"
@@ -34,7 +36,7 @@ description: "Start the API and open the Console on your computer. No cloud sand
     On a **Mac with Apple silicon**, build Hexagon from source with Git, Node.js 24, npm and tar. There is no signed Mac installer yet.
 
     ```bash
-    git clone --depth 1 --branch v0.1.0 https://github.com/NexusFox88/Hexagon.git
+    git clone --depth 1 --branch v0.1.1 https://github.com/NexusFox88/Hexagon.git
     cd Hexagon
     npm ci
     npm run build:boxlite-image
