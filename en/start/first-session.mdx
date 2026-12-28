@@ -4,7 +4,12 @@ description: "Generate a Python or TypeScript program for your existing connecti
 sidebarTitle: "First Session with an SDK"
 ---
 
-Use the Sandbox, model and Tool connections you configured in the [UI quickstart](/en/start/ui-quickstart). You do not need to submit a UI task first or change providers to use an SDK.
+Choose one path. Both run in a cloud sandbox and use your provider accounts.
+
+- **Using the [UI quickstart](/en/start/ui-quickstart) connections?** Generate a program below. Use this path if you want to continue into the [business task exercise](/en/start/embed#run-a-real-cloud-task-with-business-ownership). You can skip submitting the UI task.
+- **Already using Vercel Sandbox and a Messages-compatible model for Pi?** [Run the standalone example](#optional-standalone-vercel-example). It checks `hello.txt`, closes the Session and downloads the file again. No search tool required.
+
+Use [the same revision](/en/start/version) for the control plane and SDK. Keep the program and its journal private.
 
 ## 1. Generate a program for your connections
 
@@ -33,7 +38,10 @@ Append one of these options to the launch command shown in Playground. Run only 
 | `--new-turn` | After editing the prompt in the program, submit a follow-up in the same Session |
 | `--close` | Finish using this workspace and release its cloud resources |
 
-The generated program leaves the Session open after a successful task. Run `--close` when finished, then confirm cleanup in Console. If execution failed, read its error before retrying; restarting with a new journal would create unrelated work.
+The generated program leaves the Session open. Decide what to do while you still have the workspace.
+
+- **Continuing now?** Keep the Session open and save its ID and private journal. The [business task exercise](/en/start/embed#run-a-real-cloud-task-with-business-ownership) edits the workspace copy of `mcp-summary.md` and includes its own cleanup step. An open workspace may incur charges.
+- **Finished for now?** Run `--close` and confirm cleanup in Console. If the task failed, inspect the original Run before trying again. A new journal starts unrelated work.
 
 Continue with [application integration](/en/start/embed). The optional example below is for readers who already use Vercel and want a small standalone program.
 
@@ -75,6 +83,12 @@ npm --prefix sdk/typescript run build
 
 The program creates a Session directly with a pinned Pi version and your connections. It asks the Harness to place `hello.txt` in the supplied Run artifact directory, polls the Run, checks the exported bytes, closes the Session, and downloads an artifact again to check retention.
 
+### Check that replay worked
+
+The example closes its first event stream, waits three seconds and opens another stream for the same Run. In the private journal, compare `cursor_before_disconnect` and `cursor_after_reconnect`. The second ID should be larger. Treat IDs as decimal strings in storage. JavaScript's `Number` can round large IDs.
+
+A later cursor confirms progress delivery. Check the exported file and cleanup separately.
+
 ### Verify the outcome
 
 Look for the Session and Run IDs, the final answer, and `Completed; artifacts and journal:`. Python uses `.local/docs-first-python/`; TypeScript uses `.local/docs-first-typescript/`.
@@ -105,4 +119,4 @@ Close with Python `client.close(session_id)` or TypeScript `await client.close(s
 
 Use each journal from one process only. After confirming cleanup, archive the directory before starting a new independent experiment.
 
-Next: [connect this task to your application](/en/start/embed).
+The standalone program has already closed its workspace. You can [review the integration steps](/en/start/embed) now. To run the cloud exercise there, use the generated program at the top of this page and keep its research Session open. The downloaded `hello.txt` cannot replace the workspace copy of `mcp-summary.md`.

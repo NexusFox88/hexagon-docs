@@ -4,7 +4,12 @@ description: "为已有连接生成 Python 或 TypeScript 程序，执行任务�
 sidebarTitle: "用 SDK 创建首个 Session"
 ---
 
-沿用 [UI 快速上手](/zh-CN/start/ui-quickstart)中配置的 Sandbox、模型和 Tool 连接。使用 SDK 不要求先提交 UI 任务，也不需要更换服务商。
+任选一条路径。两种方式都在云 Sandbox 中执行，费用由你的服务商账户承担。
+
+- **已配置 [UI 快速上手](/zh-CN/start/ui-quickstart)中的连接？** 按下方步骤生成程序，无需先提交 UI 任务。如果准备继续做[业务任务练习](/zh-CN/start/embed)，请选择这条路径。
+- **已有 Vercel Sandbox 和兼容 Pi 的 Messages 模型？** [运行独立示例](#vercel)。示例校验 `hello.txt`，关闭 Session 后重新下载文件，无需搜索工具。
+
+控制平面与 SDK 使用[同一版本](/zh-CN/start/version)。请私下保存程序和 journal。
 
 ## 1. 为已有连接生成程序
 
@@ -33,11 +38,14 @@ sidebarTitle: "用 SDK 创建首个 Session"
 | `--new-turn` | 修改程序中的任务提示后，在同一 Session 提交后续任务 |
 | `--close` | 不再使用此工作区，释放云资源 |
 
-生成的程序在任务成功后会保留 Session。完成体验后执行 `--close`，并在 Console 确认资源清理。任务失败时先查看错误；更换 journal 重新运行会创建另一项任务。
+生成的程序在任务成功后会保留 Session。请根据下一步操作决定何时清理。
+
+- **现在继续做业务任务练习**。保持 Session 打开，保存 Session ID 和私有 journal。[业务任务练习](/zh-CN/start/embed)会修改工作空间中的 `mcp-summary.md`，最后会引导你清理资源。保持工作空间运行可能产生费用。
+- **暂时结束**。执行 `--close`，并在 Console 确认清理完成。若任务失败，先检查原 Run。更换 journal 重新运行会创建另一项任务。
 
 接下来阅读[应用接入](/zh-CN/start/embed)。下方独立示例仅供已有 Vercel 配置、希望运行最小程序的读者选择。
 
-## 可选：Vercel 独立示例
+## Vercel
 
 这个独立示例使用 Vercel、`provider_native` 模型凭据交付和 Messages 兼容模型，导出 `hello.txt` 后自动关闭 Session。E2B 用户继续使用上方生成程序即可，完成本教程不需要 Vercel 账户。
 
@@ -75,6 +83,12 @@ npm --prefix sdk/typescript run build
 
 程序直接创建 Session，固定 Pi 版本和所选连接。提交的任务要求 Harness 将 `hello.txt` 放入它收到的 Run 产物目录。程序轮询 Run，核对导出文件内容，再关闭 Session 并重复下载产物以检查保留行为。
 
+### 检查断线恢复
+
+示例关闭第一次事件订阅，等待三秒，再订阅同一个 Run。检查私有 journal 中的 `cursor_before_disconnect` 和 `cursor_after_reconnect`，后者的数值应当更大。请按十进制字符串保存 ID，避免 JavaScript 的 `Number` 对大整数舍入。
+
+游标前进说明收到了后续事件。产物和资源清理需要单独核对。
+
 ### 完成后应该看到什么
 
 程序输出 Session 和 Run ID、最终回答，以及 `Completed; artifacts and journal:`。Python 记录位于 `.local/docs-first-python/`，TypeScript 位于 `.local/docs-first-typescript/`。
@@ -105,4 +119,4 @@ npm --prefix sdk/typescript run build
 
 本示例采用单进程使用方式；不要让多个进程修改同一个 journal。确认旧 Session 清理完成后，归档整个结果目录，再进行独立的新实验。
 
-下一步：[将任务接入应用](/zh-CN/start/embed)。
+独立示例已关闭工作空间。你可以先阅读[应用接入步骤](/zh-CN/start/embed)。要实际运行其中的云端练习，请用本页开头的生成程序完成调研任务，并保留打开的 Session。已下载的 `hello.txt` 无法替代工作空间里的 `mcp-summary.md`。

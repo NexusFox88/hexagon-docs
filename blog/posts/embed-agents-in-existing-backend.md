@@ -1,26 +1,19 @@
-## Choose the layer your product is missing
+A customer starts a code review on a laptop, closes the tab and opens your app on a phone. The phone has a login and a link to the review. That should be enough to recover the work.
 
-You already have a backend, user accounts and a UI. Now a user needs to submit a coding task, leave the page, and return to its result. The integration has to retain the task identity, authorize later reads, deliver progress and account for the workspace after execution ends.
+Give the review a permanent ID in your backend. When someone opens that link, check their access to the project, look up the saved execution and return its current status. The browser never needs your agent service token.
 
-Different tools cover different parts of that job:
+![A returning user opens the same review. The app checks access, Hexagon finds the Run and the sandbox runs the harness.](../media/review-boundary.png)
 
-| Your immediate need | Start by evaluating | Work that remains in your application |
+## Which part do you want to operate?
+
+| Starting point | What you get | What to test in your app |
 | --- | --- | --- |
-| Run a coding assistant for a developer at a terminal | A coding-agent CLI or a local task runner | Product-facing task APIs, user authorization and result delivery |
-| Create an isolated machine and execute commands | A cloud Sandbox API | Agent process management, task records and progress recovery |
-| Expose agent execution through your existing backend | An agent control plane such as Hexagon | Business authorization, your UI and the definition of a useful result |
+| [Vercel Sandbox](https://vercel.com/docs/sandbox) | An isolated Linux workspace for running code | Can your worker restart and find the right workspace, job and output? |
+| [OpenHands SDK](https://docs.openhands.dev/sdk) | A Python SDK and a REST Agent Server for remote execution | Can your review record locate the right conversation and authorize a reader? |
+| [OpenCode API](https://opencode.ai/docs/build/api) | Session and message operations for OpenCode | How will you route a returning user to their session and manage its workspace? |
+| [Hexagon](https://github.com/NexusFox88/Hexagon/tree/30900821d88597e9f2da01511a083adc259b573b) | A self-managed control plane for Sessions, Runs, replayable events and exported files | Does your selected [sandbox and harness combination](https://docs.hexagon.autos/en/integrations/verified-combinations) support the credential policy your project needs? |
 
-These categories overlap. The [OpenHands SDK](https://docs.openhands.dev/sdk) exposes Python and REST APIs and a remote Agent Server. [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence) provides graph checkpoints and stores; its Agent Server manages persistence infrastructure. Evaluate those capabilities against your task lifecycle instead of assuming that a framework cannot provide a server or durable state.
-
-Hexagon is relevant to the third case. Its API organizes execution around Sessions, Runs and durable events, while a Runtime in the Sandbox manages the Harness process. Your application still decides who may submit a task or read its result. If a Sandbox API and your existing job system already cover those responsibilities, another control plane may add work without solving a missing requirement.
-
-Before choosing, check a [verified Sandbox, Harness and model combination](https://docs.hexagon.autos/en/integrations/verified-combinations) and complete one task through your own backend. Hexagon is self-managed open-source software; an adapter template or a provider name in the catalog is not evidence that every combination has passed that journey.
-
-## Keep the integration in your backend
-
-To embed Hexagon in an existing application, keep the SDK and control-plane token on your server. Authenticate the user, check which business task they may access, persist the execution relationship, and expose your own authorized endpoints to the frontend. Your existing interface can show agent progress without receiving a control-plane administration credential.
-
-The [backend integration guide](https://docs.hexagon.autos/en/build/backend-integration) provides Python and TypeScript examples. This article explains the records and decisions around those calls; it is not a substitute for your application authentication or transactions.
+If your job system already handles workspace cleanup, progress replay and file retention, try the sandbox API first. A useful reason to add Hexagon is to keep the same task API while different projects use different execution stacks.
 
 ## Store intent before execution
 
@@ -51,22 +44,15 @@ A successful submit response means there is a Run to track. It does not mean the
 
 For example, a release-review record can move from `requested` to `running` once its Run identity is saved, then to `ready` after your backend has retrieved the completed result. If artifact retrieval fails, retain the Run and artifact identities and show a delivery problem. Submitting another review would create new execution without recovering the missing download. These are application states, not Hexagon API status names.
 
-## Begin with one verified journey
+## Test the handoff on two devices
 
-Start with one user, one Session, one Run, and one supported sandbox/harness/model combination. Complete the [first Session](https://docs.hexagon.autos/en/start/first-session), then the [project task](https://docs.hexagon.autos/en/start/project-task). Check the failure path as carefully as the successful result: response loss, event disconnect, unauthorized reads, and cleanup should all have an explicit application behavior.
+1. Have Alice start one review. Close the tab after the first event. [Try this with a simulated viewer](https://hexagon.autos/try/event-replay/) if you want to see the gap first.
+2. On the phone, sign in as Alice. Open the same review and [resume the stream from its checkpoint](./recover-agent-stream-disconnects.md). Confirm the Run ID stayed the same.
+3. Give Bob the same link without granting him project access. Check that he cannot read events, download the file or close the workspace.
+4. Close the Session as Alice. Download the exported file through the app again and compare its checksum with the original.
 
-Hexagon is self-managed open-source software. The code examples in its documentation illustrate real API shapes, but your authentication, persistence, deployment, and business authorization require integration work. [Inspect the project on GitHub](https://github.com/NexusFox88/Hexagon) and star it if you want to follow that work as it evolves.
+To try the handoff, [generate a Python or TypeScript program](https://docs.hexagon.autos/en/start/first-session) in Playground. Run the research task and keep its Session open. The [business task exercise](https://docs.hexagon.autos/en/start/embed#run-a-real-cloud-task-with-business-ownership) edits the report in that workspace, uses SQLite to track the request and walks you through cleanup. Supply the authenticated user from your own login.
 
-## Test the boundary before adding more agents
+The separate Vercel example closes its workspace automatically. Use it to check file retention on its own.
 
-Use the [Python or TypeScript first-Session program](https://docs.hexagon.autos/en/start/first-session) with the exact credential mode and combination in its dated evidence. Save the Session and Run IDs, disconnect observation, reconnect to the original Run, and verify the exported file after closing the Session. Check the credential contract of that exact revision before changing providers. Use the pinned public source and its matching SDK; older proxy-era records have different setup requirements.
-
-The example is an operator-side SDK journey. In a multi-user product, add and test your own ownership check before every task lookup, event subscription and artifact read. A working owner credential is not a business-user authorization model.
-
-## Evaluate the missing lifecycle behavior
-
-Use Hexagon when durable task identity, recovery or authorized result delivery is missing from your existing backend. If your worker already persists those relationships and reconciles Sandbox cleanup, keep that setup until a concrete gap justifies another service.
-
-Use the [real cloud business-task exercise](https://docs.hexagon.autos/en/start/embed#run-a-real-cloud-task-with-business-ownership) after the [Python or TypeScript tutorial](https://docs.hexagon.autos/en/start/first-session). Submit one persisted business request, leave the terminal, query the original Run, reject a different test principal, download the report, and reconcile cleanup. It reuses the public SQLite intent implementation. Your existing login must supply the authenticated principal; the example does not implement a production login service.
-
-Record your previous approach, the actual missing behavior, integration effort, outcome and remaining limitations. Share a sanitized [issue](https://github.com/NexusFox88/Hexagon/issues); maintainer tests and directory listings are not independent customer evidence.
+If one step fails, [tell us which one](https://github.com/NexusFox88/Hexagon/issues/1). Include the SDK, sandbox and last successful step. Keep tokens, journals and customer files private.

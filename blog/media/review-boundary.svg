@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 690" width="1200" height="690" role="img" aria-labelledby="title">
+<title id="title">How a returning reader finds the same code review</title>
+<style>
+text{font:30px 'Funnel Display',sans-serif;fill:#191919}
+.label{font:18px 'IBM Plex Mono',monospace;letter-spacing:1px;fill:#555}
+.h{font-size:53px;letter-spacing:-2px}
+.small{font-size:25px;fill:#505050}
+</style>
+<rect width="1200" height="690" fill="#fafafa"/>
+<text class="label" x="52" y="55">HEXAGON / FIELD NOTES</text>
+<text class="label" x="1148" y="55" text-anchor="end">01 — RETURNING TO A RUN</text>
+<path stroke="#ccc" d="M52 85H1148M52 587H1148"/>
+<text x="52" y="167" class="h">A second visit to the same review</text>
+<g fill="white" stroke="#cacaca">
+<rect x="52" y="222" width="320" height="292"/>
+<rect x="440" y="222" width="320" height="292"/>
+<rect x="828" y="222" width="320" height="292"/>
+</g>
+<path d="M372 364H440m-11 -10 11 10 -11 10M828 364H760m11 -10 -11 10 11 10" stroke="#222" stroke-width="2" fill="none"/>
+<g transform="translate(78,268)">
+<text class="label">01 / YOUR APP</text>
+<text y="70">Check access</text>
+<text class="small" y="122">Verify the reader.</text>
+<text class="small" y="158">Find the review’s</text>
+<text class="small" y="194">Run ID and cursor.</text>
+</g>
+<g transform="translate(466,268)">
+<text class="label">02 / CONTROL PLANE</text>
+<text y="70">Resume progress</text>
+<text class="small" y="122">Read the same Run.</text>
+<text class="small" y="158">Replay events after</text>
+<text class="small" y="194">the saved cursor.</text>
+</g>
+<g transform="translate(854,268)">
+<text class="label">03 / SANDBOX</text>
+<text y="70">Run the harness</text>
+<text class="small" y="122">The original task</text>
+<text class="small" y="158">can continue while</text>
+<text class="small" y="194">the tab is closed.</text>
+</g>
+<text x="52" y="644" class="small">Reopening the review reads stored events. It never needs a second submission.</text>
+</svg>

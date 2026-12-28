@@ -1,8 +1,36 @@
-## Agent stream disconnected: what to check first
+Your browser last saw event 8. By the time the tab reopens, the server has stored 12. How do you get the missing four without starting a second code review?
 
-A disconnected event stream tells you that progress delivery stopped. It does not tell you whether the agent stopped. In Hexagon, read the original Run before deciding what to do next: a client disconnect does not cancel it. Reconnect to that Run with the last event cursor your consumer committed; do not create a replacement task just to restore the progress view.
+In Hexagon, a broken server-sent events (SSE) connection leaves the Run alone. Look up the original Run and open its stream after the last event your consumer committed. The browser can then fill in events 9 through 12.
 
-For a quick transport check, try the [replay demo](https://hexagon.autos/try/event-replay/) or run the [local SSE example](https://hexagon.autos/blog/test-agent-progress-ui-without-model/). Neither requires a model account or cloud sandbox. They test event delivery, not real agent execution.
+[Try the disconnect in your browser](https://hexagon.autos/try/event-replay/). Watch the two counters diverge, reconnect, then deliver the same events twice. The example uses synthetic events. To break a real HTTP connection without paying for a model, run the [local SSE example](./test-agent-progress-ui-without-model.md).
+
+## Where the cursor goes
+
+These are the subscription calls from the standalone SDK examples. Both programs save the first event ID, close the subscription and wait three seconds. On return they pass that ID as the second argument.
+
+Python, from [first-session.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/first-session.py):
+
+```python
+stream = client.stream(run['id'], record['cursor_before_disconnect'])
+try:
+    resumed = next(stream)
+finally:
+    stream.close()
+```
+
+TypeScript, from [first-session.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/first-session.ts):
+
+```typescript
+for await (const event of client.stream(run.id, record.cursor_before_disconnect)) {
+  if (BigInt(event.id) <= BigInt(record.cursor_before_disconnect))
+    throw new Error('Replay did not advance beyond the committed cursor');
+  record.cursor_after_reconnect = event.id;
+  record.phase = 'reconnected_same_run'; await save();
+  break;
+}
+```
+
+These excerpts read a single event to check recovery. A progress view usually keeps listening. Store IDs as strings. Two consecutive IDs above JavaScript’s safe integer range can become the same number if you convert them to `Number`.
 
 ## Reconnect without submitting again
 
@@ -15,12 +43,6 @@ For a quick transport check, try the [replay demo](https://hexagon.autos/try/eve
 An SSE connection may close because of a browser, proxy or network timeout. Inspect the HTTP response and application logs to identify that cause. This article does not diagnose a particular provider's `stream disconnected` error from its wording alone.
 
 The [recovery guide](https://docs.hexagon.autos/en/build/recovery) separates observation loss, submission response loss, process interruption, and unknown external operation outcomes. Each needs a different recovery record.
-
-## Start with the user returning to a task
-
-A user starts a repository review, closes the tab, and opens it again from another device. Your backend must authorize that user, find the saved business-task to Session/Run mapping, and read the same Run. Starting another agent because the browser has no local state creates a second task. Keep the mapping in your backend, not only in browser storage.
-
-If your existing worker and database already preserve task state and replayable progress, you may not need Hexagon. If the larger business workflow must survive worker failures, evaluate a workflow engine such as [Temporal](https://docs.temporal.io/) as well. Workflow recovery, event delivery and workspace process recovery are separate contracts; this article does not benchmark those systems or claim Hexagon replaces a workflow engine.
 
 ## Classify the failure before retrying
 
@@ -46,22 +68,8 @@ Retrying an identical Run submission does not make arbitrary tool calls idempote
 
 Likewise, a stopped local control plane is not proof that cloud resources have terminated. Retain resource identities until cleanup is confirmed. Closing a Session concerns cloud lifecycle; exported artifacts and historical Run records have their own retention semantics.
 
-## Make failure recovery part of your integration review
+## Try it with a real task
 
-For one verified sandbox/harness/model path, test the normal task first. Then deliberately disconnect observation, restart the application consumer, and inspect what is replayed. Check response-loss handling with durable submission intent. Exercise authorization for resumed reads, and verify cleanup using the original resource references.
+The [standalone Vercel example](https://docs.hexagon.autos/en/start/first-session#optional-standalone-vercel-example) uses a cloud sandbox and a model. Check that the journal has one Run ID, an advancing cursor and a successful download after the Session closes. If you use the separate Playground program, use `--resume --stream` with its original journal and remember to run `--close`.
 
-These are integration checks to perform, not new benchmark results claimed by this article. Start from the existing [backend integration](https://docs.hexagon.autos/en/build/backend-integration) and [verified combinations](https://docs.hexagon.autos/en/integrations/verified-combinations) documentation. Hexagon is self-managed open-source software; inspect the current implementation and limitations before relying on a specific recovery guarantee.
-
-## Reproduce the delivery failure
-
-Open the [browser replay example](https://hexagon.autos/try/event-replay/), disconnect its viewer, and let the simulated producer continue. Reconnect and inspect the events after the consumer's last committed cursor. The useful assertion is that the same task's missing observations arrive without being applied twice. It is not an assertion that the producer ran again.
-
-This example makes no model calls and creates no cloud resources. To test actual transport, use the [local event-delivery tutorial](https://hexagon.autos/blog/test-agent-progress-ui-without-model/). Neither demonstration verifies a particular sandbox provider or the safety of retrying an external write; those need their own integration evidence.
-
-## Evaluate the missing lifecycle behavior
-
-Use Hexagon when durable task identity, recovery or authorized result delivery is missing from your existing backend. If your worker already persists those relationships and reconciles Sandbox cleanup, keep that setup until a concrete gap justifies another service.
-
-For a real cloud continuation, run the [SDK tutorial](https://docs.hexagon.autos/en/start/first-session), keep its private journal, and use `--resume --stream` to observe the same Run rather than submitting again. The [business-task exercise](https://docs.hexagon.autos/en/start/embed#run-a-real-cloud-task-with-business-ownership) demonstrates returning through a saved business request and downloading an authorized result after cleanup. The [tested configuration record](https://docs.hexagon.autos/en/integrations/verified-combinations) separately identifies process-disconnection evidence and its limits; synthetic browser replay alone cannot establish autonomous cloud execution.
-
-Record your previous approach, the actual missing behavior, integration effort, outcome and remaining limitations. Share a sanitized [issue](https://github.com/NexusFox88/Hexagon/issues); maintainer tests and directory listings are not independent customer evidence.
+For a multi-user app, [test access through your backend](./embed-agents-in-existing-backend.md). Sign in as a second user and try to read the first user's stream. A successful replay for the owner only covers half the test.
