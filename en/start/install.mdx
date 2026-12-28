@@ -3,9 +3,9 @@ title: "Deploy Hexagon"
 description: "Start Hexagon from a source checkout. You will be able to open Console, configure cloud Sandbox/model connections, and let local SDKs discover the workspace."
 ---
 
-Start with a working control plane and Console. In the next tutorial you will connect a cloud Sandbox, a model and a Tool, then send a real request through the UI. You do not need an SDK for these two stages.
+Start the Hexagon API and Console on your machine. Before installing, check the [accounts you need for your first task](/en/start/setup). You can verify the installation without running a cloud task.
 
-Already have a working instance? Skip to [your first task](/en/start/ui-quickstart). Otherwise, check [accounts and configuration](/en/start/setup) before installing. This page is complete when the API responds and Console loads current workspace data.
+Already have a working instance? Go straight to the [Python or TypeScript example](/en/start/first-session) or the [Console walkthrough](/en/start/ui-quickstart).
 
 ## Prepare your machine
 
@@ -17,7 +17,7 @@ createdb hexagon
 
 If your database is on another machine or uses password authentication, obtain its connection string from its administrator. Do not use another application's database. Python 3.10+ is needed only if you choose the Python SDK tutorial later.
 
-Local and hosted describe the control plane. Real Agent tasks still execute in cloud Sandboxes; this installation does not create provider accounts or install a local Sandbox substitute.
+Local and hosted describe where the [control plane](/en/reference/glossary#execution-components) runs. Agent tasks still run in cloud Sandboxes. You’ll need your own provider accounts for those tasks.
 
 For the recommended Sandbox-direct configuration, the control plane initiates cloud management and Runtime connections; the Sandbox calls model and Tool services directly. Do not install Cloudflared or expose an inbound credential-listener port. Model and Tool keys enter the guest only with explicit consent; Sandbox account-management keys stay in the control plane. [Credential boundaries](/en/concepts/security-boundaries) describe provider-native alternatives and explicit online Tool exceptions.
 
@@ -62,7 +62,7 @@ This command reads the local owner credential privately and calls the authentica
 | `state: stopped` | Start the service |
 | `state: unreachable` | Inspect the workspace's private `service.log`, process state and identity; do not delete its keys or data |
 
-Once the API is ready, check Console below. You will connect cloud services and run a task in the next tutorial.
+Once the API is ready, check that Console can read the same workspace.
 
 ## Confirm the UI can use the API
 
@@ -87,6 +87,10 @@ For a server deployment with a stable address, authentication configuration, TLS
 
 ## Finish this stage
 
-You are ready when the authenticated API check succeeds and Console loads current workspace data. Continue with [UI quickstart](/en/start/ui-quickstart).
+When the authenticated API check passes and Console shows current workspace data, choose how to run your first task. Cloud and model usage may incur charges.
 
-To stop later, finish or cancel your Runs and close cloud Sessions first, then run `npm run local -- stop`. The launcher does not check for active Runs before stopping; check their state and finish cleanup first. Stopping the control plane does not delete cloud resources.
+- **Python or TypeScript with Vercel Sandbox.** [Run the standalone example](/en/start/first-session#optional-standalone-vercel-example) with a Messages-compatible model. It creates `hello.txt`, closes the Session and downloads the file again. You can skip the Console task and Exa.
+- **Python or TypeScript with your own connections.** [Generate a program in API Playground](/en/start/first-session). The workspace stays open so you can submit a follow-up task. Run the program with `--close` when you’re done.
+- **Console with E2B.** [Follow the UI quickstart](/en/start/ui-quickstart) to connect a model and Exa, then run a research task without writing code.
+
+Before you stop the service, let active Runs finish or cancel them and confirm they have stopped. Close any remaining [Sessions](/en/concepts/sessions-runs-agents) and check that the cloud resources were released. Then run `npm run local -- stop`. The launcher skips the active Run check and leaves cloud resources in place.
