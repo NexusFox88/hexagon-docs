@@ -1,59 +1,68 @@
 ---
-title: "Run a coding agent locally with BoxLite"
+title: "Review code locally with BoxLite"
 sidebarTitle: "Run locally with BoxLite"
-description: "Start Pi in a local Linux VM, check the file it writes and retrieve it after cleanup. You can try Hexagon without a cloud sandbox account."
+description: "Run Pi in a local Linux VM, inspect a shipping fee bug and download the report after the VM is gone. No cloud sandbox account required."
 ---
 
-Give Pi a small job first. Ask it to write one line to `hello.txt`. Hexagon checks all 19 bytes, removes the VM and retrieves the file a second time. You can open the Session in Console to see what happened.
+A store promises free shipping on orders of `$50` or more. A customer spends exactly `$50` and gets charged `$54.99`. Ask Pi to find the bug in `shipping.js`, then check its answer against three calls to the sample function.
 
 ## Check your machine
 
-The [Linux developer preview](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.0-boxlite.1) targets **Ubuntu 22.04 on x86_64**. Use a regular user account with KVM access and at least 4 GiB free. The installer uses Bash, curl, GNU tar, xz, coreutils, flock and Bubblewrap. It sets up Node.js, PostgreSQL, BoxLite and Pi in a private directory. Allow internet access for the initial downloads. You can skip Docker and cloud sandbox registration.
+The [v0.1.0 Linux package](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.0) targets **Ubuntu 22.04 on x86_64**. Use a regular account with KVM access, unprivileged user namespaces and at least 4 GiB free, plus room for your model. You need Bash, curl, GNU tar, xz, coreutils, flock and Bubblewrap.
 
-```sh
-uname -m
-test -r /dev/kvm && test -w /dev/kvm && echo "KVM accessible"
-bwrap --unshare-user --ro-bind / / -- /usr/bin/true && echo "Namespaces available"
+```bash
+test -r /dev/kvm && test -w /dev/kvm && bwrap --unshare-user --ro-bind / / -- /usr/bin/true && echo "Ready"
 ```
 
-If either check fails, check your KVM group membership and the distribution's user namespace policy with your administrator. Keep system security protections enabled. On Apple Silicon, use the [source build instructions](https://github.com/NexusFox88/Hexagon/blob/v0.1.0-boxlite.1/docs/boxlite.md#build-and-verify-from-source). A notarized Mac download is still pending.
+If you don't see `Ready`, check your KVM group membership, Bubblewrap installation and user namespace policy with your administrator. Keep system protections enabled. On Apple Silicon, use the [source build](https://github.com/NexusFox88/Hexagon/blob/v0.1.0/docs/boxlite.md#build-and-verify-from-source).
 
-## Run the first task
+## Install and open Hexagon
 
-Have a tool-capable HTTPS Messages endpoint, its model ID and a dedicated, limited key ready. A compatible model server on the host also works. The installer includes no model weights. Model validation and inference can consume quota.
+Run the block in Bash. It verifies the installer against the pinned SHA-256. The installer checks the archive and downloads the runtime and guest image on first use. No Docker, root access or shell profile changes are required.
 
-Run this once from a directory you own. The [release page](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.0-boxlite.1) also has instructions for verifying build provenance.
-
-```sh
+```bash
 (
   set -eu
-  mkdir -m 700 hexagon-local
-  cd hexagon-local
-  base=https://github.com/NexusFox88/Hexagon/releases/download/v0.1.0-boxlite.1
-  file=hexagon-boxlite-linux-x64.tar.gz
-  curl -fL --retry 3 -O "$base/$file" -O "$base/$file.sha256"
-  sha256sum -c "$file.sha256"
-  tar -xzf "$file"
-  ./hexagon quickstart --sandbox boxlite
+  work=$(mktemp -d)
+  trap 'rm -f "$work/install.sh" && rmdir "$work"' EXIT
+  cd "$work"
+  curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
+    https://github.com/NexusFox88/Hexagon/releases/download/v0.1.0/install.sh -o install.sh
+  echo 'c3d733692b2e1ed7ebc0735fa3fd123c87005a5a2d9d361b5ee43a7d33c7c5e9  install.sh' | sha256sum -c -
+  bash install.sh
+  cd "$HOME"
+  "$HOME/.local/bin/hexagon"
 )
 ```
 
-1. Check the model name and endpoint. Press Enter to use the displayed service if you have its key, or type `custom` for another endpoint.
-2. Review access before confirming. **Code in the VM can read the model key and reach the internet.** Use a trusted task. Paste the key only at the hidden prompt. The VM has a separate workspace. Your checkout stays on the host.
-3. Wait for `Verified 19 bytes`, `Local VM removed` and `Download verified again after cleanup`. Open the file at the printed path. You should see `Hello from Hexagon` followed by one newline.
+Run `~/.local/bin/hexagon` to open it again. If a browser doesn't open, visit the printed loopback address on the same computer. Keep that address private.
 
-The printed Console link opens this Session. The local service keeps the file and history after the VM goes away. For an app integration, open API Playground and generate a Python or TypeScript example using your connections.
+## Connect a model
 
-## Recover or stop
+Use a model that supports tool calls. Weights are a separate download. If you already use Ollama, start its server and run `ollama pull qwen3:4b-instruct` in another terminal if needed. The initial model download is about 2.5 GB. Leave the server running.
 
-From your original directory, run `cd hexagon-local`. Keep using this installation and the same operating system account.
+1. In a fresh workspace the review opens automatically. Otherwise open **Sessions → Run locally**. Keep **Sample code** selected.
+2. Click **Find local models**. Choose a model served on `127.0.0.1` at port `11434` or `1234`. Hexagon reads `/v1/models` and uses OpenAI Chat Completions. A local server that accepts unauthenticated requests needs no API key. If the list is empty, check the port and load the model.
+3. You can also select a verified connection or configure a remote HTTPS endpoint with a dedicated, limited key. Review the destination before confirming. The VM has internet access and can read a supplied model key. Your model may receive your files and task. Even a local server may forward requests. Verification and inference can incur charges.
+4. Confirm access and click **Run review**. Leave **Add a test designer** off for the first run. It starts another VM and produces a separate `tests.md`.
 
-| What happened | Next command or check |
-| --- | --- |
-| A setup download stopped | Run `./hexagon quickstart --sandbox boxlite` again. Keep the download cache. |
-| The terminal closed during a Run | Use `./hexagon quickstart --resume` to follow the original task. |
-| Session creation is uncertain | Check Sessions in Console before submitting anything else. |
-| Pi finished without a file | Inspect tool calls and your model's tool support. After closure, `./hexagon quickstart --new` starts a separate task that may incur charges. |
-| You are done for now | Run `./hexagon status`, check cleanup and run `./hexagon stop`. Stopping the service leaves its database intact. An active VM can keep running while cleanup is paused. |
+## Check the report
 
-For a local model server, the guest reaches the host at `host.boxlite.internal`. Use a certificate for that name and make sure the endpoint is reachable from the host and guest. The [Linux test setup](https://github.com/NexusFox88/Hexagon/blob/v0.1.0-boxlite.1/tooling/boxlite-linux-model.sh) shows a temporary TLS identity and a loopback server on a disposable runner. Keep private keys on the host.
+Read `review.md`. The Console runs the bundled example at three subtotals. Amounts are in cents.
+
+| Subtotal | Actual total | Expected total |
+| --- | --- | --- |
+| 4,999 | 5,498 | 5,498 |
+| 5,000 | 5,499 | 5,000 |
+| 5,001 | 5,001 | 5,001 |
+
+Check line 4. Changing `subtotal > 5000` to `subtotal >= 5000` fixes the middle row. Compare this with the model's advice before using it.
+
+Close the finished Session to release its VM. Unsaved guest files disappear. Reopen the Session and download the saved report. To review your own code, drop or paste up to eight named UTF-8 files, 128 KiB combined. The workspace stores copies, connections, Runs and reports. Remove secrets first. Filters can miss them.
+
+## Resume or stop
+
+- **A download stopped.** Run the install block again with the same account.
+- **You lost the tab or the response.** Reopen Sessions and inspect the original Run before submitting again. Keep the service and computer running. If the report is missing, check the tool calls in that Run.
+- **You want to use the API.** Copy the Python or TypeScript readback example for this report. A new review with `--start` can incur charges. Keep its journal for `--resume` and `--close`. See the [SDK and recovery notes](https://github.com/NexusFox88/Hexagon/blob/v0.1.0/docs/boxlite.md#review-code-in-the-console).
+- **You are done.** Confirm VM removal for every Session before running `~/.local/bin/hexagon stop`. Stopping the service pauses cleanup. The managed `uninstall` command retains `~/.hexagon/boxlite`. Back up the workspace before upgrades. Binary rollback cannot undo database changes.
