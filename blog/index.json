@@ -120,6 +120,32 @@
       ],
       "language": "en",
       "draft": false
+    },
+    {
+      "slug": "agent-worker-recovery-time",
+      "title": "The API was back in two seconds. The worker took a minute.",
+      "date": "2026-12-29",
+      "summary": "We killed the API and stopped PostgreSQL during two cloud agent runs. The original run IDs came back quickly. The next worker claims took about a minute.",
+      "author": "Mikhail",
+      "tags": [
+        "Engineering",
+        "Recovery"
+      ],
+      "language": "en",
+      "draft": false
+    },
+    {
+      "slug": "stop-vs-disconnect",
+      "title": "What should an agent stop button actually stop?",
+      "date": "2026-12-29",
+      "summary": "Compare two jobs in a browser worker. Disconnect one viewer and stop the other job before or after a write, then check the receipts.",
+      "author": "Mikhail",
+      "tags": [
+        "Engineering",
+        "Recovery"
+      ],
+      "language": "en",
+      "draft": false
     }
   ]
 }

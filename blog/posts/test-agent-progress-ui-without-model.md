@@ -50,6 +50,26 @@ Do not sort the strings alphabetically or require adjacent IDs to differ by one.
 
 The viewer uses an in-memory map. A transient disconnect can retain that map and its cursor. A page reload loses both, so this example starts at `0`. Persisting only the cursor would tell a fresh, empty timeline to skip its own history.
 
+## The test that passed with two rows missing
+
+A second experiment from Mikhail, December 29, 2026.
+
+I checked that the first event was 1, the last was 12 and the task had finished. All three assertions passed. Here’s the timeline I got back.
+
+```text
+1  2  3  4  5  6  9  10  11  12
+```
+
+The viewer had received eight rows. I let it save six and fail the next write. When it came back, I asked the server for everything after 8. It sent exactly what I asked for. Rows 7 and 8 were gone.
+
+[Try that failed write](https://hexagon.autos/try/event-replay/#saved). Repeat it after saving zero rows, then eight. When the page reopens, derive the cursor from the rows that actually survived. Compare the entire ordered list of IDs with the retained history. Read it once more and check that the list stays the same.
+
+The [offline kit](https://hexagon.autos/try/event-replay/Hexagon-Replay-Kit.zip) lets you plug in your own reader. Unzip it and run `node test.mjs example.mjs` with Node 20 or newer. It uses the Hexagon 0.2.0 mobile reader with a simulated store. All 91 possible pairs of saved and received prefix lengths up to twelve passed. Trusting the received count alone dropped rows in 78 deliberately constructed cases. That ratio comes from the test design. It says nothing about the odds of a real crash.
+
+For the browser transport itself, I also tested an empty SSE block with just an ID. [The three-browser probe](https://gist.github.com/NexusFox88/dcd12b04578c10303a62bd6f3c126b23) captures the header sent on reconnect. Be careful with the mobile example if you use the large IDs from this article. It expects consecutive safe integers and keeps at most 128 rows. The standalone SSE example uses a different ID contract.
+
+For an explicit cancellation, check the [worker’s side effects](./stop-vs-disconnect.md) separately.
+
 ## Check the failure cases without paying for model calls
 
 The accompanying checks deliberately drop a delivery, replay it, send a duplicate, and introduce another committed event after an empty read:
