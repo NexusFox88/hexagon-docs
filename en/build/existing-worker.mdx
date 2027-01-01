@@ -8,7 +8,7 @@ A customer closes the progress tab halfway through an import. When they come bac
 
 The worker checks twelve records. Close the event stream after row eight, then open a new reader. Can it find the broken record without running the import again?
 
-[Try it on GitHub](#run-on-github) with no local setup, or use your own terminal below. Neither path needs a sandbox or a model key.
+[Try it on GitHub](#run-on-github) with no local setup, or use your own terminal below. Neither path needs a sandbox or a model key. After the terminal example, you can [check your own file](#check-your-own-file).
 
 ## Run the import once
 
@@ -23,7 +23,7 @@ Open a terminal in a new private directory outside the source checkout. Pick **o
 
 ### Python
 
-[worker.py](https://github.com/NexusFox88/hexagon-docs/blob/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.py)
+[worker.py](https://github.com/NexusFox88/hexagon-docs/blob/8e64765520f938fc4e786354e94826a849027b1b/resources/examples/registry/worker.py)
 
 ```bash
 (
@@ -32,7 +32,7 @@ umask 077
 export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
 python3 -m venv .venv
 .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
-curl -fsSLo worker.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.py
+curl -fsSLo worker.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/8e64765520f938fc4e786354e94826a849027b1b/resources/examples/registry/worker.py
 .venv/bin/python worker.py
 )
 ```
@@ -46,7 +46,7 @@ HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace" \
 
 ### TypeScript
 
-[worker.mts](https://github.com/NexusFox88/hexagon-docs/blob/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.mts)
+[worker.mts](https://github.com/NexusFox88/hexagon-docs/blob/8e64765520f938fc4e786354e94826a849027b1b/resources/examples/registry/worker.mts)
 
 ```bash
 (
@@ -54,7 +54,7 @@ set -e
 umask 077
 export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
 npm install --prefix . @hexagon_ai/sdk@0.5.0
-curl -fsSLo worker.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.mts
+curl -fsSLo worker.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/8e64765520f938fc4e786354e94826a849027b1b/resources/examples/registry/worker.mts
 node --experimental-strip-types worker.mts
 )
 ```
@@ -76,11 +76,49 @@ Check the output in order. Node may also print a SQLite experimental warning.
 
 To reopen the result later, copy the entire second block for your SDK. The first line points the reader to the right workspace.
 
+## Check your own file
+
+Run the terminal example above first. Beside the worker script, place a small, redacted file named `sample.jsonl`. Use 2–100 lines of UTF-8 text, one JSON value per line, up to 256 KiB in total. Blank lines count as errors. Try cutting the last line short so you know what to look for.
+
+Choose the same SDK. The first command in `my-check` reads the file once. The second opens the saved Run without the file. Only line numbers and pass/fail results from your sample go into the event history.
+
+**Python**
+
+```bash
+(
+set -e
+umask 077
+export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
+mkdir -p my-check
+cd my-check
+../.venv/bin/python ../worker.py --stdin < ../sample.jsonl
+../.venv/bin/python ../worker.py --resume
+)
+```
+
+**TypeScript**
+
+```bash
+(
+set -e
+umask 077
+export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
+mkdir -p my-check
+cd my-check
+node --experimental-strip-types ../worker.mts --stdin < ../sample.jsonl
+node --experimental-strip-types ../worker.mts --resume
+)
+```
+
+Look for `Invalid JSON on lines`. The list includes errors on both sides of the disconnect. A clean file gives `none`. This checks JSON syntax only.
+
+To read the result again, open `my-check` and run just the `export` and `--resume` lines. Keep that directory private. You can correct a rejected input file and try again. Once the worker has started, the same directory will refuse a second import.
+
 ## How the reader catches up
 
 1. The worker calls `track` once and saves the Run ID with the import key in `.import-check/job.json`. In your app, store that mapping with the customer's job and check access before reopening it.
 2. `job.capture` records only the row number and whether it parsed. The reader uses `job.watch` to save progress in `.import-check/events.db`. The SDK keeps the event cursor. Row numbers alone would miss events such as completion.
-3. After `job.finish()`, the second process calls `tracked` with the saved ID. It reads the first eight checks from SQLite and fetches the remaining four from Hexagon. The final view includes all twelve. Never use a replayed row to trigger another write.
+3. After `job.finish()`, the second process calls `tracked` with the saved ID. In the built-in example it reads the first eight checks from SQLite and fetches the remaining four from Hexagon. The final view includes all twelve. Never use a replayed row to trigger another write.
 
 Keep both files private. If the workspace is offline, start it again and copy the full two-line command ending in `--resume`. If the original worker stopped before it finished, check the original job and any [external writes](https://github.com/NexusFox88/Hexagon/blob/main/docs/effect-recipes/README.md) before retrying. Reopening the reader cannot restart a failed worker.
 
@@ -93,5 +131,7 @@ What happens if the API and PostgreSQL both restart while the reader is away? In
 1. [Fork the docs repository](https://github.com/NexusFox88/hexagon-docs/fork). Open **Actions** in your fork and enable workflows if prompted.
 2. Select **Reopen an existing worker** and click **Run workflow**. Choose `python-to-typescript` for the test above, or `all` for all four pairs. Run it on `main`.
 3. Open the completed run. In **Summary**, check **Recovered** and **New runs on reopen**. Expect `9-12` and `0` for each pair.
+
+The workflow also checks a six-line sample in a separate Run. Look for errors on lines 2, 4 and 5.
 
 GitHub runs the sample on a temporary Ubuntu machine. The results are public in a public fork. No secrets or customer files are needed. The worker finishes before the restart. This checks whether a new reader can catch up.

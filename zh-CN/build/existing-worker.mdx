@@ -8,7 +8,7 @@ sidebarTitle: "恢复已有 Worker 的进度"
 
 Worker 会校验 12 条记录。读到第 8 条时断开事件流，换个进程再看。能找到出错的那一行吗？整个过程只导入一次。
 
-可以[在 GitHub 上试跑](#在-github-上试跑)，本机不用安装任何工具。也可以按下面的步骤在自己的终端运行。两种方式都无需沙箱或模型密钥。
+可以[在 GitHub 上试跑](#在-github-上试跑)，本机不用安装任何工具。也可以按下面的步骤在自己的终端运行。两种方式都无需沙箱或模型密钥。跑通终端示例后，可以[校验自己的文件](#校验自己的文件)。
 
 ## 只运行一次导入任务
 
@@ -23,7 +23,7 @@ Worker 会校验 12 条记录。读到第 8 条时断开事件流，换个进程
 
 ### Python
 
-[worker.py](https://github.com/NexusFox88/hexagon-docs/blob/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.py)
+[worker.py](https://github.com/NexusFox88/hexagon-docs/blob/8e64765520f938fc4e786354e94826a849027b1b/resources/examples/registry/worker.py)
 
 ```bash
 (
@@ -32,7 +32,7 @@ umask 077
 export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
 python3 -m venv .venv
 .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
-curl -fsSLo worker.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.py
+curl -fsSLo worker.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/8e64765520f938fc4e786354e94826a849027b1b/resources/examples/registry/worker.py
 .venv/bin/python worker.py
 )
 ```
@@ -46,7 +46,7 @@ HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace" \
 
 ### TypeScript
 
-[worker.mts](https://github.com/NexusFox88/hexagon-docs/blob/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.mts)
+[worker.mts](https://github.com/NexusFox88/hexagon-docs/blob/8e64765520f938fc4e786354e94826a849027b1b/resources/examples/registry/worker.mts)
 
 ```bash
 (
@@ -54,7 +54,7 @@ set -e
 umask 077
 export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
 npm install --prefix . @hexagon_ai/sdk@0.5.0
-curl -fsSLo worker.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.mts
+curl -fsSLo worker.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/8e64765520f938fc4e786354e94826a849027b1b/resources/examples/registry/worker.mts
 node --experimental-strip-types worker.mts
 )
 ```
@@ -76,11 +76,49 @@ HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace" \
 
 下次查看时，完整复制对应 SDK 的第二段命令。第一行告诉读取端去哪个工作区查找原任务。
 
+## 校验自己的文件
+
+先跑通上面的终端示例。在 Worker 脚本旁放一个脱敏的 `sample.jsonl` 文件，使用 UTF-8 编码，每行一个 JSON 值，共 2 到 100 行，文件不超过 256 KiB。空行也会报错。可以故意删掉最后一行的结尾，看看重连后能否找到它。
+
+沿用刚才的 SDK。在 `my-check` 里，第一条命令读取一次文件，第二条命令只读取原来的 Run。样本中只有行号和校验结果进入事件历史，原文留在本机。
+
+**Python**
+
+```bash
+(
+set -e
+umask 077
+export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
+mkdir -p my-check
+cd my-check
+../.venv/bin/python ../worker.py --stdin < ../sample.jsonl
+../.venv/bin/python ../worker.py --resume
+)
+```
+
+**TypeScript**
+
+```bash
+(
+set -e
+umask 077
+export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
+mkdir -p my-check
+cd my-check
+node --experimental-strip-types ../worker.mts --stdin < ../sample.jsonl
+node --experimental-strip-types ../worker.mts --resume
+)
+```
+
+查看 `Invalid JSON on lines` 后面的行号，断线前后的错误都会列出。全部通过时显示 `none`。这里只检查 JSON 语法。
+
+再次查看时，进入 `my-check` 目录，只执行上面的 `export` 和带有 `--resume` 的两行命令。请妥善保管该目录。文件不符合大小或编码要求时，可以修改后再试。任务一旦启动，同一个目录就会拒绝重复导入。
+
 ## 断线期间的数据从哪里来？
 
 1. Worker 调用一次 `track`，把导入标识和 Run ID 写入 `.import-check/job.json`。接入自己的应用时，请把这组对应关系保存在客户的任务记录中，读取前先检查访问权限。
 2. `job.capture` 只记录行号和解析结果。读取端用 `job.watch` 把进度保存在 `.import-check/events.db`。SDK 负责保存事件游标，只看行号会漏掉任务完成等事件。
-3. Worker 调用 `job.finish()` 后，第二个进程用保存的 ID 调用 `tracked`。它先从 SQLite 读出前 8 条校验结果，再向 Hexagon 补取剩余 4 条。页面最终显示全部 12 条。请勿根据回放结果再次触发写入。
+3. Worker 调用 `job.finish()` 后，第二个进程用保存的 ID 调用 `tracked`。在内置示例中，它先从 SQLite 读出前 8 条校验结果，再向 Hexagon 补取剩余 4 条。页面最终显示全部 12 条。请勿根据回放结果再次触发写入。
 
 这两个文件都要妥善保管。工作区离线时，请重新启动服务，仅执行以 `--resume` 结尾的第二段命令。如果 Worker 中途退出，重试前请核对原任务和[外部写入结果](https://github.com/NexusFox88/Hexagon/blob/main/docs/effect-recipes/README.md)。恢复读取不会重启 Worker。
 
@@ -93,5 +131,7 @@ HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace" \
 1. [Fork 文档仓库](https://github.com/NexusFox88/hexagon-docs/fork)，在自己的仓库打开 **Actions**。如果 GitHub 提示启用工作流，按提示操作。
 2. 选择 **Reopen an existing worker**，点击 **Run workflow**。选择 `python-to-typescript` 复现上面的过程，或选择 `all` 测试全部四种组合。在 `main` 分支上运行。
 3. 打开已完成的工作流，在 **Summary** 中检查 **Recovered** 和 **New runs on reopen** 两列。每组应分别显示 `9-12` 和 `0`。
+
+工作流还会用单独的 Run 校验一份 6 行样本，错误应出现在第 2、4、5 行。
 
 GitHub 会在临时 Ubuntu 运行机上执行示例。公开仓库的运行结果也会公开，无需添加密钥或客户文件。这个实验在 Worker 完成后重启服务，验证新读取端能否补齐记录。
