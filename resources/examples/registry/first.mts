@@ -2,6 +2,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { lstat, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { setTimeout as wait } from 'node:timers/promises';
+import { homedir } from 'node:os';
+import { resolve } from 'node:path';
 import { Hexagon } from '@hexagon_ai/sdk';
 
 const folder = '.first-typescript';
@@ -37,6 +39,24 @@ async function deleted(client: Hexagon, session: string) {
   return created.size === 1 && removed.size === 1 && removed.has([...created][0]);
 }
 
+function originalWorkspace(saved: { workspace?: unknown }) {
+  // A journal can select only the two standard local directories, never a path or URL.
+  if (!('workspace' in saved)) return Hexagon.local();
+  const name = saved.workspace;
+  if (name !== 'sdk-workspace' && name !== 'boxlite') {
+    console.error('Unknown workspace in the journal. Check the original directory.');
+    process.exit(1);
+  }
+  const directory = resolve(homedir(), '.hexagon', name);
+  const configured = process.env.HEXAGON_DATA_DIR;
+  if ((configured && resolve(configured) !== directory) ||
+      (!configured && process.env.HEXAGON_LOCAL_DISCOVERY_FILE)) {
+    console.error('Workspace mismatch. Check the original Console, then export HEXAGON_DATA_DIR="$HOME/.hexagon/' + name + '"');
+    process.exit(1);
+  }
+  return Hexagon.local({ dataDirectory: directory });
+}
+
 async function resume() {
   // Keep stdout independent of API payloads, private files and error text.
   let message = 'Check the private journal and the original workspace in Console.';
@@ -45,7 +65,7 @@ async function resume() {
     const { session, cursor = '0' } = saved;
     if (!session) return 'No saved Session ID. Check Sessions in Console before starting any new work.';
     if (typeof cursor !== 'string' || !/^[0-9]+$/.test(cursor)) return message;
-    const client = await Hexagon.local();
+    const client = await originalWorkspace(saved);
     let run = saved.run;
     if (!('run' in saved) && saved.phase === 'submitting') {
       message = 'Cannot confirm submission. Inspect the original Session in Console. Do not resubmit.';
@@ -153,7 +173,11 @@ try {
   if ((error as NodeJS.ErrnoException).code === 'EEXIST') stop(savedTrial);
   stop('Use an empty, writable private directory.');
 }
+const configured = process.env.HEXAGON_DATA_DIR;
+const workspace = ['sdk-workspace', 'boxlite'].find(name =>
+  configured && resolve(configured) === resolve(homedir(), '.hexagon', name));
 const record = {
+  workspace,
   key: randomUUID(), sandbox, model,
   input: 'Use bash to export a file. Run exactly this command and report the byte count:\n' +
     "mkdir -p \"$HEXAGON_ARTIFACT_DIR\" && printf 'Hello from Hexagon\\n' > \"$HEXAGON_ARTIFACT_DIR/hello.txt\" && wc -c \"$HEXAGON_ARTIFACT_DIR/hello.txt\"",

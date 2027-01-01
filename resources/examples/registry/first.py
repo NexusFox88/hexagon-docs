@@ -1,6 +1,7 @@
 """First cloud task with hexagon-agent-sdk 0.5.0. Requires a local control plane."""
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 import sys
@@ -98,6 +99,21 @@ def deleted(client, session):
     return len(created) == 1 and created == removed
 
 
+def original_workspace(saved):
+    # A journal can select only the two standard local directories, never a path or URL.
+    if "workspace" not in saved:
+        return Hexagon.local()
+    name = saved["workspace"]
+    if name not in ("sdk-workspace", "boxlite"):
+        sys.exit("Unknown workspace in the journal. Check the original directory.")
+    directory = Path.home() / ".hexagon" / name
+    configured = os.environ.get("HEXAGON_DATA_DIR")
+    if ((configured and Path(configured).expanduser().resolve() != directory.resolve())
+            or (not configured and os.environ.get("HEXAGON_LOCAL_DISCOVERY_FILE"))):
+        sys.exit(f'Workspace mismatch. Check the original Console, then export HEXAGON_DATA_DIR="$HOME/.hexagon/{name}"')
+    return Hexagon.local(data_directory=directory)
+
+
 def resume():
     # Do not enumerate connections, dispatch a task or repeat an uncertain close.
     message = "Check the private journal and the original workspace in Console."
@@ -109,7 +125,7 @@ def resume():
         cursor = saved.get("cursor", "0")
         if not isinstance(cursor, str) or not cursor.isascii() or not cursor.isdecimal():
             return message
-        client = Hexagon.local()
+        client = original_workspace(saved)
         run = saved.get("run")
         if "run" not in saved and saved["phase"] == "submitting":
             message = "Cannot confirm submission. Inspect the original Session in Console. Do not resubmit."
@@ -181,6 +197,11 @@ mkdir -p "$HEXAGON_ARTIFACT_DIR" && printf 'Hello from Hexagon\\n' > "$HEXAGON_A
 
 
 try:
+    configured = os.environ.get("HEXAGON_DATA_DIR")
+    for name in ("sdk-workspace", "boxlite"):
+        if configured and Path(configured).expanduser().resolve() == (Path.home() / ".hexagon" / name).resolve():
+            record["workspace"] = name
+            break
     save("creating")
     session = client.create_session(
         harness={"id": "pi", "version": "1.5.2"}, sandbox_connection_id=sandbox,

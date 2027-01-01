@@ -1,6 +1,7 @@
 """Read one retained report as two app users. Run after first.py verifies the file and sandbox cleanup."""
 import hashlib
 import json
+import os
 import secrets
 import sys
 import uuid
@@ -81,13 +82,28 @@ def report_reader(client, logins, task):
     return read
 
 
+def original_workspace(saved):
+    # A journal can select only the two standard local directories, never a path or URL.
+    if "workspace" not in saved:
+        return Hexagon.local()
+    name = saved["workspace"]
+    if name not in ("sdk-workspace", "boxlite"):
+        sys.exit("Unknown workspace in the journal. Check the original directory.")
+    directory = Path.home() / ".hexagon" / name
+    configured = os.environ.get("HEXAGON_DATA_DIR")
+    if ((configured and Path(configured).expanduser().resolve() != directory.resolve())
+            or (not configured and os.environ.get("HEXAGON_LOCAL_DISCOVERY_FILE"))):
+        sys.exit(f'Workspace mismatch. Check the original Console, then export HEXAGON_DATA_DIR="$HOME/.hexagon/{name}"')
+    return Hexagon.local(data_directory=directory)
+
+
 def main():
     # The test issuer stands in for your sign-in provider. Tickets work once.
     saved = json.loads(Path(".first-python/journal.json").read_text(encoding="utf-8"))
     tickets = {secrets.token_hex(24): user for user in ("alice", "bob", "alice")}
     logins, offered = {}, {}
     task = {**saved, "owner": "alice"}
-    read = report_reader(Hexagon.local(), logins, task)
+    read = report_reader(original_workspace(saved), logins, task)
     seen = None  # App state for this report, separate from the SDK journal.
 
     class App(BaseHTTPRequestHandler):

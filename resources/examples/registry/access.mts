@@ -4,6 +4,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { homedir } from 'node:os';
+import { resolve } from 'node:path';
 import { Hexagon } from '@hexagon_ai/sdk';
 
 type Task = { owner: string; run?: string; session: string; cursor?: string;
@@ -72,6 +74,24 @@ function reportReader(client: Hexagon, logins: Map<string, string>, task: Task) 
   };
 }
 
+function originalWorkspace(saved: { workspace?: unknown }) {
+  // A journal can select only the two standard local directories, never a path or URL.
+  if (!('workspace' in saved)) return Hexagon.local();
+  const name = saved.workspace;
+  if (name !== 'sdk-workspace' && name !== 'boxlite') {
+    console.error('Unknown workspace in the journal. Check the original directory.');
+    process.exit(1);
+  }
+  const directory = resolve(homedir(), '.hexagon', name);
+  const configured = process.env.HEXAGON_DATA_DIR;
+  if ((configured && resolve(configured) !== directory) ||
+      (!configured && process.env.HEXAGON_LOCAL_DISCOVERY_FILE)) {
+    console.error('Workspace mismatch. Check the original Console, then export HEXAGON_DATA_DIR="$HOME/.hexagon/' + name + '"');
+    process.exit(1);
+  }
+  return Hexagon.local({ dataDirectory: directory });
+}
+
 async function main() {
   // The test issuer stands in for your sign-in provider. Tickets work once.
   const saved = JSON.parse(await readFile('.first-typescript/journal.json', 'utf8'));
@@ -79,7 +99,7 @@ async function main() {
   const logins = new Map<string, string>();
   const offered = new Map<string, string>();
   const task = { ...saved, owner: 'alice' };
-  const read = reportReader(await Hexagon.local(), logins, task);
+  const read = reportReader(await originalWorkspace(saved), logins, task);
   let seen: string | null = null; // App state for this report, separate from the SDK journal.
 
   const server = createServer(async (req, res) => {

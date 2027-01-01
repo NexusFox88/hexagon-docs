@@ -196,6 +196,58 @@ def check_receipts(server, root, lang, ext, command):
     print(lang, "passed 8 first-run and recovery scenarios")
 
 
+def check_workspace(server, root, lang, ext, command):
+    # First command in a private shell. Resume in a new one under a stale parent.
+    for name in ("sdk-workspace", "boxlite"):
+        with TemporaryDirectory(dir=root) as tmp:
+            home = Path(tmp)
+            data = home / ".hexagon" / name
+            data.mkdir(parents=True)
+            shutil.copyfile(root / "connection.json", data / "connection.json")
+            wrong = home / ".local/control-plane"
+            wrong.mkdir(parents=True)
+            (wrong / "connection.json").write_text("{}")
+            directory = home / "client"
+            directory.mkdir()
+            journal = directory / (".first-" + lang) / "journal.json"
+            first = command + [str(root / ("first" + ext))]
+            access = command + [str(root / ("access" + ext))]
+            fresh = dict(PATH=os.environ["PATH"], HOME=tmp, NO_PROXY="127.0.0.1", HEXAGON_TELEMETRY="0")
+
+            def call(args, **settings):
+                server.case, server.calls = "ok", []
+                result = subprocess.run(args, cwd=directory, env=dict(fresh, **settings),
+                                        capture_output=True, text=True, timeout=25)
+                assert not any(v in result.stdout + result.stderr for v in
+                               (tmp, SESSION, "private-box", "local-fixture", INPUT, "Traceback", "    at "))
+                return result
+
+            server.launch = True
+            try:
+                result = call(first + ["--allow-guest-model-key", "box1", "model1"], HEXAGON_DATA_DIR=str(data))
+                assert result.returncode == 0, (lang, name, "creation")
+            finally:
+                server.launch = False
+            saved = journal.read_bytes()
+            assert json.loads(saved)["workspace"] == name and tmp.encode() not in saved
+            for args in (first + ["--resume"], access):
+                for settings in ({}, {"HEXAGON_DATA_DIR": str(data)}):
+                    assert call(args, **settings).returncode == 0, (lang, name, "reopen")
+                    assert "/artifacts/a/content" in server.calls and "write" not in server.calls
+                    assert journal.read_bytes() == saved
+                for settings in ({"HEXAGON_DATA_DIR": str(root)},
+                                 {"HEXAGON_LOCAL_DISCOVERY_FILE": str(root / "connection.json")}):
+                    result = call(args, **settings)
+                    assert result.returncode and "Workspace mismatch" in result.stderr
+                    assert server.calls == [] and journal.read_bytes() == saved
+                for alias in (str(root), "../sdk-workspace", None, 1):
+                    journal.write_text(json.dumps(dict(json.loads(saved), workspace=alias)))
+                    result = call(args, HEXAGON_DATA_DIR=str(root))
+                    assert result.returncode and "Unknown workspace" in result.stderr and not server.calls
+                journal.write_bytes(saved)
+    print(lang, "both workspace labels, fresh shells, mismatches and untrusted paths passed")
+
+
 if __name__ == "__main__":
     os.umask(0o077)
     with TemporaryDirectory() as tmp, ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server:
@@ -210,5 +262,7 @@ if __name__ == "__main__":
             check(server, root, "typescript", ".mts", ["node", "--experimental-strip-types"])
             check_receipts(server, root, "python", ".py", [sys.executable, "-I"])
             check_receipts(server, root, "typescript", ".mts", ["node", "--experimental-strip-types"])
+            check_workspace(server, root, "python", ".py", [sys.executable, "-I"])
+            check_workspace(server, root, "typescript", ".mts", ["node", "--experimental-strip-types"])
         finally:
             server.shutdown()
