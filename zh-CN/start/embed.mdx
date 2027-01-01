@@ -10,17 +10,17 @@ Alice 重新登录后应该能下载自己的报告。即便 Bob 知道任务编
 
 先跑通 [E2B 入门示例](/zh-CN/start/first-session#e2b)并[核对原任务](/zh-CN/start/first-session#重新查看原任务)。保持控制面运行，留在原目录，选择之前使用的 SDK。以下脚本读取已有任务，无需再启动沙箱或调用模型。
 
-[Python](https://github.com/NexusFox88/hexagon-docs/blob/f5f0b54165b5d809b832f8082ca9c20c874097c4/resources/examples/registry/access.py)
+[Python](https://github.com/NexusFox88/hexagon-docs/blob/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/access.py)
 
 ```bash
-curl -fsSLo access.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/f5f0b54165b5d809b832f8082ca9c20c874097c4/resources/examples/registry/access.py
+curl -fsSLo access.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/access.py
 .venv/bin/python access.py
 ```
 
-[TypeScript](https://github.com/NexusFox88/hexagon-docs/blob/f5f0b54165b5d809b832f8082ca9c20c874097c4/resources/examples/registry/access.mts)
+[TypeScript](https://github.com/NexusFox88/hexagon-docs/blob/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/access.mts)
 
 ```bash
-curl -fsSLo access.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/f5f0b54165b5d809b832f8082ca9c20c874097c4/resources/examples/registry/access.mts
+curl -fsSLo access.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/access.mts
 node \
   --experimental-strip-types \
   access.mts
@@ -28,9 +28,9 @@ node \
 
 成功时会看到 `Same events after sign-in. Old login and second user denied. File verified.`
 
-示例在内存中模拟两个用户的登录状态，事件和文件来自你的原始 Run。Alice 退出后，旧登录凭据和 Bob 的登录凭据都无法读取进度或下载文件。Alice 重新登录后，从原游标读到相同的后续事件，并取回相同的 19 字节。
+示例在内存中模拟两个用户的登录状态，事件和文件来自你的原始 Run。Alice 退出后，旧登录凭据和 Bob 的登录凭据都无法读取进度或下载文件。Alice 重新登录后可以读到相同的事件，并取回相同的 19 字节。
 
-接入时，用自己的登录会话查询替换内存映射，按租户、已登录用户和业务请求 ID 查询任务。在服务端保存 Run ID、游标和文件引用。这个小例子只处理入门示例保存的游标，最多读取 19 页非空事件。若检查失败，请先核对原始 journal 和文件保留期。
+接入时，用自己的登录会话查询替换内存映射，按租户、已登录用户和业务请求 ID 查询任务。在服务端保存 Run ID、游标和文件引用。如果提交响应丢失，脚本在确认任务归属后查询原请求。如果来不及保存游标，练习会使用第一条事件作为检查点。最多读取 19 页非空事件。若检查失败，请先核对原始 journal 和文件保留期。
 
 **要提交一项新任务？** 以下练习使用单独的[源码教程版本](/zh-CN/start/version)和工作目录。请保留原来的 E2B 示例目录。
 

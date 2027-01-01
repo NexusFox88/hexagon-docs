@@ -7,7 +7,7 @@ description: "保持控制平面与 SDK 版本一致，准备升级，并提供�
 
 ## 应该安装哪个版本？
 
-[E2B 文件恢复](/zh-CN/start/first-session#e2b)可以按[安装指南](/zh-CN/start/install)使用[独立工作区](https://github.com/NexusFox88/Hexagon/tree/c8ba091f80adb91f9f9adb920be34ceb48e3f984)。已有 PostgreSQL 时也可以用 [sdk-v0.5.0 源码](https://github.com/NexusFox88/Hexagon/tree/sdk-v0.5.0)启动本机控制平面。客户端安装 [PyPI 的 hexagon-agent-sdk](https://pypi.org/project/hexagon-agent-sdk/0.5.0/) 或 [npm 的 @hexagon_ai/sdk](https://www.npmjs.com/package/@hexagon_ai/sdk/v/0.5.0)。
+[E2B 文件恢复](/zh-CN/start/first-session#e2b)使用[安装指南](/zh-CN/start/install)中的控制平面。客户端安装 [PyPI 的 hexagon-agent-sdk](https://pypi.org/project/hexagon-agent-sdk/0.5.0/) 或 [npm 的 @hexagon_ai/sdk](https://www.npmjs.com/package/@hexagon_ai/sdk/v/0.5.0)。如果提交响应丢失，[这一版控制平面](https://github.com/NexusFox88/Hexagon/tree/3b25b57b4e08ac0da3b8f9d3adee4dd26437ea43)可以查回原任务。使用旧的 `sdk-v0.5.0` 控制平面或 v0.1.2 安装包时，需要已保存的 Run ID 才能完成检查。
 
 如果已经[在本机启动 v0.1.2](/zh-CN/start/local)，这个 E2B 示例可以复用当前工作区。我们在 Apple 芯片的 Mac 上用两个 0.5.0 客户端验证了重启后重新读取任务，并在沙箱删除后取回文件。
 
