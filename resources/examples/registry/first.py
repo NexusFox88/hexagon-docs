@@ -1,6 +1,7 @@
 """First cloud task with hexagon-agent-sdk 0.5.0. Requires a local control plane."""
 import hashlib
 import json
+import re
 from pathlib import Path
 import sys
 import time
@@ -9,22 +10,37 @@ import uuid
 from hexagon import Hexagon
 
 
+folder = Path(".first-python")
+command = ".venv/bin/python first.py"
+offline = "Cannot read this workspace. Start Hexagon locally, check HEXAGON_DATA_DIR and run --check again."
+saved_trial = f"Keep {folder} private. Check the original Session in Console. To read the saved Run, use {command} --resume"
+consent = "Only run this if you allow sandbox code to read your model key. Provider charges may apply."
+
+
 def select(client):
     rows = client.list_connections()["connections"]
     choices = []
     for kind, provider in (("sandbox", "e2b"), ("model", "anthropic-compatible")):
-        choices.append([c["id"] for c in rows if c["kind"] == kind and c["provider"] == provider
-                        and c["enabled"] and c["status"] == "ready"])
-        print(provider, *choices[-1] or ["Validate and enable a connection in Console."])
+        ids = [c["id"] for c in rows if c["kind"] == kind and c["provider"] == provider
+               and c["enabled"] is True and c["status"] == "ready"]
+        if any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,95}", value) for value in ids):
+            sys.exit("Unexpected connection ID. Check the workspace in Console.")
+        choices.append(ids)
+        if sys.argv[1:] == ["--check"]:
+            print(provider, *ids or ["Validate and enable a connection in Console."])
     if sys.argv[1:] == ["--check"]:
-        sys.exit(0 if all(choices) else 1)
+        if not all(choices):
+            sys.exit(1)
+        if all(len(ids) == 1 for ids in choices):
+            print(consent)
+            print(command, "--allow-guest-model-key", choices[0][0], choices[1][0])
+        else:
+            print("Choose one E2B ID and one model ID from the lists above. Check both in Console.")
+        sys.exit(0)
     if (len(sys.argv) != 4 or sys.argv[1] != "--allow-guest-model-key"
             or sys.argv[2] not in choices[0] or sys.argv[3] not in choices[1]):
-        sys.exit("Pass --check or --allow-guest-model-key SANDBOX_ID MODEL_ID.")
+        sys.exit("Run --check and use the ready connection IDs in order. Never paste API keys.")
     return sys.argv[2:]
-
-
-folder = Path(".first-python")
 
 
 def save(phase, **values):
@@ -113,18 +129,26 @@ def resume():
 if sys.argv[1:] == ["--resume"]:
     sys.exit(resume())
 
-client = Hexagon.local()
-sandbox, model = select(client)
-if folder.exists():
-    sys.exit("Use --resume to check the saved Run. Do not start a second trial.")
-folder.mkdir(mode=0o700)
+if folder.exists() or folder.is_symlink():
+    sys.exit(saved_trial)
+try:
+    client = Hexagon.local()
+    sandbox, model = select(client)
+except Exception:
+    sys.exit(offline)
+try:
+    folder.mkdir(mode=0o700)
+except FileExistsError:
+    sys.exit(saved_trial)
+except OSError:
+    sys.exit("Use an empty, writable private directory.")
 record = {"key": str(uuid.uuid4()), "phase": "creating", "sandbox": sandbox, "model": model,
           "input": """Use bash to export a file. Run exactly this command and report the byte count:
 mkdir -p "$HEXAGON_ARTIFACT_DIR" && printf 'Hello from Hexagon\\n' > "$HEXAGON_ARTIFACT_DIR/hello.txt" && wc -c "$HEXAGON_ARTIFACT_DIR/hello.txt" """}
 
 
-save("creating")
 try:
+    save("creating")
     session = client.create_session(
         harness={"id": "pi", "version": "1.5.2"}, sandbox_connection_id=sandbox,
         model_connection_id=model, credential_mode="sandbox", resources={"timeout_seconds": 600},
@@ -136,13 +160,24 @@ try:
     save("disconnected", cursor=cursor)
     time.sleep(3)
     save("reconnected", resumed=next_id(client, run, cursor))
-    deadline = time.monotonic() + 600
+    started = time.monotonic()
+    last, report_at = None, started
     while True:
         state = client.run(run)["state"]
         if state == "completed":
             break
-        if state in ("cancelled", "failed") or time.monotonic() >= deadline:
+        now = time.monotonic()
+        if state in ("cancelled", "failed") or now - started >= 600:
             raise RuntimeError("Check the original Run in Console")
+        if state != last or now >= report_at:
+            stage = {
+                "queued": "Queued", "provisioning": "Preparing E2B", "running": "Running",
+                "waiting_approval": "Review the approval in Console",
+                "waiting_authorization": "Review authorization in Console",
+                "cancelling": "Cancelling",
+            }.get(state, "Check the Run in Console")
+            print(f"{stage} | {int(now - started)}s since reconnect", flush=True)
+            last, report_at = state, now + 30
         time.sleep(2)
     item, data = download(client, run, session)
     save("closing", artifact=item["id"], sha256=item["sha256"])
@@ -152,9 +187,11 @@ try:
     retained = client.download_artifact(item["id"])
     if retained != data:
         raise RuntimeError("Retained bytes changed")
-    (folder / "hello.txt").write_bytes(retained)
+    with (folder / "hello.txt").open("xb") as result:
+        result.write(retained)
     save("verified")
     print("hello.txt | 19 bytes | SHA-256 matched after close")
-except BaseException:
-    print("Keep .first-python/journal.json. Use --resume and check cleanup in Console.")
-    raise
+except (Exception, KeyboardInterrupt):
+    if "run" not in record:
+        sys.exit("No Run ID saved. Keep the private journal. Check Console for a Session or Run before retrying.")
+    sys.exit(saved_trial)

@@ -69,31 +69,60 @@ if (process.argv.length === 3 && process.argv[2] === '--resume') {
   process.exit(reason ? 1 : 0);
 }
 
-const client = await Hexagon.local();
+const command = 'node --experimental-strip-types first.mts';
+const savedTrial = 'Keep ' + folder + ' private. Check the original Session in Console. ' +
+  'To read the saved Run, use ' + command + ' --resume';
+function stop(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+try {
+  await lstat(folder);
+  stop(savedTrial);
+} catch (error) {
+  if ((error as NodeJS.ErrnoException).code !== 'ENOENT') stop('Check the private directory permissions.');
+}
+
 type Connection = { id: string; kind: string; provider: string; enabled: boolean; status: string };
-const rows: Connection[] = (await client.listConnections()).connections;
+let client: Hexagon;
+let rows: Connection[];
+try {
+  client = await Hexagon.local();
+  rows = (await client.listConnections()).connections;
+  if (!Array.isArray(rows) || rows.some(c => !c || typeof c.id !== 'string')) throw new Error();
+} catch {
+  stop('Cannot read this workspace. Start Hexagon locally, check HEXAGON_DATA_DIR and run --check again.');
+}
+const [action, sandbox, model] = process.argv.slice(2);
+const checking = action === '--check' && process.argv.length === 3;
 function ready(kind: string, provider: string) {
   const ids = rows.filter(c => c.kind === kind && c.provider === provider &&
-    c.enabled && c.status === 'ready').map(c => c.id);
-  console.log(provider, ids.length ? ids.join(' ') : 'Validate and enable a connection in Console.');
+    c.enabled === true && c.status === 'ready').map(c => c.id);
+  if (ids.some(id => !/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(id)))
+    stop('Unexpected connection ID. Check the workspace in Console.');
+  if (checking) console.log(provider, ids.length ? ids.join(' ') : 'Validate and enable a connection in Console.');
   return ids;
 }
 const sandboxes = ready('sandbox', 'e2b');
 const models = ready('model', 'anthropic-compatible');
-const [command, sandbox, model] = process.argv.slice(2);
-if (command === '--check' && process.argv.length === 3)
-  process.exit(sandboxes.length && models.length ? 0 : 1);
-if (command !== '--allow-guest-model-key' || process.argv.length !== 5 ||
-    !sandboxes.includes(sandbox) || !models.includes(model)) {
-  console.error('Pass --check or --allow-guest-model-key SANDBOX_ID MODEL_ID.');
-  process.exit(1);
+if (checking) {
+  if (!sandboxes.length || !models.length) process.exit(1);
+  if (sandboxes.length === 1 && models.length === 1) {
+    console.log('Only run this if you allow sandbox code to read your model key. Provider charges may apply.');
+    console.log(command, '--allow-guest-model-key', sandboxes[0], models[0]);
+  } else {
+    console.log('Choose one E2B ID and one model ID from the lists above. Check both in Console.');
+  }
+  process.exit(0);
 }
+if (action !== '--allow-guest-model-key' || process.argv.length !== 5 ||
+    !sandboxes.includes(sandbox) || !models.includes(model))
+  stop('Run --check and use the ready connection IDs in order. Never paste API keys.');
 try {
   await mkdir(folder, { mode: 0o700 });
 } catch (error) {
-  if ((error as NodeJS.ErrnoException).code === 'EEXIST')
-    throw new Error('Use --resume to check the saved Run. Do not start a second trial.');
-  throw error;
+  if ((error as NodeJS.ErrnoException).code === 'EEXIST') stop(savedTrial);
+  stop('Use an empty, writable private directory.');
 }
 const record = {
   key: randomUUID(), sandbox, model,
@@ -114,8 +143,8 @@ async function nextId(client: Hexagon, run: string, after = '0') {
   throw new Error('Missing event');
 }
 
-await save('creating');
 try {
+  await save('creating');
   const { id: session } = await client.createSession({
     harness: { id: 'pi', version: '1.5.2' }, sandbox_connection_id: sandbox,
     model_connection_id: model, credential_mode: 'sandbox', resources: { timeout_seconds: 600 },
@@ -127,12 +156,27 @@ try {
   await save('disconnected', { cursor });
   await wait(3000);
   await save('reconnected', { resumed: await nextId(client, run, cursor) });
-  const deadline = Date.now() + 600_000;
+  const started = performance.now();
+  let last: string | undefined;
+  let reportAt = started;
+  const stages = new Map([
+    ['queued', 'Queued'], ['provisioning', 'Preparing E2B'], ['running', 'Running'],
+    ['waiting_approval', 'Review the approval in Console'],
+    ['waiting_authorization', 'Review authorization in Console'],
+    ['cancelling', 'Cancelling'],
+  ]);
   for (;;) {
     const { state } = await client.run(run);
     if (state === 'completed') break;
-    if (['cancelled', 'failed'].includes(state) || Date.now() >= deadline)
+    const now = performance.now();
+    if (['cancelled', 'failed'].includes(state) || now - started >= 600_000)
       throw new Error('Check the original Run in Console');
+    if (state !== last || now >= reportAt) {
+      const stage = stages.get(state) ?? 'Check the Run in Console';
+      console.log(stage + ' | ' + Math.floor((now - started) / 1000) + 's since reconnect');
+      last = state;
+      reportAt = now + 30_000;
+    }
     await wait(2000);
   }
   const { item, data } = await download(client, run, session);
@@ -141,10 +185,11 @@ try {
   await save('closed');
   const retained = await client.downloadArtifact(item.id);
   if (!data.equals(retained)) throw new Error('Retained bytes changed');
-  await writeFile(folder + '/hello.txt', retained);
+  await writeFile(folder + '/hello.txt', retained, {flag: 'wx', mode: 0o600});
   await save('verified');
   console.log('hello.txt | 19 bytes | SHA-256 matched after close');
-} catch (error) {
-  console.error('Keep .first-typescript/journal.json. Use --resume and check cleanup in Console.');
-  throw error;
+} catch {
+  if (!('run' in record))
+    stop('No Run ID saved. Keep the private journal. Check Console for a Session or Run before retrying.');
+  stop(savedTrial);
 }
