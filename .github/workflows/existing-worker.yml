@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: NexusFox88/Hexagon
-          ref: 3b25b57b4e08ac0da3b8f9d3adee4dd26437ea43
+          ref: 593a0ecba3aae1777778ac29d83072c04c884ce0
           path: plane
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce

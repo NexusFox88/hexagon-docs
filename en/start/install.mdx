@@ -12,17 +12,17 @@ On Apple silicon or x64 Linux, use a regular account with Node.js 22.19+ and npm
 ```sh
 git clone https://github.com/NexusFox88/Hexagon.git
 cd Hexagon
-git checkout --detach 3b25b57b4e08ac0da3b8f9d3adee4dd26437ea43
+git checkout --detach 593a0ecba3aae1777778ac29d83072c04c884ce0
 npm ci
 npm run workspace
 ```
 
-Leave the workspace running. You can skip the database setup below.
+Leave the workspace running. Pick one example and open a second terminal. You can skip the database setup below.
 
 - **Your own worker** · [Reopen an import after a disconnect](/en/build/existing-worker) without connecting any providers.
 - **A cloud agent** · Open the printed Console URL and [connect E2B and a Messages model](/en/start/first-session#e2b).
 
-Use `npm run workspace -- status` to check the service. Close cloud Sessions and confirm deletion before running `npm run workspace -- stop`. Starting it again reopens `~/.hexagon/sdk-workspace` with your connections and past Runs.
+Use `npm run workspace -- status` to check the service. If you used a cloud sandbox, close the Session and confirm deletion. Run `npm run workspace -- stop` in the original terminal when you’re done. Starting it again reopens `~/.hexagon/sdk-workspace` with your connections and past Runs.
 
 ## Use your own PostgreSQL server
 

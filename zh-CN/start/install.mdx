@@ -12,17 +12,17 @@ description: "在本机启动 Hexagon API 和控制台，使用自动配置的�
 ```sh
 git clone https://github.com/NexusFox88/Hexagon.git
 cd Hexagon
-git checkout --detach 3b25b57b4e08ac0da3b8f9d3adee4dd26437ea43
+git checkout --detach 593a0ecba3aae1777778ac29d83072c04c884ce0
 npm ci
 npm run workspace
 ```
 
-保持工作区运行。可以跳过下方的数据库配置。
+保持工作区运行。选择一个示例，另开一个终端。可以跳过下方的数据库配置。
 
 - **已有 Worker** · [断线后重新查看导入任务](/zh-CN/build/existing-worker)，无需连接供应商。
 - **云端 Agent** · 打开终端打印的控制台地址，[连接 E2B 和 Messages 模型服务](/zh-CN/start/first-session#e2b)。
 
-用 `npm run workspace -- status` 检查服务。关闭云端 Session 并确认沙箱已删除后，执行 `npm run workspace -- stop`。再次启动时会打开 `~/.hexagon/sdk-workspace`，原来的连接和任务记录都在。
+用 `npm run workspace -- status` 检查服务。如果使用了云沙箱，请关闭 Session 并确认沙箱已删除。使用完毕后，回到原终端执行 `npm run workspace -- stop`。再次启动时会打开 `~/.hexagon/sdk-workspace`，原来的连接和任务记录都在。
 
 ## 使用自己的 PostgreSQL 服务
 
