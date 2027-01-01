@@ -77,3 +77,38 @@
 .error-reference td:first-child code {
   white-space: nowrap;
 }
+
+/* Keep both SDK paths reachable before the documentation client starts. */
+.hx-jump {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1.25rem 0;
+}
+.hx-jump > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0.5rem 0.875rem;
+  color: var(--hexagon-ink) !important;
+  border: 1px solid var(--hexagon-line) !important;
+  font: 400 0.8125rem/1.4 var(--hexagon-mono);
+  text-decoration: none !important;
+  overflow-wrap: anywhere;
+}
+.hx-jump > a + a { margin-left: -1px; }
+.hx-jump > a::after { content: '↓' / ''; }
+.hx-jump > a:is(:hover, :focus-visible) {
+  background: var(--hexagon-ink);
+  color: var(--hexagon-paper) !important;
+}
+.hx-jump > a:focus-visible {
+  outline: 2px solid var(--hexagon-ink);
+  outline-offset: 3px;
+  z-index: 1;
+}
+@media (max-width: 350px) {
+  .hx-jump { grid-template-columns: 1fr; }
+  .hx-jump > a + a { margin: -1px 0 0; }
+}

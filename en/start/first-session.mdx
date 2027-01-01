@@ -12,41 +12,49 @@ Use this example with **E2B and a Messages-compatible model**. Both providers ma
 
 [Start the local control plane](/en/start/install) at `sdk-v0.5.0`. In Console, validate and enable an E2B connection and an Anthropic Messages-compatible model connection. Use the provider's API base URL and model ID. The example runs Pi 1.5.2.
 
-Open a second terminal on the same machine, in a private directory outside your repository. Choose one language. The first command block installs the public SDK and lists eligible connection IDs. It creates no Session.
+Open a second terminal on the same machine, in a private directory outside your repository. Pick one language. The first block lists ready connections without starting a Session.
 
-<Tabs>
-  <Tab title="Python">
-    Python 3.10+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py)
+<div className="hx-jump">
+  <a href="#python">Python</a>
+  <a href="#typescript">TypeScript</a>
+</div>
 
-    ```bash
-    python3 -m venv .venv
-    .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
-    curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py
-    .venv/bin/python first.py --check
-    ```
+### Python
 
-    Replace both IDs in the order printed. Run this only if you allow code in the sandbox to access the model key. Use a limited key.
+Python 3.10+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py)
 
-    ```bash
-    .venv/bin/python first.py --allow-guest-model-key SANDBOX_ID MODEL_ID
-    ```
-  </Tab>
-  <Tab title="TypeScript">
-    Node.js 22.19+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts)
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
+curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py
+.venv/bin/python first.py --check
+```
 
-    ```bash
-    npm install @hexagon_ai/sdk@0.5.0
-    curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts
-    node --experimental-strip-types first.mts --check
-    ```
+Replace both IDs in the order printed. Run this only if you allow code in the sandbox to access the model key. Use a limited key.
 
-    Replace both IDs in the order printed. Run this only if you allow code in the sandbox to access the model key. Use a limited key.
+```bash
+.venv/bin/python first.py --allow-guest-model-key SANDBOX_ID MODEL_ID
+```
 
-    ```bash
-    node --experimental-strip-types first.mts --allow-guest-model-key SANDBOX_ID MODEL_ID
-    ```
-  </Tab>
-</Tabs>
+[Check the file](#check-the-file) after the program exits. You can skip TypeScript.
+
+### TypeScript
+
+Node.js 22.19+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts)
+
+```bash
+npm install @hexagon_ai/sdk@0.5.0
+curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts
+node --experimental-strip-types first.mts --check
+```
+
+Replace both IDs in the order printed. Run this only if you allow code in the sandbox to access the model key. Use a limited key.
+
+```bash
+node --experimental-strip-types first.mts --allow-guest-model-key SANDBOX_ID MODEL_ID
+```
+
+### Check the file
 
 Look for `disconnected`, `reconnected`, then `closed` and `verified`. Open `hello.txt` in `.first-python` or `.first-typescript`. It should contain **Hello from Hexagon** followed by one newline.
 

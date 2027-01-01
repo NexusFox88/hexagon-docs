@@ -27,36 +27,42 @@ For the recommended Sandbox-direct configuration, the control plane initiates cl
 
 Run the following in a terminal. Replace the database URL with your dedicated database connection string before starting:
 
-For the [E2B public SDK example](/en/start/first-session#e2b), use the first tab. For the generated research program or Vercel, choose the source tutorial. Use a fresh database and workspace for a different version.
+For the [E2B public SDK example](/en/start/first-session#e2b), use SDK 0.5.0. For the generated research program or Vercel, choose the source tutorial. Use a fresh database and workspace for a different version.
 
 The SDK 0.5.0 checkout enables [local usage telemetry](https://github.com/NexusFox88/Hexagon/blob/sdk-v0.5.0/docs/telemetry.md) by default. To opt out, run `export HEXAGON_TELEMETRY=0` before starting.
 
-<Tabs>
-  <Tab title="E2B · SDK 0.5.0">
-    ```sh
-    git clone https://github.com/NexusFox88/Hexagon.git
-    cd Hexagon
-    git checkout --detach sdk-v0.5.0
-    npm ci
-    export DATABASE_URL='postgres://YOUR_USER@127.0.0.1:5432/hexagon'
-    npm run local -- doctor
-    npm run local -- start
-    npm run local -- status
-    ```
-  </Tab>
-  <Tab title="Source tutorial">
-    ```sh
-    git clone https://github.com/NexusFox88/Hexagon.git
-    cd Hexagon
-    git checkout --detach 30900821d88597e9f2da01511a083adc259b573b
-    npm ci
-    export DATABASE_URL='postgres://YOUR_USER@127.0.0.1:5432/hexagon'
-    npm run local -- doctor
-    npm run local -- start
-    npm run local -- status
-    ```
-  </Tab>
-</Tabs>
+<div className="hx-jump">
+  <a href="#sdk-0-5-0">SDK 0.5.0</a>
+  <a href="#source-tutorial">Source tutorial</a>
+</div>
+
+### SDK 0.5.0
+
+```sh
+git clone https://github.com/NexusFox88/Hexagon.git
+cd Hexagon
+git checkout --detach sdk-v0.5.0
+```
+
+### Source tutorial
+
+```sh
+git clone https://github.com/NexusFox88/Hexagon.git
+cd Hexagon
+git checkout --detach 30900821d88597e9f2da01511a083adc259b573b
+```
+
+### Start the service
+
+Run these commands in the checkout you chose.
+
+```sh
+npm ci
+export DATABASE_URL='postgres://YOUR_USER@127.0.0.1:5432/hexagon'
+npm run local -- doctor
+npm run local -- start
+npm run local -- status
+```
 
 If you already have a checkout, use the documented revision before running `npm ci`. Keep any local changes in your existing checkout and use a separate clone for this walkthrough if needed. `doctor` reports environment and database availability; inspect individual fields, not just its exit code. `start` applies migrations and reports the Console URL. The default is `http://127.0.0.1:8787/console/`; use the reported address if you changed the port.
 

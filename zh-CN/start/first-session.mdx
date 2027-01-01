@@ -12,41 +12,49 @@ sidebarTitle: "用 SDK 创建首个 Session"
 
 按[安装说明](/zh-CN/start/install)启动 `sdk-v0.5.0` 对应的本机控制平面。在控制台验证并启用 E2B 连接和兼容 Anthropic Messages 的模型连接。使用服务商提供的 API 基础地址和模型 ID。示例使用 Pi 1.5.2。
 
-在同一台机器打开第二个终端，进入代码仓库外的私有目录。选一种语言即可。第一组命令安装公开 SDK 并列出可用的连接 ID，不会创建 Session。
+在同一台机器打开第二个终端，进入代码仓库外的私有目录。选择一种语言。第一组命令列出可用连接，不会创建 Session。
 
-<Tabs>
-  <Tab title="Python">
-    Python 3.10+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py)
+<div className="hx-jump">
+  <a href="#python">Python</a>
+  <a href="#typescript">TypeScript</a>
+</div>
 
-    ```bash
-    python3 -m venv .venv
-    .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
-    curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py
-    .venv/bin/python first.py --check
-    ```
+### Python
 
-    按输出顺序替换两个连接 ID。仅在允许沙箱内的代码读取模型密钥时运行下一条命令。建议使用限额密钥。
+Python 3.10+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py)
 
-    ```bash
-    .venv/bin/python first.py --allow-guest-model-key SANDBOX_ID MODEL_ID
-    ```
-  </Tab>
-  <Tab title="TypeScript">
-    Node.js 22.19+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts)
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
+curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py
+.venv/bin/python first.py --check
+```
 
-    ```bash
-    npm install @hexagon_ai/sdk@0.5.0
-    curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts
-    node --experimental-strip-types first.mts --check
-    ```
+按输出顺序替换两个连接 ID。仅在允许沙箱内的代码读取模型密钥时运行下一条命令。建议使用限额密钥。
 
-    按输出顺序替换两个连接 ID。仅在允许沙箱内的代码读取模型密钥时运行下一条命令。建议使用限额密钥。
+```bash
+.venv/bin/python first.py --allow-guest-model-key SANDBOX_ID MODEL_ID
+```
 
-    ```bash
-    node --experimental-strip-types first.mts --allow-guest-model-key SANDBOX_ID MODEL_ID
-    ```
-  </Tab>
-</Tabs>
+程序结束后直接[检查文件](#检查文件)，无需再运行 TypeScript。
+
+### TypeScript
+
+Node.js 22.19+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts)
+
+```bash
+npm install @hexagon_ai/sdk@0.5.0
+curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts
+node --experimental-strip-types first.mts --check
+```
+
+按输出顺序替换两个连接 ID。仅在允许沙箱内的代码读取模型密钥时运行下一条命令。建议使用限额密钥。
+
+```bash
+node --experimental-strip-types first.mts --allow-guest-model-key SANDBOX_ID MODEL_ID
+```
+
+### 检查文件
 
 依次确认输出包含 `disconnected`、`reconnected`、`closed` 和 `verified`。打开 `.first-python` 或 `.first-typescript` 下的 `hello.txt`，应看到 **Hello from Hexagon** 和末尾的一个换行符。
 

@@ -27,36 +27,42 @@ local 和 hosted 指[控制平面](/zh-CN/reference/glossary#执行组件)的运
 
 在终端执行以下命令，启动前把数据库连接串替换为你的专用数据库：
 
-运行 [E2B 公开 SDK 示例](/zh-CN/start/first-session#e2b)时，选择第一个标签。生成调研程序或使用 Vercel 时，选择源码教程。切换版本请使用独立数据库和工作区。
+运行 [E2B 公开 SDK 示例](/zh-CN/start/first-session#e2b)时，选择 SDK 0.5.0。生成调研程序或使用 Vercel 时，选择源码教程。切换版本请使用独立数据库和工作区。
 
 SDK 0.5.0 对应的控制平面默认启用[本机使用情况遥测](https://github.com/NexusFox88/Hexagon/blob/sdk-v0.5.0/docs/telemetry.md)。如需关闭，请在启动前执行 `export HEXAGON_TELEMETRY=0`。
 
-<Tabs>
-  <Tab title="E2B · SDK 0.5.0">
-    ```sh
-    git clone https://github.com/NexusFox88/Hexagon.git
-    cd Hexagon
-    git checkout --detach sdk-v0.5.0
-    npm ci
-    export DATABASE_URL='postgres://YOUR_USER@127.0.0.1:5432/hexagon'
-    npm run local -- doctor
-    npm run local -- start
-    npm run local -- status
-    ```
-  </Tab>
-  <Tab title="源码教程">
-    ```sh
-    git clone https://github.com/NexusFox88/Hexagon.git
-    cd Hexagon
-    git checkout --detach 30900821d88597e9f2da01511a083adc259b573b
-    npm ci
-    export DATABASE_URL='postgres://YOUR_USER@127.0.0.1:5432/hexagon'
-    npm run local -- doctor
-    npm run local -- start
-    npm run local -- status
-    ```
-  </Tab>
-</Tabs>
+<div className="hx-jump">
+  <a href="#sdk-0-5-0">SDK 0.5.0</a>
+  <a href="#源码教程">源码教程</a>
+</div>
+
+### SDK 0.5.0
+
+```sh
+git clone https://github.com/NexusFox88/Hexagon.git
+cd Hexagon
+git checkout --detach sdk-v0.5.0
+```
+
+### 源码教程
+
+```sh
+git clone https://github.com/NexusFox88/Hexagon.git
+cd Hexagon
+git checkout --detach 30900821d88597e9f2da01511a083adc259b573b
+```
+
+### 启动服务
+
+在选定的版本目录运行以下命令。
+
+```sh
+npm ci
+export DATABASE_URL='postgres://YOUR_USER@127.0.0.1:5432/hexagon'
+npm run local -- doctor
+npm run local -- start
+npm run local -- status
+```
 
 已有源码目录时，先确认使用本教程指定的版本，再执行 `npm ci`。原目录有本地修改时保留它们，另行克隆一份用于本教程。`doctor` 报告环境和数据库可用性，应查看各字段而不只看退出码。`start` 应用数据库迁移并返回 Console 地址。默认地址为 `http://127.0.0.1:8787/console/`；自定义端口时使用实际返回的地址。
 
