@@ -1,0 +1,73 @@
+---
+title: "断线后查看已有 Worker 的进度"
+description: "通过 Hexagon 的 Python 或 TypeScript SDK 恢复已有任务的进度，找出断线期间校验失败的记录，避免重复导入。"
+sidebarTitle: "恢复已有 Worker 的进度"
+---
+
+客户导入数据，进度条走到一半就关掉了页面。回来后，怎么知道哪些行需要修改？
+
+用 12 条样例数据试一次。读取端在收到第 8 条校验结果后断开，Worker 继续处理剩余数据。等它完成后，换个进程就能看完全部结果，无需重新导入。
+
+先[启动私有工作区](/zh-CN/start/install#启动私有工作区)，保持服务运行。示例使用 Hexagon API 和 PostgreSQL，无需配置沙箱或模型服务。
+
+## 只运行一次导入任务
+
+在源码目录外新建一个仅自己可访问的空目录，在那里打开终端。选择**一种** SDK，使用 Python 3.10 或以上版本，或 Node.js 22.19 或以上版本。
+
+<div className="hx-jump">
+  <a href="#python">Python</a>
+  <a href="#typescript">TypeScript</a>
+</div>
+
+### Python
+
+[worker.py](https://github.com/NexusFox88/hexagon-docs/blob/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.py)
+
+```bash
+(
+set -e
+umask 077
+export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
+python3 -m venv .venv
+.venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
+curl -fsSLo worker.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.py
+.venv/bin/python worker.py
+.venv/bin/python worker.py --resume
+)
+```
+
+### TypeScript
+
+[worker.mts](https://github.com/NexusFox88/hexagon-docs/blob/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.mts)
+
+```bash
+(
+set -e
+umask 077
+export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
+npm install --prefix . @hexagon_ai/sdk@0.5.0
+curl -fsSLo worker.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.mts
+node --experimental-strip-types worker.mts
+node --experimental-strip-types worker.mts --resume
+)
+```
+
+## 如何核对结果？
+
+按顺序核对下面几处输出。Node 还可能显示 SQLite 实验性功能警告。
+
+- `disconnected after 8` · 读取端在第 8 条记录后关闭了事件流。
+- `finished all 12` · Worker 继续处理，完成了 12 条校验。
+- `Same Run` 和 `Row 11` · 读取端从原任务里找到了断线期间出错的第 11 行。这行的 JSON 缺少结尾。
+
+在原目录只执行一次以 `--resume` 结尾的命令，结果应该相同。
+
+## 断线期间的数据从哪里来？
+
+1. Worker 调用一次 `track`，把导入标识和 Run ID 写入 `.import-check/job.json`。接入自己的应用时，请把这组对应关系保存在客户的任务记录中，读取前先检查访问权限。
+2. `job.capture` 只记录行号和解析结果。读取端用 `job.watch` 把进度保存在 `.import-check/events.db`。SDK 负责保存事件游标，只看行号会漏掉任务完成等事件。
+3. Worker 调用 `job.finish()` 后，第二个进程用保存的 ID 调用 `tracked`。它先从 SQLite 读出前 8 条校验结果，再向 Hexagon 补取剩余 4 条。页面最终显示全部 12 条。请勿根据回放结果再次触发写入。
+
+这两个文件都要妥善保管。工作区离线时，请重新启动服务，仅执行以 `--resume` 结尾的那一行。如果 Worker 中途退出，重试前请核对原任务和[外部写入结果](https://github.com/NexusFox88/Hexagon/blob/main/docs/effect-recipes/README.md)。恢复读取不会重启 Worker。
+
+使用完毕后，回到 Hexagon 源码目录[停止工作区](/zh-CN/start/install#启动私有工作区)。原任务记录会保留在这个工作区中。

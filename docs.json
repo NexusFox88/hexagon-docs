@@ -37,6 +37,7 @@
                     "group": "Integrate your backend",
                     "pages": [
                       "en/start/first-session",
+                      "en/build/existing-worker",
                       "en/start/embed",
                       "en/build/backend-integration"
                     ],
@@ -336,6 +337,7 @@
                     "group": "接入后端",
                     "pages": [
                       "zh-CN/start/first-session",
+                      "zh-CN/build/existing-worker",
                       "zh-CN/start/embed",
                       "zh-CN/build/backend-integration"
                     ],

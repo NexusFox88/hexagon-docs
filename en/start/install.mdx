@@ -1,11 +1,11 @@
 ---
 title: "Run Hexagon from source"
-description: "Start the API and Console with a private database for the E2B SDK example, or use your own PostgreSQL server."
+description: "Start the API and Console with a private database for an existing worker or the E2B example, or use your own PostgreSQL server."
 ---
 
-Already running Hexagon? Open the [Python or TypeScript example](/en/start/first-session). To run a sandbox on this computer, follow the [local guide](/en/start/local).
+Already running this workspace? [Reconnect to your own worker](/en/build/existing-worker) or [run a cloud agent](/en/start/first-session). To run a sandbox on this computer, follow the [local guide](/en/start/local).
 
-## Try the SDK with a cloud sandbox
+## Start a private workspace
 
 On Apple silicon or x64 Linux, use a regular account with Node.js 22.19+ and npm. The first start downloads PostgreSQL and creates a private database. You can open Console before connecting any providers. Local [usage telemetry](https://github.com/NexusFox88/Hexagon/blob/main/docs/telemetry.md) defaults on. To opt out, run `export HEXAGON_TELEMETRY=0` first.
 
@@ -17,7 +17,10 @@ npm ci
 npm run workspace
 ```
 
-Open the printed Console URL. [Continue with the E2B example](/en/start/first-session#e2b) to connect a sandbox and a Messages model. You can skip the database setup below.
+Leave the workspace running. You can skip the database setup below.
+
+- **Your own worker** · [Reopen an import after a disconnect](/en/build/existing-worker) without connecting any providers.
+- **A cloud agent** · Open the printed Console URL and [connect E2B and a Messages model](/en/start/first-session#e2b).
 
 Use `npm run workspace -- status` to check the service. Close cloud Sessions and confirm deletion before running `npm run workspace -- stop`. Starting it again reopens `~/.hexagon/sdk-workspace` with your connections and past Runs.
 

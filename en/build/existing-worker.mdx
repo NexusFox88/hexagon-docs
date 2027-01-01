@@ -1,0 +1,73 @@
+---
+title: "Reconnect to your own worker"
+description: "Use the Hexagon Python or TypeScript SDK to recover a worker’s progress after a dropped event stream, without starting a second import."
+sidebarTitle: "Reconnect to a worker"
+---
+
+A customer closes the progress tab halfway through an import. When they come back, which rows need fixing?
+
+Try it with twelve sample records. The reader disconnects after eight checks. Your worker finishes the batch while the reader is away. You can inspect the result from a new process without running the import again.
+
+[Start a private workspace](/en/start/install#start-a-private-workspace) and leave it running. Skip provider setup. This example uses the Hexagon API and PostgreSQL. It needs no sandbox or model key.
+
+## Run the import once
+
+Open a terminal in a new private directory outside the source checkout. Pick **one** SDK. Use Python 3.10+ or Node.js 22.19+.
+
+<div className="hx-jump">
+  <a href="#python">Python</a>
+  <a href="#typescript">TypeScript</a>
+</div>
+
+### Python
+
+[worker.py](https://github.com/NexusFox88/hexagon-docs/blob/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.py)
+
+```bash
+(
+set -e
+umask 077
+export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
+python3 -m venv .venv
+.venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
+curl -fsSLo worker.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.py
+.venv/bin/python worker.py
+.venv/bin/python worker.py --resume
+)
+```
+
+### TypeScript
+
+[worker.mts](https://github.com/NexusFox88/hexagon-docs/blob/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.mts)
+
+```bash
+(
+set -e
+umask 077
+export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
+npm install --prefix . @hexagon_ai/sdk@0.5.0
+curl -fsSLo worker.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.mts
+node --experimental-strip-types worker.mts
+node --experimental-strip-types worker.mts --resume
+)
+```
+
+## What should I see?
+
+Check the output in order. Node may also print a SQLite experimental warning.
+
+- `disconnected after 8` · The reader closed its event stream.
+- `finished all 12` · The worker kept checking records.
+- `Same Run` and `Row 11` · The reader caught the truncated JSON object it missed while disconnected.
+
+Repeat just the command ending in `--resume` in the same directory. You should see the same result.
+
+## How the reader catches up
+
+1. The worker calls `track` once and saves the Run ID with the import key in `.import-check/job.json`. In your app, store that mapping with the customer's job and check access before reopening it.
+2. `job.capture` records only the row number and whether it parsed. The reader uses `job.watch` to save progress in `.import-check/events.db`. The SDK keeps the event cursor. Row numbers alone would miss events such as completion.
+3. After `job.finish()`, the second process calls `tracked` with the saved ID. It reads the first eight checks from SQLite and fetches the remaining four from Hexagon. The final view includes all twelve. Never use a replayed row to trigger another write.
+
+Keep both files private. If the workspace is offline, start it again and run only the line ending in `--resume`. If the original worker stopped before it finished, check the original job and any [external writes](https://github.com/NexusFox88/Hexagon/blob/main/docs/effect-recipes/README.md) before retrying. Reopening the reader cannot restart a failed worker.
+
+When you're done, [stop the workspace](/en/start/install#start-a-private-workspace) from the Hexagon checkout. The Run stays in that workspace.
