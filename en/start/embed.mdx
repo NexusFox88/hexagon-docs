@@ -8,29 +8,33 @@ When Alice returns to a finished task, she should be able to download her report
 
 ## Check access to hello.txt
 
-Start with [the E2B example](/en/start/first-session#e2b). If the last line ended in `verified after close`, stay in that directory and pick the same SDK below. If you missed the result, [check the original Run](/en/start/first-session#reopen-the-original-run) first. Leave the control plane running. These scripts read your existing task without starting a sandbox or calling a model.
+Start with [the E2B example](/en/start/first-session#e2b). If the last line ended in `verified after close`, stay in that directory and pick the same SDK below. If you missed the result, [check the original Run](/en/start/first-session#reopen-the-original-run) first. Leave the control plane running. The script starts a temporary HTTP server on `127.0.0.1`, runs the checks and shuts it down. It reads your existing task without starting a sandbox or calling a model.
 
-[Python](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.py)
+[Python](https://github.com/NexusFox88/hexagon-docs/blob/38da128f43f6975ffd428cab2c560671d3ca10bc/resources/examples/registry/access.py)
 
 ```bash
-curl -fsSLo access.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.py
+curl -fsSLo access.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/38da128f43f6975ffd428cab2c560671d3ca10bc/resources/examples/registry/access.py
 .venv/bin/python access.py
 ```
 
-[TypeScript](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.mts)
+[TypeScript](https://github.com/NexusFox88/hexagon-docs/blob/38da128f43f6975ffd428cab2c560671d3ca10bc/resources/examples/registry/access.mts)
 
 ```bash
-curl -fsSLo access.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.mts
+curl -fsSLo access.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/38da128f43f6975ffd428cab2c560671d3ca10bc/resources/examples/registry/access.mts
 node \
   --experimental-strip-types \
   access.mts
 ```
 
-Look for `Same events after sign-in. Old login and second user denied. File verified.`
+Alice marks an event as seen and signs out. Look for three results in the terminal.
 
-The script simulates two app users in memory. The event history and file come from your original Run. The example revokes Alice’s old login and checks that both the old login and Bob are denied access to progress and downloads. With a fresh login, Alice gets the same events and the same 19 bytes.
+- `HTTP 401 after logout` means her old cookie no longer works.
+- `Bob got 404` means Bob can’t list the events, mark one as seen or download the file. The app rejects all three requests before it calls Hexagon.
+- `File verified` means Alice signed back in, found the same events and read marker, and got all 19 bytes of `hello.txt` back.
 
-In your app, replace the in-memory map with your session lookup. Load the task by tenant, signed-in user and business request ID. Keep the Run ID, cursor and file reference on the server. If the submit reply went missing, the script looks up the original request after checking ownership. If the first cursor was never saved, it uses the first event as the checkpoint for this exercise. It reads up to 19 nonempty pages. If it fails, check the original journal and file retention before trying another task.
+The two test accounts use single-use tickets. The app keeps login sessions and the read marker in memory. The events and file come from your original Run. In your backend, use your own login and look up the report by tenant, user and business request ID. Save the Run ID, cursor and file reference with the report.
+
+If the submit reply went missing, the script looks up the original request after checking ownership. It stops if a later lookup points to another Run, even if both files have the same name and contents. If no cursor was saved, it starts after the first event. The exercise reads up to 19 nonempty pages. If it stops, check local HTTP access, the original journal and file retention before starting another task.
 
 **Want to submit a new task?** The remaining exercises use the separate [source tutorial version](/en/start/version) and its own workspace. Keep your E2B example directory intact.
 

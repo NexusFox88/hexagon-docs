@@ -8,29 +8,33 @@ Alice 重新登录后应该能下载自己的报告。即便 Bob 知道任务编
 
 ## 检查文件访问权限
 
-如果 [E2B 入门示例](/zh-CN/start/first-session#e2b)的最后一行以 `verified after close` 结尾，保持控制面运行，留在原目录，选择之前使用的 SDK。若错过了结果，先[核对原任务](/zh-CN/start/first-session#重新查看原任务)。以下脚本读取已有任务，无需再启动沙箱或调用模型。
+如果 [E2B 入门示例](/zh-CN/start/first-session#e2b)的最后一行以 `verified after close` 结尾，保持控制面运行，留在原目录，选择之前使用的 SDK。若错过了结果，先[核对原任务](/zh-CN/start/first-session#重新查看原任务)。脚本会在 `127.0.0.1` 启动临时 HTTP 服务，检查结束后自动关闭。它只读取已有任务，无需再启动沙箱或调用模型。
 
-[Python](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.py)
+[Python](https://github.com/NexusFox88/hexagon-docs/blob/38da128f43f6975ffd428cab2c560671d3ca10bc/resources/examples/registry/access.py)
 
 ```bash
-curl -fsSLo access.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.py
+curl -fsSLo access.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/38da128f43f6975ffd428cab2c560671d3ca10bc/resources/examples/registry/access.py
 .venv/bin/python access.py
 ```
 
-[TypeScript](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.mts)
+[TypeScript](https://github.com/NexusFox88/hexagon-docs/blob/38da128f43f6975ffd428cab2c560671d3ca10bc/resources/examples/registry/access.mts)
 
 ```bash
-curl -fsSLo access.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.mts
+curl -fsSLo access.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/38da128f43f6975ffd428cab2c560671d3ca10bc/resources/examples/registry/access.mts
 node \
   --experimental-strip-types \
   access.mts
 ```
 
-成功时会看到 `Same events after sign-in. Old login and second user denied. File verified.`
+Alice 把一条事件标为已读，然后退出登录。在终端里核对三项结果。
 
-示例在内存中模拟两个用户的登录状态，事件和文件来自你的原始 Run。Alice 退出后，旧登录凭据和 Bob 的登录凭据都无法读取进度或下载文件。Alice 重新登录后可以读到相同的事件，并取回相同的 19 字节。
+- `HTTP 401 after logout` 表示 Alice 退出后，原来的 Cookie 已失效。
+- `Bob got 404` 表示 Bob 无法查看事件、标记已读或下载文件。应用在调用 Hexagon 之前就会拒绝这三种请求。
+- `File verified` 表示 Alice 重新登录后看到了相同的事件和已读标记，并取回了 `hello.txt` 的全部 19 字节。
 
-接入时，用自己的登录会话查询替换内存映射，按租户、已登录用户和业务请求 ID 查询任务。在服务端保存 Run ID、游标和文件引用。如果提交响应丢失，脚本在确认任务归属后查询原请求。如果来不及保存游标，练习会使用第一条事件作为检查点。最多读取 19 页非空事件。若检查失败，请先核对原始 journal 和文件保留期。
+两个测试账号使用一次性票据登录。应用在内存中维护登录状态和已读标记，事件与文件来自你的原始 Run。接入时使用自己的登录系统，按租户、用户和业务请求 ID 查询报告，把 Run ID、游标和文件引用保存在服务端。
+
+如果提交响应丢失，脚本会先确认任务归属，再查询原请求。如果后续查询指向另一条 Run，即使文件名和内容完全相同，脚本也会停止。若没有保存游标，示例从第一条事件之后开始读取，最多读取 19 页非空事件。遇到错误，先检查本机 HTTP 访问、原始 journal 和文件保留期，再决定是否启动新任务。
 
 **要提交一项新任务？** 以下练习使用单独的[源码教程版本](/zh-CN/start/version)和工作目录。请保留原来的 E2B 示例目录。
 
