@@ -1,4 +1,4 @@
-"""Read one retained report as two app users. Run after first.py --resume."""
+"""Read one retained report as two app users. Run after first.py verifies the file and sandbox cleanup."""
 import hashlib
 import json
 import secrets

@@ -18,6 +18,25 @@ async function download(client: Hexagon, run: string, session: string) {
   return { item, data };
 }
 
+const receiptLine = 'TypeScript | E2B | original Run complete | sandbox deleted | hello.txt verified after close';
+const cleanup = 'File saved, but E2B cleanup is unconfirmed. Check the original Session in Console, then use --resume.';
+
+async function deleted(client: Hexagon, session: string) {
+  // This example uses one sandbox. Match the provider resource across pages.
+  const created = new Set<string>(), removed = new Set<string>();
+  for (let offset = 0; offset < 1000; offset += 100) {
+    const page = await client.resourceOperations(100, offset);
+    for (const op of page.operations) {
+      if (op.session_id !== session || op.provider !== 'e2b' || !['create', 'delete'].includes(op.kind)) continue;
+      const resource = op.provider_resource_id;
+      if (op.state !== 'completed' || typeof resource !== 'string' || !resource.trim()) return false;
+      (op.kind === 'create' ? created : removed).add(resource);
+    }
+    if (page.next_offset === null) break;
+  }
+  return created.size === 1 && removed.size === 1 && removed.has([...created][0]);
+}
+
 async function resume() {
   // Keep stdout independent of API payloads, private files and error text.
   let message = 'Check the private journal and the original workspace in Console.';
@@ -54,14 +73,7 @@ async function resume() {
     if ((await client.session(session)).state !== 'closed')
       return 'Run complete. Confirm the original Session is closed in Console, then use --resume.';
     message = 'Check the original E2B deletion in Console. Do not start another Session.';
-    let deleted = false;
-    for (let offset = 0; offset < 1000; offset += 100) {
-      const page = await client.resourceOperations(100, offset);
-      deleted = page.operations.some((op: Record<string, string>) =>
-        op.session_id === session && op.provider === 'e2b' && op.kind === 'delete' && op.state === 'completed');
-      if (deleted || page.next_offset === null) break;
-    }
-    if (!deleted) return message;
+    if (!await deleted(client, session)) return message;
     message = 'Check the original hello.txt and the retained artifact in Console.';
     const { item, data } = await download(client, run, session);
     if (('artifact' in saved && saved.artifact !== item.id) ||
@@ -76,7 +88,7 @@ async function resume() {
   } catch {
     return message;
   }
-  console.log('TypeScript | E2B | original Run complete | sandbox deleted | hello.txt verified after close');
+  console.log(receiptLine);
   return null;
 }
 
@@ -203,8 +215,10 @@ try {
   const retained = await client.downloadArtifact(item.id);
   if (!data.equals(retained)) throw new Error('Retained bytes changed');
   await writeFile(folder + '/hello.txt', retained, {flag: 'wx', mode: 0o600});
-  await save('verified');
   console.log('hello.txt | 19 bytes | SHA-256 matched after close');
+  if (!await deleted(client, session).catch(() => false)) stop(cleanup);
+  await save('verified');
+  console.log(receiptLine);
 } catch {
   if (!('session' in record))
     stop('No saved Session ID. Keep the private journal and check Sessions in Console before starting any new work.');

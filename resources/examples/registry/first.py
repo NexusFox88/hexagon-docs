@@ -77,6 +77,27 @@ def download(client, run, session):
     return item, data
 
 
+receipt_line = "Python | E2B | original Run complete | sandbox deleted | hello.txt verified after close"
+cleanup = "File saved, but E2B cleanup is unconfirmed. Check the original Session in Console, then use --resume."
+
+
+def deleted(client, session):
+    # This example uses one sandbox. Match the provider resource across pages.
+    created, removed = set(), set()
+    for offset in range(0, 1000, 100):
+        page = client.resource_operations(limit=100, offset=offset)
+        for op in page["operations"]:
+            if op["session_id"] != session or op["provider"] != "e2b" or op["kind"] not in ("create", "delete"):
+                continue
+            resource = op.get("provider_resource_id")
+            if op["state"] != "completed" or not isinstance(resource, str) or not resource.strip():
+                return False
+            (created if op["kind"] == "create" else removed).add(resource)
+        if page["next_offset"] is None:
+            break
+    return len(created) == 1 and created == removed
+
+
 def resume():
     # Do not enumerate connections, dispatch a task or repeat an uncertain close.
     message = "Check the private journal and the original workspace in Console."
@@ -119,15 +140,7 @@ def resume():
         if client.session(session)["state"] != "closed":
             return "Run complete. Confirm the original Session is closed in Console, then use --resume."
         message = "Check the original E2B deletion in Console. Do not start another Session."
-        for offset in range(0, 1000, 100):
-            page = client.resource_operations(limit=100, offset=offset)
-            if any(op["session_id"] == session and op["provider"] == "e2b"
-                   and op["kind"] == "delete" and op["state"] == "completed"
-                   for op in page["operations"]):
-                break
-            if page["next_offset"] is None:
-                return message
-        else:
+        if not deleted(client, session):
             return message
         message = "Check the original hello.txt and the retained artifact in Console."
         item, data = download(client, run, session)
@@ -142,7 +155,7 @@ def resume():
                 result.write(data)
     except Exception:
         return message
-    print("Python | E2B | original Run complete | sandbox deleted | hello.txt verified after close")
+    print(receipt_line)
     return 0
 
 
@@ -209,8 +222,15 @@ try:
         raise RuntimeError("Retained bytes changed")
     with (folder / "hello.txt").open("xb") as result:
         result.write(retained)
-    save("verified")
     print("hello.txt | 19 bytes | SHA-256 matched after close")
+    try:
+        confirmed = deleted(client, session)
+    except Exception:
+        confirmed = False
+    if not confirmed:
+        sys.exit(cleanup)
+    save("verified")
+    print(receipt_line)
 except (Exception, KeyboardInterrupt):
     if "session" not in record:
         sys.exit("No saved Session ID. Keep the private journal and check Sessions in Console before starting any new work.")

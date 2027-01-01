@@ -1,4 +1,4 @@
-// Read one retained report as two app users. Run after first.mts --resume.
+// Read one retained report as two app users. Run after first.mts verifies the file and sandbox cleanup.
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
