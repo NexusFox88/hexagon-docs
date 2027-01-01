@@ -3,57 +3,65 @@ title: "Run Hexagon locally"
 description: "Start the API and open the Console on your computer. No cloud sandbox account required."
 ---
 
-Open the Console without a cloud sandbox account. When you want to run a code review, connect a model provider. Hexagon sets up its own database.
+Hexagon sets up its own database. Connect a model provider when you’re ready to review code.
 
 [Local usage telemetry](https://github.com/NexusFox88/Hexagon/blob/v0.1.2/docs/telemetry.md) defaults to on, including upgrades with no saved preference. To opt out before the first launch, run `export HEXAGON_TELEMETRY=0` in the same terminal before installing and starting Hexagon.
 
 ## Install and start
 
-<Tabs>
-  <Tab title="Linux">
-    **Already on v0.1.2?** Run `~/.local/bin/hexagon`.
+Use the block for your operating system. If the copy button is still loading, select the entire block.
 
-    **Upgrading from v0.1.0 or v0.1.1?** Let your tasks finish, close their sessions and run `~/.local/bin/hexagon stop`. Back up your workspace, then run the block below with the same account. Your connections and reports stay in place.
-
-    **First install** requires Ubuntu 22.04 on x86_64, KVM access, Bubblewrap and 4 GiB free.
-
-    Paste this block into Bash as your regular user. It verifies, installs and starts [Hexagon v0.1.2](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.2).
-
-    ```bash
-    (
-      set -eu
-      work=$(mktemp -d)
-      trap 'rm -f "$work/install.sh" && rmdir "$work"' EXIT
-      cd "$work"
-      curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
-        https://github.com/NexusFox88/Hexagon/releases/download/v0.1.2/install.sh -o install.sh
-      echo '56f8ca0d0097681575e71f629468b632bb9f9f6d07bf51a52dec373aff1b57a4  install.sh' | sha256sum -c -
-      bash install.sh
-      cd "$HOME"
-      "$HOME/.local/bin/hexagon"
-    )
-    ```
-
-    The first run downloads about 500 MiB and sets up the database and runtime. You don’t need Docker, Node.js or PostgreSQL installed. If the download stops, run the same block again.
-  </Tab>
-  <Tab title="macOS">
-    On a **Mac with Apple silicon**, build Hexagon from source with Git, Node.js 24, npm and tar. Leave at least 2 GiB free **after** the build for the workspace. The build itself needs additional disk space. There is no signed Mac installer yet.
-
-    ```bash
-    git clone --depth 1 --branch v0.1.2 https://github.com/NexusFox88/Hexagon.git
-    cd Hexagon
-    npm ci
-    npm run build:boxlite-image
-    npm run build:boxlite -- .local/releases/hexagon-darwin-arm64
-    cd .local/releases/hexagon-darwin-arm64
-    ./hexagon
-    ```
-
-    Next time, run `./hexagon` in that same build directory. If startup reports `boxlite_disk_space`, free space on the workspace volume, then run `./hexagon doctor` and `./hexagon` again.
-  </Tab>
-</Tabs>
+<div className="hx-jump">
+  <a href="#linux">Linux</a>
+  <a href="#macos">macOS</a>
+</div>
 
 If you have your own PostgreSQL database or don't have KVM on Linux, [start the API and Console from a source checkout](/en/start/install). You can use a cloud sandbox for tasks on that setup.
+
+### Linux
+
+**Already on v0.1.2?** Run `~/.local/bin/hexagon`.
+
+**Upgrading from v0.1.0 or v0.1.1?** Let your tasks finish, close their sessions and run `~/.local/bin/hexagon stop`. Back up your workspace, then run the block below with the same account. Your connections and reports stay in place.
+
+**First install** requires Ubuntu 22.04 on x86_64, KVM access, Bubblewrap and 4 GiB free.
+
+Paste this block into Bash as your regular user. It verifies, installs and starts [Hexagon v0.1.2](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.2).
+
+```bash
+(
+  set -eu
+  work=$(mktemp -d)
+  trap 'rm -f "$work/install.sh" && rmdir "$work"' EXIT
+  cd "$work"
+  curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
+    https://github.com/NexusFox88/Hexagon/releases/download/v0.1.2/install.sh -o install.sh
+  echo '56f8ca0d0097681575e71f629468b632bb9f9f6d07bf51a52dec373aff1b57a4  install.sh' | sha256sum -c -
+  bash install.sh
+  cd "$HOME"
+  "$HOME/.local/bin/hexagon"
+)
+```
+
+The first run downloads about 500 MiB and sets up the database and runtime. You don’t need Docker, Node.js or PostgreSQL installed. If the download stops, run the same block again.
+
+[Open the Console](#open-the-console) once the launcher prints its address.
+
+### macOS
+
+On a **Mac with Apple silicon**, build Hexagon from source with Git, Node.js 24, npm and tar. Leave at least 2 GiB free **after** the build for the workspace. The build itself needs additional disk space. There is no signed Mac installer yet.
+
+```bash
+git clone --depth 1 --branch v0.1.2 https://github.com/NexusFox88/Hexagon.git
+cd Hexagon
+npm ci
+npm run build:boxlite-image
+npm run build:boxlite -- .local/releases/hexagon-darwin-arm64
+cd .local/releases/hexagon-darwin-arm64
+./hexagon
+```
+
+Next time, run `./hexagon` in that same build directory. If startup reports `boxlite_disk_space`, free space on the workspace volume, then run `./hexagon doctor` and `./hexagon` again.
 
 ## Open the Console
 

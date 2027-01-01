@@ -30,7 +30,10 @@ def validate(release, installer, pages):
             "Release installer does not pin the published archive")
     first = None
     for locale, text in pages.items():
-        blocks = re.findall(r"^    ```bash\n(.*?)^    ```$", text, flags=re.M | re.S)
+        blocks = re.findall(r"^```bash\n(.*?)^```$", text, flags=re.M | re.S)
+        for platform in ("Linux", "macOS"):
+            require(f'href="#{platform.lower()}"' in text and f"### {platform}\n" in text,
+                    f"{locale} missing {platform} installation target")
         require(len(blocks) == 2, f"{locale} expected Linux and Mac commands")
         linux, mac = blocks
         require(f"{BASE}/releases/tag/{tag})" in text, f"{locale} stale release link")

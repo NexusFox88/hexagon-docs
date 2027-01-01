@@ -3,57 +3,65 @@ title: "在本机运行 Hexagon"
 description: "在自己的电脑上启动 API 并打开控制台，无需注册云沙箱账号。"
 ---
 
-打开控制台无需注册云沙箱账号。想试跑代码审查时，再连接你的模型服务。Hexagon 会自动配置数据库。
+Hexagon 会自动配置数据库。准备试跑代码审查时，再连接你的模型服务。
 
 [本机使用统计](https://github.com/NexusFox88/Hexagon/blob/v0.1.2/docs/telemetry.md)默认开启，包括升级前没有保存偏好设置的情况。如果希望从首次启动起关闭统计，请在安装和启动前，在同一终端执行 `export HEXAGON_TELEMETRY=0`。
 
 ## 安装并启动
 
-<Tabs>
-  <Tab title="Linux">
-    **已安装 v0.1.2？** 运行 `~/.local/bin/hexagon` 即可。
+只需执行对应系统的那组命令。如果复制按钮还没响应，可以直接选中整段代码。
 
-    **从 v0.1.0 或 v0.1.1 升级？** 等任务完成，关闭对应会话，执行 `~/.local/bin/hexagon stop`。备份工作区后，用原来的账号执行下方命令。已有的连接和报告会保留。
-
-    **首次安装**需要 Ubuntu 22.04 x86_64、KVM 访问权限、Bubblewrap 和 4 GiB 可用空间。
-
-    用普通账号在 Bash 中执行下面整段命令，校验、安装并启动 [Hexagon v0.1.2](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.2)。
-
-    ```bash
-    (
-      set -eu
-      work=$(mktemp -d)
-      trap 'rm -f "$work/install.sh" && rmdir "$work"' EXIT
-      cd "$work"
-      curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
-        https://github.com/NexusFox88/Hexagon/releases/download/v0.1.2/install.sh -o install.sh
-      echo '56f8ca0d0097681575e71f629468b632bb9f9f6d07bf51a52dec373aff1b57a4  install.sh' | sha256sum -c -
-      bash install.sh
-      cd "$HOME"
-      "$HOME/.local/bin/hexagon"
-    )
-    ```
-
-    首次运行需下载约 500 MiB。Hexagon 会自动配置数据库和运行环境，无需预装 Docker、Node.js 或 PostgreSQL。下载中断时，重新执行同一段命令即可。
-  </Tab>
-  <Tab title="macOS">
-    **Apple 芯片的 Mac** 目前需要从源码构建。请先准备 Git、Node.js 24、npm 和 tar。构建本身需要磁盘空间，**构建完成后**工作区所在磁盘还需至少 2 GiB 可用空间。暂未提供签名的 Mac 安装包。
-
-    ```bash
-    git clone --depth 1 --branch v0.1.2 https://github.com/NexusFox88/Hexagon.git
-    cd Hexagon
-    npm ci
-    npm run build:boxlite-image
-    npm run build:boxlite -- .local/releases/hexagon-darwin-arm64
-    cd .local/releases/hexagon-darwin-arm64
-    ./hexagon
-    ```
-
-    下次进入同一个构建目录，运行 `./hexagon` 即可。如果启动时提示 `boxlite_disk_space`，请先在工作区所在磁盘腾出空间，再依次执行 `./hexagon doctor` 和 `./hexagon`。
-  </Tab>
-</Tabs>
+<div className="hx-jump">
+  <a href="#linux">Linux</a>
+  <a href="#macos">macOS</a>
+</div>
 
 如果你想用自己的 PostgreSQL 数据库，或 Linux 机器不支持 KVM，可以[从源码启动 API 和控制台](/zh-CN/start/install)。这种方式可以连接云沙箱执行任务。
+
+### Linux
+
+**已安装 v0.1.2？** 运行 `~/.local/bin/hexagon` 即可。
+
+**从 v0.1.0 或 v0.1.1 升级？** 等任务完成，关闭对应会话，执行 `~/.local/bin/hexagon stop`。备份工作区后，用原来的账号执行下方命令。已有的连接和报告会保留。
+
+**首次安装**需要 Ubuntu 22.04 x86_64、KVM 访问权限、Bubblewrap 和 4 GiB 可用空间。
+
+用普通账号在 Bash 中执行下面整段命令，校验、安装并启动 [Hexagon v0.1.2](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.2)。
+
+```bash
+(
+  set -eu
+  work=$(mktemp -d)
+  trap 'rm -f "$work/install.sh" && rmdir "$work"' EXIT
+  cd "$work"
+  curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
+    https://github.com/NexusFox88/Hexagon/releases/download/v0.1.2/install.sh -o install.sh
+  echo '56f8ca0d0097681575e71f629468b632bb9f9f6d07bf51a52dec373aff1b57a4  install.sh' | sha256sum -c -
+  bash install.sh
+  cd "$HOME"
+  "$HOME/.local/bin/hexagon"
+)
+```
+
+首次运行需下载约 500 MiB。Hexagon 会自动配置数据库和运行环境，无需预装 Docker、Node.js 或 PostgreSQL。下载中断时，重新执行同一段命令即可。
+
+看到启动器打印的地址后，[打开控制台](#打开控制台)。
+
+### macOS
+
+**Apple 芯片的 Mac** 目前需要从源码构建。请先准备 Git、Node.js 24、npm 和 tar。构建本身需要磁盘空间，**构建完成后**工作区所在磁盘还需至少 2 GiB 可用空间。暂未提供签名的 Mac 安装包。
+
+```bash
+git clone --depth 1 --branch v0.1.2 https://github.com/NexusFox88/Hexagon.git
+cd Hexagon
+npm ci
+npm run build:boxlite-image
+npm run build:boxlite -- .local/releases/hexagon-darwin-arm64
+cd .local/releases/hexagon-darwin-arm64
+./hexagon
+```
+
+下次进入同一个构建目录，运行 `./hexagon` 即可。如果启动时提示 `boxlite_disk_space`，请先在工作区所在磁盘腾出空间，再依次执行 `./hexagon doctor` 和 `./hexagon`。
 
 ## 打开控制台
 
