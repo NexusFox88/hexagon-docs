@@ -39,7 +39,7 @@ node examples/documentation/event-delivery-server.mjs
 
 ## 使用业务所有权运行真实云任务
 
-完成 SDK 教程后先保留 Session，不要关闭。保存它的私有日志；即使由 TypeScript 创建 Session，也为本练习安装同一检出的 Python SDK。这里复用 `backend-intents.py`，在已有云工作区创建新的 Run。示例没有登录实现：`alice`、`bob` 是测试身份。实际 HTTP handler 必须从已有登录会话取得身份，不能从请求 JSON 接受用户自报身份。
+运行[调研任务生成程序](/zh-CN/start/first-session#为调研任务生成程序)后请保留 Session，不要关闭。`hello.txt` 示例会自动关闭 Session，不能用于这个练习。保存它的私有日志；即使由 TypeScript 创建 Session，也为本练习安装同一检出的 Python SDK。这里复用 `backend-intents.py`，在已有云工作区创建新的 Run。示例没有登录实现：`alice`、`bob` 是测试身份。实际 HTTP handler 必须从已有登录会话取得身份，不能从请求 JSON 接受用户自报身份。
 
 将 `SESSION_ID` 设为 SDK 教程打印的 Session ID，为本练习准备新的私有目录：
 

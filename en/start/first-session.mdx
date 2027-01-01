@@ -1,17 +1,65 @@
 ---
 title: "Create a Session with Python or TypeScript"
-description: "Generate a Python or TypeScript program for your existing connections, run a task, and release its cloud resources."
+description: "Use the Python or TypeScript SDK to run a cloud task, reconnect to its event stream and download a file after closing the sandbox."
 sidebarTitle: "First Session with an SDK"
 ---
 
-If you want to try the Console first, [run Hexagon locally](/en/start/local). You can run the sample task without writing SDK code.
+Ask an agent to write `hello.txt`. The example disconnects for three seconds, reconnects to the same Run, closes the Session and downloads the file again.
 
-For a cloud sandbox, choose one of the two SDK examples below. Both use your provider accounts.
+Use this example with **E2B and a Messages-compatible model**. Both providers may charge for usage. You can skip search tools. For a different setup, use [Vercel](#optional-standalone-vercel-example), [run locally in Console](/en/start/local) or [generate a research program](#generate-a-program-for-a-research-task) for the business task.
 
-- **Using the [UI quickstart](/en/start/ui-quickstart) connections?** Generate a program below. Use this path if you want to continue into the [business task exercise](/en/start/embed#run-a-real-cloud-task-with-business-ownership). You can skip submitting the UI task.
-- **Already using Vercel Sandbox and a Messages-compatible model for Pi?** [Run the standalone example](#optional-standalone-vercel-example). It checks `hello.txt`, closes the Session and downloads the file again. No search tool required.
+## E2B
 
-Use [the same revision](/en/start/version) for the control plane and SDK. Keep the program and its journal private.
+[Start the local control plane](/en/start/install) at `sdk-v0.5.0`. In Console, validate and enable an E2B connection and an Anthropic Messages-compatible model connection. Use the provider's API base URL and model ID. The example runs Pi 1.5.2.
+
+Open a second terminal on the same machine, in a private directory outside your repository. Choose one language. The first command block installs the public SDK and lists eligible connection IDs. It creates no Session.
+
+<Tabs>
+  <Tab title="Python">
+    Python 3.10+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py)
+
+    ```bash
+    python3 -m venv .venv
+    .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
+    curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py
+    .venv/bin/python first.py --check
+    ```
+
+    Replace both IDs in the order printed. Run this only if you allow code in the sandbox to access the model key. Use a limited key.
+
+    ```bash
+    .venv/bin/python first.py --allow-guest-model-key SANDBOX_ID MODEL_ID
+    ```
+  </Tab>
+  <Tab title="TypeScript">
+    Node.js 22.19+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts)
+
+    ```bash
+    npm install @hexagon_ai/sdk@0.5.0
+    curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts
+    node --experimental-strip-types first.mts --check
+    ```
+
+    Replace both IDs in the order printed. Run this only if you allow code in the sandbox to access the model key. Use a limited key.
+
+    ```bash
+    node --experimental-strip-types first.mts --allow-guest-model-key SANDBOX_ID MODEL_ID
+    ```
+  </Tab>
+</Tabs>
+
+Look for `disconnected`, `reconnected`, then `closed` and `verified`. Open `hello.txt` in `.first-python` or `.first-typescript`. It should contain **Hello from Hexagon** followed by one newline.
+
+```text
+hello.txt | 19 bytes | SHA-256 matched after close
+```
+
+- **No connection ID?** Check the protocol, validation status and enabled switch. Run `--check` again in the same workspace. Use connection IDs, never API keys.
+- **Interrupted or missing the final line?** Keep the private `journal.json`. Check the original Run and confirm the Session is closed in Console. If still open, close it when the task is done. [Reconcile uncertain operations](/en/operate/reconciliation) before starting again. The program refuses to reuse its output directory.
+
+## Generate a program for a research task
+
+Use this path for the [UI quickstart](/en/start/ui-quickstart) configuration and the [business task exercise](/en/start/embed). It uses a separate Session that you can keep open. Follow the [source tutorial version](/en/start/version) and keep the downloaded program private.
 
 ## 1. Generate a program for your connections
 
@@ -49,7 +97,7 @@ Continue with [application integration](/en/start/embed). The optional example b
 
 ## Optional: standalone Vercel example
 
-This separate example uses Vercel with `provider_native` model delivery and a Messages-compatible model. It exports `hello.txt` and closes its Session automatically. Keep using the generated program above for E2B; you do not need a Vercel account to complete this tutorial.
+This separate example uses Vercel with `provider_native` model delivery and a Messages-compatible model. It exports `hello.txt` and closes its Session automatically. For the public SDK, use [E2B](#e2b) instead.
 
 ### Prerequisites
 
@@ -121,4 +169,4 @@ Close with Python `client.close(session_id)` or TypeScript `await client.close(s
 
 Use each journal from one process only. After confirming cleanup, archive the directory before starting a new independent experiment.
 
-The standalone program has already closed its workspace. You can [review the integration steps](/en/start/embed) now. To run the cloud exercise there, use the generated program at the top of this page and keep its research Session open. The downloaded `hello.txt` cannot replace the workspace copy of `mcp-summary.md`.
+The standalone program has already closed its workspace. You can [review the integration steps](/en/start/embed) now. To run the cloud exercise there, use the [generated research program](#generate-a-program-for-a-research-task) and keep its research Session open. The downloaded `hello.txt` cannot replace the workspace copy of `mcp-summary.md`.

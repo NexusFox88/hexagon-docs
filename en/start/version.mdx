@@ -3,13 +3,13 @@ title: "Versions and upgrades"
 description: "Keep the control plane and SDKs on matching versions, plan an upgrade and report a reproducible issue."
 ---
 
-The [local installation guide](/en/start/local) uses Hexagon `v0.1.1`. The source revision below applies to the cloud tutorials.
+The [local Console guide](/en/start/local), public SDK example and source tutorials have separate pins. Choose the one for your task.
 
 ## Which version should I install?
 
-Hexagon is self-hosted open-source software. Compatibility and support are limited to the documented scope; this is not a managed-service SLA. Follow the [installation guide](/en/start/install) for the source revision and setup commands used by these tutorials. Install the Python or TypeScript SDK from the same checkout as the control plane.
+For [E2B file recovery](/en/start/first-session#e2b), use the [sdk-v0.5.0 checkout](https://github.com/NexusFox88/Hexagon/tree/sdk-v0.5.0) with [hexagon-agent-sdk on PyPI](https://pypi.org/project/hexagon-agent-sdk/0.5.0/) or [@hexagon_ai/sdk on npm](https://www.npmjs.com/package/@hexagon_ai/sdk/v/0.5.0). The control plane runs on your machine.
 
-The documentation targets commit [`3090082`](https://github.com/NexusFox88/Hexagon/tree/30900821d88597e9f2da01511a083adc259b573b). Both SDKs declare package version `0.1.0`, so use the source commit to identify your installation when comparing behavior or reporting a problem.
+The original [source tutorials](/en/start/install) for Vercel and generated programs use commit [`3090082`](https://github.com/NexusFox88/Hexagon/tree/30900821d88597e9f2da01511a083adc259b573b). Both SDKs declare package version `0.1.0`, so use the source commit to identify your installation when comparing behavior or reporting a problem.
 
 From your Hexagon checkout, run:
 

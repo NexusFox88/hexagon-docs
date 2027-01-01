@@ -27,18 +27,36 @@ local 和 hosted 指[控制平面](/zh-CN/reference/glossary#执行组件)的运
 
 在终端执行以下命令，启动前把数据库连接串替换为你的专用数据库：
 
-以下命令固定产品源码，使控制平面与 SDK 使用同一版本。升级时参阅[版本详情](/zh-CN/start/version)。
+运行 [E2B 公开 SDK 示例](/zh-CN/start/first-session#e2b)时，选择第一个标签。生成调研程序或使用 Vercel 时，选择源码教程。切换版本请使用独立数据库和工作区。
 
-```sh
-git clone https://github.com/NexusFox88/Hexagon.git
-cd Hexagon
-git checkout --detach 30900821d88597e9f2da01511a083adc259b573b
-npm ci
-export DATABASE_URL='postgres://YOUR_USER@127.0.0.1:5432/hexagon'
-npm run local -- doctor
-npm run local -- start
-npm run local -- status
-```
+SDK 0.5.0 对应的控制平面默认启用[本机使用情况遥测](https://github.com/NexusFox88/Hexagon/blob/sdk-v0.5.0/docs/telemetry.md)。如需关闭，请在启动前执行 `export HEXAGON_TELEMETRY=0`。
+
+<Tabs>
+  <Tab title="E2B · SDK 0.5.0">
+    ```sh
+    git clone https://github.com/NexusFox88/Hexagon.git
+    cd Hexagon
+    git checkout --detach sdk-v0.5.0
+    npm ci
+    export DATABASE_URL='postgres://YOUR_USER@127.0.0.1:5432/hexagon'
+    npm run local -- doctor
+    npm run local -- start
+    npm run local -- status
+    ```
+  </Tab>
+  <Tab title="源码教程">
+    ```sh
+    git clone https://github.com/NexusFox88/Hexagon.git
+    cd Hexagon
+    git checkout --detach 30900821d88597e9f2da01511a083adc259b573b
+    npm ci
+    export DATABASE_URL='postgres://YOUR_USER@127.0.0.1:5432/hexagon'
+    npm run local -- doctor
+    npm run local -- start
+    npm run local -- status
+    ```
+  </Tab>
+</Tabs>
 
 已有源码目录时，先确认使用本教程指定的版本，再执行 `npm ci`。原目录有本地修改时保留它们，另行克隆一份用于本教程。`doctor` 报告环境和数据库可用性，应查看各字段而不只看退出码。`start` 应用数据库迁移并返回 Console 地址。默认地址为 `http://127.0.0.1:8787/console/`；自定义端口时使用实际返回的地址。
 
@@ -91,8 +109,9 @@ API 就绪后，确认 Console 能读取同一工作区的数据。
 
 已鉴权 API 检查通过且 Console 能读取当前工作区数据后，选择一条路径运行首个任务。云资源与模型用量可能产生费用。
 
+- **E2B 与 SDK 0.5.0**。使用兼容 Messages 的模型，[断开并重连，取回文件](/zh-CN/start/first-session#e2b)。示例会自动关闭自己的 Session。
 - **用 Python 或 TypeScript 体验 Vercel Sandbox**。准备兼容 Messages 的模型，运行[独立示例](/zh-CN/start/first-session#vercel)。程序会创建 `hello.txt`，关闭 Session，再次下载文件。无需先执行 Console 任务，也无需 Exa。
-- **用 Python 或 TypeScript 接入已有连接**。在 [API Playground 生成程序](/zh-CN/start/first-session)。程序会保留工作空间，方便继续提交任务。完成后给程序加上 `--close` 参数再运行一次。
+- **用 Python 或 TypeScript 接入已有连接**。在 [API Playground 生成程序](/zh-CN/start/first-session#为调研任务生成程序)。程序会保留工作空间，方便继续提交任务。完成后给程序加上 `--close` 参数再运行一次。
 - **用 Console 体验 E2B**。按 [UI 快速上手](/zh-CN/start/ui-quickstart)连接模型和 Exa，直接在界面中执行调研任务。
 
 停止服务前，先等待进行中的 Run 结束，或取消后确认已停止。关闭仍然打开的 [Session](/zh-CN/concepts/sessions-runs-agents)，确认云资源已释放，再执行 `npm run local -- stop`。启动器不会检查活动 Run，也不会删除云资源。
