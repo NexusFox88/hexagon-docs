@@ -4,33 +4,48 @@ In Hexagon, a broken server-sent events (SSE) connection leaves the Run alone. L
 
 [Try the disconnect in your browser](https://hexagon.autos/try/event-replay/). Watch the two counters diverge, reconnect, then deliver the same events twice. The example uses synthetic events. To break a real HTTP connection without paying for a model, run the [local SSE example](./test-agent-progress-ui-without-model.md).
 
-## Where the cursor goes
+## Why did the same events arrive twice?
 
-These are the subscription calls from the standalone SDK examples. Both programs save the first event ID, close the subscription and wait three seconds. On return they pass that ID as the second argument.
+We put a tiny proxy between Chromium and a completed import in Hexagon. It forwarded the first four events, then closed the connection. We let the browser's native `EventSource` reconnect on its own.
 
-Python, from [first-session.py](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/first-session.py):
+| Stream query | Last-Event-ID → next ID |
+| --- | --- |
+| None | 4 → 5 |
+| `?after=0` | 4 → 1 |
+| `?after=2` | 6 → 3 |
+
+In the last test the browser had already seen 3, 4, 5 and 6. It got all four again.
+
+The browser sent the right header every time. It also reused the original URL. Hexagon's [stream handler](https://github.com/NexusFox88/Hexagon/blob/593a0ecba3aae1777778ac29d83072c04c884ce0/apps/control-plane/run-stream.ts#L23) checks `after` first. Even an explicit zero wins over the header. This applies to managed Runs and external workers.
+
+If you rely on native reconnection for a live feed, leave `after` off and forward `Last-Event-ID` through your backend. Close the listener on `stream.end`. For a durable view, have the backend reopen the stream with the last ID it actually committed. Keep the Hexagon token on that server.
+
+Those two positions can differ. If the browser received 4 but your database transaction failed after 3, you still need event 4. Taking the larger ID would silently lose it.
+
+## How to check the next event in Python or TypeScript
+
+Use the original external Run ID and a saved cursor. These small probes use SDK 0.5.0 to read one event without moving your checkpoint. In the import above, setting `cursor` to the string `"4"` prints `5 import.checked`.
 
 ```python
-stream = client.stream(run['id'], record['cursor_before_disconnect'])
-try:
-    resumed = next(stream)
-finally:
-    stream.close()
+from contextlib import closing
+
+with closing(client.stream_external_run(run_id, cursor)) as events:
+    event = next(events)
+    print(event.get("id", "-"), event["type"])
 ```
 
-TypeScript, from [first-session.ts](https://github.com/NexusFox88/Hexagon/blob/30900821d88597e9f2da01511a083adc259b573b/examples/documentation/first-session.ts):
-
 ```typescript
-for await (const event of client.stream(run.id, record.cursor_before_disconnect)) {
-  if (BigInt(event.id) <= BigInt(record.cursor_before_disconnect))
-    throw new Error('Replay did not advance beyond the committed cursor');
-  record.cursor_after_reconnect = event.id;
-  record.phase = 'reconnected_same_run'; await save();
-  break;
+for await (const event of client.streamExternalRun(runId, cursor)) {
+  console.log(event.id ?? "-", event.type)
+  break
 }
 ```
 
-These excerpts read a single event to check recovery. A progress view usually keeps listening. Store IDs as strings. Two consecutive IDs above JavaScript’s safe integer range can become the same number if you convert them to `Number`.
+For a managed agent task, use `client.stream(run_id, cursor)` in Python or `client.stream(runId, cursor)` in TypeScript. Both streams resume **after** the saved ID. At the end of a completed Run you can get just `- stream.end`. That marker has no new ID to save.
+
+Keep IDs as strings. A JavaScript `Number` can round two large IDs to the same value. A row number can also mislead you. Our first two events recorded the Run starting and the worker claiming it, so import row 1 had event ID 3.
+
+[Run the twelve-row import on GitHub](https://docs.hexagon.autos/en/build/existing-worker#run-on-github) to try a longer interruption. A reader closes after eight checks. The worker finishes all twelve. Reopen the same Run and look for the bad JSON on row 11. The GitHub Actions job runs in your fork without a sandbox or model key. It restarts the API and PostgreSQL after the worker finishes, before the second reader connects.
 
 ## Reconnect without submitting again
 
@@ -56,20 +71,16 @@ The [recovery guide](https://docs.hexagon.autos/en/build/recovery) separates obs
 
 Do not generate a new submission key just because the original request timed out. That can turn an observation problem into duplicate work. Changing the request while reusing a key also conflicts with the intended idempotency contract.
 
-## Checkpoint at the consumer boundary
+## Where to save the checkpoint
 
-Persisting events before streaming makes replay possible, but it does not prove that your UI displayed an event. Choose where an event counts as consumed. If a backend commits a cursor before forwarding an event to the browser, the browser may miss it after a disconnect unless your application also provides a delivery mechanism.
+Suppose your backend forwards event 8 to a phone. It saves 8, then the phone loses its connection before displaying the result. What can the phone read when it returns?
 
-The documentation includes a [checkpoint example](https://github.com/NexusFox88/hexagon-docs/blob/main/resources/examples/documentation/event-checkpoint.py) and an [event streaming guide](https://docs.hexagon.autos/en/build/stream-events). Use the examples to inspect ordering and persistence, then adapt the acknowledgment boundary to your product. Replayed events should not create duplicate application effects.
+One option is to store the updated review and the cursor in the same transaction. The phone can fetch that review again. If each device needs its own unread count, give each reader a separate position. The [event streaming guide](https://docs.hexagon.autos/en/build/stream-events) covers replay and storage.
 
-## Retry scope matters
-
-Retrying an identical Run submission does not make arbitrary tool calls idempotent. An external service can accept a write while its response is lost. Repeating that write may create another issue, message, or payment. Unknown outcomes require evidence and reconciliation, not a blanket retry loop.
-
-Likewise, a stopped local control plane is not proof that cloud resources have terminated. Retain resource identities until cleanup is confirmed. Closing a Session concerns cloud lifecycle; exported artifacts and historical Run records have their own retention semantics.
+Keep payment and other write decisions out of a progress listener. A service can accept a write and drop the response. [A missing lookup result](./missing-lookup-result-retry.md) can still leave the outcome unknown.
 
 ## Try it with a real task
 
-The [standalone Vercel example](https://docs.hexagon.autos/en/start/first-session#optional-standalone-vercel-example) uses a cloud sandbox and a model. Check that the journal has one Run ID, an advancing cursor and a successful download after the Session closes. If you use the separate Playground program, use `--resume --stream` with its original journal and remember to run `--close`.
+[Write hello.txt with Python or TypeScript](https://docs.hexagon.autos/en/start/first-session#e2b). The program disconnects for three seconds, rejoins the original Run and downloads the file after closing the Session. It uses E2B and a Messages-compatible model. Both providers may charge for usage. Keep the working directory and run the same program with `--resume` to check the saved Run again.
 
 For a multi-user app, [test access through your backend](./embed-agents-in-existing-backend.md). Sign in as a second user and try to read the first user's stream. A successful replay for the owner only covers half the test.

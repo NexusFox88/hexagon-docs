@@ -46,7 +46,7 @@
     {
       "slug": "embed-agents-in-existing-backend",
       "title": "How to run coding agents behind your existing SaaS backend",
-      "summary": "Follow one code review from login to download. Compare OpenHands, OpenCode, a sandbox API and Hexagon, then test who can read the result after a reconnect.",
+      "summary": "Give a coding agent a job behind your SaaS login. Test who can read the stream, mark a report as seen and download the file after the sandbox closes.",
       "date": "2026-11-20",
       "author": "Mikhail",
       "tags": [
@@ -59,7 +59,7 @@
     {
       "slug": "recover-agent-stream-disconnects",
       "title": "How to resume an agent’s SSE stream after a disconnect",
-      "summary": "Reconnect a coding agent’s SSE stream from a saved event ID. Try a dropped connection in the browser, then inspect the Python and TypeScript clients.",
+      "summary": "Why does SSE replay event 1 when Chromium sent Last-Event-ID 4? See how Hexagon handles a fixed cursor and check the next event in Python or TypeScript.",
       "date": "2026-11-20",
       "author": "Mikhail",
       "tags": [
