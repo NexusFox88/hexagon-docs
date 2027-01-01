@@ -23,11 +23,28 @@ async function resume() {
   let message = 'Check the private journal and the original workspace in Console.';
   try {
     const saved = JSON.parse(await readFile(folder + '/journal.json', 'utf8'));
-    const { run, session, cursor = '0' } = saved;
-    if (!run || !session || typeof cursor !== 'string' || !/^[0-9]+$/.test(cursor)) return message;
+    const { session, cursor = '0' } = saved;
+    if (!session) return 'No saved Session ID. Check Sessions in Console before starting any new work.';
+    if (typeof cursor !== 'string' || !/^[0-9]+$/.test(cursor)) return message;
     const client = await Hexagon.local();
+    let run = saved.run;
+    if (!('run' in saved) && saved.phase === 'submitting') {
+      message = 'Cannot confirm submission. Inspect the original Session in Console. Do not resubmit.';
+      if (typeof saved.input !== 'string' || !saved.input || typeof saved.key !== 'string' ||
+          !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(saved.key)) return message;
+      const receipt = await client.request('GET', '/sessions/' + encodeURIComponent(session) + '/submission',
+        undefined, { 'Idempotency-Key': saved.key });
+      if (receipt.session_id !== session) return message;
+      run = receipt.id;
+    }
+    if (typeof run !== 'string' || !run) return message;
     const task = await client.run(run);
     if (task.id !== run || task.session_id !== session) return message;
+    if (!('run' in saved)) {
+      if (!('input' in task) || task.input !== saved.input || Object.keys(task.origin ?? {}).length) return message;
+      console.log('Found the original submission. No new Run was created.');
+      message = 'Check the original Run in Console.';
+    }
     if (['failed', 'cancelled'].includes(task.state))
       return 'The Run stopped. Inspect it and confirm cleanup in Console.';
     if (task.state !== 'completed')
@@ -189,7 +206,7 @@ try {
   await save('verified');
   console.log('hello.txt | 19 bytes | SHA-256 matched after close');
 } catch {
-  if (!('run' in record))
-    stop('No Run ID saved. Keep the private journal. Check Console for a Session or Run before retrying.');
+  if (!('session' in record))
+    stop('No saved Session ID. Keep the private journal and check Sessions in Console before starting any new work.');
   stop(savedTrial);
 }

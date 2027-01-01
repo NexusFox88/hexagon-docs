@@ -3,6 +3,8 @@ import hashlib
 import json
 import secrets
 import sys
+import uuid
+from urllib.parse import quote
 from pathlib import Path
 
 from hexagon import Hexagon
@@ -22,15 +24,27 @@ def report_reader(client, logins, task):
     def read(login, part):
         if not task.get("owner") or logins.get(login) != task["owner"]:
             raise AccessDenied("Report unavailable")
-        run, session = task["run"], task["session"]
+        session = task["session"]
+        run = task.get("run")
+        if "run" not in task and task.get("phase") == "submitting":
+            require(str(uuid.UUID(task["key"])) == task["key"] and bool(task["input"]))
+            receipt = client.request("GET", f"/sessions/{quote(session, safe='')}/submission",
+                                     headers={"Idempotency-Key": task["key"]})
+            require(receipt["session_id"] == session)
+            run = receipt["id"]
+        require(isinstance(run, str) and bool(run))
         current = client.run(run)
         require(current["id"] == run and current["session_id"] == session and current["state"] == "completed")
+        if "run" not in task:
+            require(current["input"] == task["input"] and not current.get("origin"))
         workspace = client.session(session)
         require(workspace["id"] == session and workspace["state"] == "closed")
         if part == "progress":
-            after = task["cursor"]
+            first = client.events(run)["events"][0]["id"]
+            # A crash before the first checkpoint leaves no saved cursor.
+            after = first if "cursor" not in task and task.get("phase") in ("submitting", "observing") else task["cursor"]
             require(isinstance(after, str) and after.isascii() and after.isdecimal() and int(after) > 0)
-            require(client.events(run)["events"][0]["id"] == after)  # First example saved event one.
+            require(first == after)
             ids = []
             for _ in range(20):
                 events = client.events(run, after)["events"]

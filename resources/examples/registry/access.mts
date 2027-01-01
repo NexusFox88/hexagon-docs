@@ -4,7 +4,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Hexagon } from '@hexagon_ai/sdk';
 
-type Task = { owner: string; run: string; session: string; cursor: string;
+type Task = { owner: string; run?: string; session: string; cursor?: string;
+  phase?: string; input?: string; key?: string;
   resumed?: string; artifact?: string; sha256?: string };
 class AccessDenied extends Error {}
 
@@ -12,15 +13,30 @@ function reportReader(client: Hexagon, logins: Map<string, string>, task: Task) 
   // Both mappings live on the backend. Never take an owner or Run ID from a form.
   return async (login: string, part: 'progress' | 'file') => {
     if (!task.owner || logins.get(login) !== task.owner) throw new AccessDenied();
-    const { run, session } = task;
+    const { session } = task;
+    let run = task.run;
+    if (!('run' in task) && task.phase === 'submitting') {
+      assert(session && task.input && typeof task.key === 'string' &&
+        /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(task.key));
+      const receipt = await client.request('GET', '/sessions/' + encodeURIComponent(session) + '/submission',
+        undefined, { 'Idempotency-Key': task.key });
+      assert(receipt.session_id === session);
+      run = receipt.id;
+    }
+    assert(typeof run === 'string' && run);
     const current = await client.run(run);
     assert(current.id === run && current.session_id === session && current.state === 'completed');
+    if (!('run' in task))
+      assert('input' in current && current.input === task.input && !Object.keys(current.origin ?? {}).length);
     const workspace = await client.session(session);
     assert(workspace.id === session && workspace.state === 'closed');
     if (part === 'progress') {
-      let after = task.cursor;
+      const first = (await client.events(run)).events[0].id;
+      // A crash before the first checkpoint leaves no saved cursor.
+      let after = !('cursor' in task) && (task.phase === 'submitting' || task.phase === 'observing')
+        ? first : task.cursor;
       assert(typeof after === 'string' && /^[0-9]+$/.test(after) && BigInt(after) > 0n);
-      assert((await client.events(run)).events[0].id === after); // First example saved event one.
+      assert(first === after);
       const ids: string[] = [];
       for (let page = 0; page < 20; page++) {
         const { events } = await client.events(run, after);

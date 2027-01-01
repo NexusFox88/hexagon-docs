@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import time
 import uuid
+from urllib.parse import quote
 
 from hexagon import Hexagon
 
@@ -81,14 +82,33 @@ def resume():
     message = "Check the private journal and the original workspace in Console."
     try:
         saved = json.loads((folder / "journal.json").read_text(encoding="utf-8"))
-        run, session = saved["run"], saved["session"]
+        session = saved.get("session")
+        if not session:
+            return "No saved Session ID. Check Sessions in Console before starting any new work."
         cursor = saved.get("cursor", "0")
         if not isinstance(cursor, str) or not cursor.isascii() or not cursor.isdecimal():
             return message
         client = Hexagon.local()
+        run = saved.get("run")
+        if "run" not in saved and saved["phase"] == "submitting":
+            message = "Cannot confirm submission. Inspect the original Session in Console. Do not resubmit."
+            if not isinstance(saved["input"], str) or not saved["input"] or str(uuid.UUID(saved["key"])) != saved["key"]:
+                return message
+            receipt = client.request("GET", f"/sessions/{quote(session, safe='')}/submission",
+                                     headers={"Idempotency-Key": saved["key"]})
+            if receipt["session_id"] != session:
+                return message
+            run = receipt["id"]
+        if not isinstance(run, str) or not run:
+            return message
         task = client.run(run)
         if task["id"] != run or task["session_id"] != session:
             return message
+        if "run" not in saved:
+            if task["input"] != saved["input"] or task.get("origin"):
+                return message
+            print("Found the original submission. No new Run was created.")
+            message = "Check the original Run in Console."
         if task["state"] in ("failed", "cancelled"):
             return "The Run stopped. Inspect it and confirm cleanup in Console."
         if task["state"] != "completed":
@@ -192,6 +212,6 @@ try:
     save("verified")
     print("hello.txt | 19 bytes | SHA-256 matched after close")
 except (Exception, KeyboardInterrupt):
-    if "run" not in record:
-        sys.exit("No Run ID saved. Keep the private journal. Check Console for a Session or Run before retrying.")
+    if "session" not in record:
+        sys.exit("No saved Session ID. Keep the private journal and check Sessions in Console before starting any new work.")
     sys.exit(saved_trial)
