@@ -1,15 +1,31 @@
 ---
 title: "Run Hexagon from source"
-description: "Start Hexagon from a source checkout. You will be able to open Console, configure cloud Sandbox/model connections, and let local SDKs discover the workspace."
+description: "Start the API and Console with a private database for the E2B SDK example, or use your own PostgreSQL server."
 ---
 
-Want to try Hexagon without setting up a database? [Run Hexagon locally](/en/start/local) with the packaged runtime. The instructions below use a source checkout and your own PostgreSQL database.
+Already running Hexagon? Open the [Python or TypeScript example](/en/start/first-session). To run a sandbox on this computer, follow the [local guide](/en/start/local).
 
-Start the Hexagon API and Console on your machine. Before installing, check the [accounts you need for your first task](/en/start/setup). You can verify the installation without running a cloud task.
+## Try the SDK with a cloud sandbox
 
-Already have a working instance? Go straight to the [Python or TypeScript example](/en/start/first-session) or the [Console walkthrough](/en/start/ui-quickstart).
+On Apple silicon or x64 Linux, use a regular account with Node.js 22.19+ and npm. The first start downloads PostgreSQL and creates a private database. You can open Console before connecting any providers. Local [usage telemetry](https://github.com/NexusFox88/Hexagon/blob/main/docs/telemetry.md) defaults on. To opt out, run `export HEXAGON_TELEMETRY=0` first.
 
-## Prepare your machine
+```sh
+git clone https://github.com/NexusFox88/Hexagon.git
+cd Hexagon
+git checkout --detach c8ba091f80adb91f9f9adb920be34ceb48e3f984
+npm ci
+npm run workspace
+```
+
+Open the printed Console URL. [Continue with the E2B example](/en/start/first-session#e2b) to connect a sandbox and a Messages model. You can skip the database setup below.
+
+Use `npm run workspace -- status` to check the service. Close cloud Sessions and confirm deletion before running `npm run workspace -- stop`. Starting it again reopens `~/.hexagon/sdk-workspace` with your connections and past Runs.
+
+## Use your own PostgreSQL server
+
+Follow the rest of this page if you manage your database, use another platform or need the pinned source tutorial. Start in a fresh terminal and a separate directory. [Check which accounts you need](/en/start/setup).
+
+### Prepare your machine
 
 Use Node.js 22.19 or later and a running PostgreSQL server. Create a dedicated database with a role that can apply migrations. For example, with PostgreSQL already installed and your current database role permitted to create databases:
 

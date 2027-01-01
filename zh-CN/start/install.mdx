@@ -1,15 +1,31 @@
 ---
 title: "从源码运行 Hexagon"
-description: "本教程从源码检出启动 Hexagon。 完成后，你可以打开 Console，配置云 Sandbox 和模型连接，并使用本地 SDK 自动发现工作区。"
+description: "在本机启动 Hexagon API 和控制台，使用自动配置的私有数据库运行 E2B 示例，或连接自己的 PostgreSQL 服务。"
 ---
 
-想先体验 Hexagon，省去数据库配置？可以使用自带运行环境的版本，按[本机运行指南](/zh-CN/start/local)启动。下文介绍如何从源码启动并连接自己的 PostgreSQL 数据库。
+已有可用实例？直接运行 [Python 或 TypeScript 示例](/zh-CN/start/first-session)。想让沙箱也在本机运行，请看[本机运行指南](/zh-CN/start/local)。
 
-在本机启动 Hexagon API 和 Console。安装前先核对[首次任务所需的账户](/zh-CN/start/setup)。只验证安装是否成功，无需运行云任务。
+## 使用云沙箱试跑 SDK
 
-已有可用实例？直接运行 [Python 或 TypeScript 示例](/zh-CN/start/first-session)，或跟着 [Console 教程](/zh-CN/start/ui-quickstart)操作。
+在 Apple 芯片的 Mac 或 x64 Linux 上，用普通用户账户准备好 Node.js 22.19 或更高版本和 npm。首次启动会下载 PostgreSQL 并创建私有数据库。无需配置供应商就能打开控制台。本机[使用情况遥测](https://github.com/NexusFox88/Hexagon/blob/main/docs/telemetry.md)默认开启。如需关闭，请先执行 `export HEXAGON_TELEMETRY=0`。
 
-## 准备运行环境
+```sh
+git clone https://github.com/NexusFox88/Hexagon.git
+cd Hexagon
+git checkout --detach c8ba091f80adb91f9f9adb920be34ceb48e3f984
+npm ci
+npm run workspace
+```
+
+打开终端打印的控制台地址。接着按 [E2B 示例](/zh-CN/start/first-session#e2b)连接沙箱和 Messages 模型服务，可以跳过下方的数据库配置。
+
+用 `npm run workspace -- status` 检查服务。关闭云端 Session 并确认沙箱已删除后，执行 `npm run workspace -- stop`。再次启动时会打开 `~/.hexagon/sdk-workspace`，原来的连接和任务记录都在。
+
+## 使用自己的 PostgreSQL 服务
+
+如果要自行管理数据库、使用其他平台或跟随指定版本的源码教程，请在新终端和独立目录中执行后续步骤。先核对[首次任务所需的账户](/zh-CN/start/setup)。
+
+### 准备运行环境
 
 需要 Node.js 22.19 或更高版本，以及正在运行的 PostgreSQL。为 Hexagon 创建专用数据库，并确保数据库身份有权限执行迁移。例如，已安装 PostgreSQL 且当前数据库身份有建库权限时：
 

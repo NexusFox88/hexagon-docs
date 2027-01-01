@@ -12,11 +12,17 @@ Use this example with **E2B and a Messages-compatible model**. You can skip sear
 
 **Already running [Hexagon v0.1.2 locally](/en/start/local)?** Leave Hexagon running and use your existing workspace. You can skip the source checkout and database setup. We tested this path on an Apple silicon Mac with both 0.5.0 clients.
 
-**Starting from source?** [Start the control plane](/en/start/install) at `sdk-v0.5.0`.
+**Starting from source?** [Start a private workspace](/en/start/install) on Apple silicon or x64 Linux, or connect your own PostgreSQL server.
 
 In Console, validate and enable E2B under **Infrastructure → Sandbox** and an **Anthropic Messages** endpoint under **Infrastructure → LLM**. Use the provider's API base URL and model ID. The example runs Pi 1.5.2. E2B and your model provider may charge for usage.
 
 Open a second terminal on the same machine, in a private directory outside your repository. Pick one language. The first block lists ready connections without starting a Session.
+
+If you started with `npm run workspace`, select that workspace in the second terminal before running the client. Skip this step for other installations.
+
+```sh
+export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
+```
 
 <div className="hx-jump">
   <a href="#python">Python</a>

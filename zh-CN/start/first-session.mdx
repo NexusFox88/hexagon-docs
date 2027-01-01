@@ -12,11 +12,17 @@ sidebarTitle: "用 SDK 创建首个 Session"
 
 **已经按[本机运行指南](/zh-CN/start/local)启动 Hexagon v0.1.2？** 保持服务运行，直接用当前工作区，跳过源码安装和数据库配置。我们在 Apple 芯片的 Mac 上用两个 0.5.0 客户端验证了这条路径。
 
-**从源码开始？** 按[安装说明](/zh-CN/start/install)启动 `sdk-v0.5.0` 对应的控制平面。
+**从源码开始？** 在 Apple 芯片的 Mac 或 x64 Linux 上[启动独立工作区](/zh-CN/start/install)，也可以连接自己的 PostgreSQL 服务。
 
 在控制台的「基础设施 → Sandbox」中验证并启用 E2B，再到「基础设施 → LLM」中验证并启用兼容 **Anthropic Messages** 的模型连接。使用服务商提供的 API 基础地址和模型 ID。示例使用 Pi 1.5.2。E2B 和模型服务商均可能收费。
 
 在同一台机器打开第二个终端，进入代码仓库外的私有目录。选择一种语言。第一组命令列出可用连接，不会创建 Session。
+
+如果用 `npm run workspace` 启动，请先在第二个终端中指定这个工作区。使用其他安装方式时跳过这一步。
+
+```sh
+export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
+```
 
 <div className="hx-jump">
   <a href="#python">Python</a>
