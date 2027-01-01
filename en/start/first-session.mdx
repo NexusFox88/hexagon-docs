@@ -31,12 +31,12 @@ export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
 
 ### Python
 
-Python 3.10+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/first.py)
+Python 3.10+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/first.py)
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
-curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/first.py
+curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/first.py
 .venv/bin/python first.py --check
 ```
 
@@ -52,11 +52,11 @@ If you have several connections, choose one ID from each list and fill in this t
 
 ### TypeScript
 
-Node.js 22.19+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/first.mts)
+Node.js 22.19+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/first.mts)
 
 ```bash
 npm install --prefix . @hexagon_ai/sdk@0.5.0
-curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/first.mts
+curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/first.mts
 node --experimental-strip-types first.mts --check
 ```
 
@@ -72,11 +72,14 @@ node --experimental-strip-types first.mts --allow-guest-model-key SANDBOX_ID MOD
 
 After reconnecting, the terminal shows the current stage. While you wait, it prints an update about every 30 seconds. If it asks for approval, review the request in Console.
 
-Look for `disconnected`, `reconnected`, then `closed` and `verified`. Open `hello.txt` in `.first-python` or `.first-typescript`. It should contain **Hello from Hexagon** followed by one newline.
+Look for `disconnected` and `reconnected`. After the Session closes, check two things in your terminal.
 
-```text
-hello.txt | 19 bytes | SHA-256 matched after close
-```
+1. **File.** Look for `19 bytes` and `SHA-256 matched after close`. The second download matches the first.
+2. **Sandbox.** The last line should say `sandbox deleted` and end in `verified after close`. Hexagon recorded a completed deletion for the same E2B sandbox it created.
+
+Open `hello.txt` in `.first-python` or `.first-typescript`. It contains **Hello from Hexagon** and a newline. To try this behind a login, [check file access with two users](/en/start/embed#check-access-to-hello-txt) in the same directory.
+
+- **File saved, but cleanup is unconfirmed?** A matching file proves you can read it. You still need to check the sandbox in Console. Keep the directory and use [the read-only check](#reopen-the-original-run) below. Don’t start a second task.
 
 - **Seeing the wrong connections?** Check the workspace before running a task. If you started v0.1.2 with the default local launcher, set `export HEXAGON_DATA_DIR="$HOME/.hexagon/boxlite"` in the client terminal and run `--check` again. Use `unset HEXAGON_DATA_DIR` when you finish.
 - **No connection ID?** Check the protocol, validation status and enabled switch. Run `--check` again in the same workspace. Use connection IDs, never API keys.
@@ -106,9 +109,7 @@ This command never submits a task or closes a Session. If the Run is still worki
 
 If you see `Cannot confirm submission`, keep the directory and check the original Session in Console. An older server or a request still in progress can give this result. If there is no Session ID either, [check Session creation](/en/operate/reconciliation). Avoid starting a second task.
 
-A successful check confirms the E2B deletion record and downloads `hello.txt` again. It restores a missing local file and leaves a conflicting file alone. The check looks through the latest 1,000 resource operations. If the file has expired or the record is older, check Console.
-
-**Building this into an app?** [Check who can read this file](/en/start/embed#check-access-to-hello-txt) with two test users. Keep the same directory and SDK. The check reads the saved Run without starting another sandbox.
+The check matches E2B creation and deletion records by Session and provider resource ID, then downloads `hello.txt` again. It restores a missing local file and leaves a conflicting file alone. The check looks through the latest 1,000 resource operations. If the file has expired or the record is older, check Console.
 
 If you tried this yourself, you can [leave a public note](https://github.com/NexusFox88/Hexagon/issues/1). The single line ending in `verified after close` or a short description of where you stopped is enough. Please say whether we may count your trial anonymously. Leave out IDs, logs, keys and the journal.
 

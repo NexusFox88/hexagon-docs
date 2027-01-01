@@ -8,19 +8,19 @@ Alice 重新登录后应该能下载自己的报告。即便 Bob 知道任务编
 
 ## 检查文件访问权限
 
-先跑通 [E2B 入门示例](/zh-CN/start/first-session#e2b)并[核对原任务](/zh-CN/start/first-session#重新查看原任务)。保持控制面运行，留在原目录，选择之前使用的 SDK。以下脚本读取已有任务，无需再启动沙箱或调用模型。
+如果 [E2B 入门示例](/zh-CN/start/first-session#e2b)的最后一行以 `verified after close` 结尾，保持控制面运行，留在原目录，选择之前使用的 SDK。若错过了结果，先[核对原任务](/zh-CN/start/first-session#重新查看原任务)。以下脚本读取已有任务，无需再启动沙箱或调用模型。
 
-[Python](https://github.com/NexusFox88/hexagon-docs/blob/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/access.py)
+[Python](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.py)
 
 ```bash
-curl -fsSLo access.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/access.py
+curl -fsSLo access.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.py
 .venv/bin/python access.py
 ```
 
-[TypeScript](https://github.com/NexusFox88/hexagon-docs/blob/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/access.mts)
+[TypeScript](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.mts)
 
 ```bash
-curl -fsSLo access.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/access.mts
+curl -fsSLo access.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.mts
 node \
   --experimental-strip-types \
   access.mts

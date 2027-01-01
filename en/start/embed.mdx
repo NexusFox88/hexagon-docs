@@ -8,19 +8,19 @@ When Alice returns to a finished task, she should be able to download her report
 
 ## Check access to hello.txt
 
-Start with [the E2B example](/en/start/first-session#e2b). Once [the recovery check](/en/start/first-session#reopen-the-original-run) passes, stay in that directory and pick the same SDK below. Leave the control plane running. These scripts read your existing task without starting a sandbox or calling a model.
+Start with [the E2B example](/en/start/first-session#e2b). If the last line ended in `verified after close`, stay in that directory and pick the same SDK below. If you missed the result, [check the original Run](/en/start/first-session#reopen-the-original-run) first. Leave the control plane running. These scripts read your existing task without starting a sandbox or calling a model.
 
-[Python](https://github.com/NexusFox88/hexagon-docs/blob/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/access.py)
+[Python](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.py)
 
 ```bash
-curl -fsSLo access.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/access.py
+curl -fsSLo access.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.py
 .venv/bin/python access.py
 ```
 
-[TypeScript](https://github.com/NexusFox88/hexagon-docs/blob/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/access.mts)
+[TypeScript](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.mts)
 
 ```bash
-curl -fsSLo access.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/access.mts
+curl -fsSLo access.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/access.mts
 node \
   --experimental-strip-types \
   access.mts

@@ -31,12 +31,12 @@ export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
 
 ### Python
 
-Python 3.10+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/first.py)
+Python 3.10+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/first.py)
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
-curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/first.py
+curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/first.py
 .venv/bin/python first.py --check
 ```
 
@@ -52,11 +52,11 @@ curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4
 
 ### TypeScript
 
-Node.js 22.19+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/first.mts)
+Node.js 22.19+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/first.mts)
 
 ```bash
 npm install --prefix . @hexagon_ai/sdk@0.5.0
-curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4b467a6e1ad4b2c503bb436bbdac026ac350adfe/resources/examples/registry/first.mts
+curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/first.mts
 node --experimental-strip-types first.mts --check
 ```
 
@@ -72,11 +72,14 @@ node --experimental-strip-types first.mts --allow-guest-model-key SANDBOX_ID MOD
 
 重连后，终端会显示当前阶段。等待期间约每 30 秒更新一次。如需审批，请前往控制台核对请求。
 
-依次确认输出包含 `disconnected`、`reconnected`、`closed` 和 `verified`。打开 `.first-python` 或 `.first-typescript` 下的 `hello.txt`，应看到 **Hello from Hexagon** 和末尾的一个换行符。
+终端会依次显示 `disconnected` 和 `reconnected`。Session 关闭后，再检查两项结果。
 
-```text
-hello.txt | 19 bytes | SHA-256 matched after close
-```
+1. **文件。** 找到 `19 bytes` 和 `SHA-256 matched after close`，说明关闭前后下载的文件一致。
+2. **沙箱。** 最后一行应包含 `sandbox deleted`，并以 `verified after close` 结尾。程序已经核对 Hexagon 记录的创建和删除操作，确认它们对应同一个 E2B 沙箱。
+
+打开 `.first-python` 或 `.first-typescript` 目录里的 `hello.txt`，内容为 **Hello from Hexagon** 和一个换行符。接入业务系统前，可以留在原目录，用两个测试用户[检查文件访问权限](/zh-CN/start/embed#检查文件访问权限)。
+
+- **文件已保存，但清理尚未确认？** 文件校验通过只能说明文件可读。请在控制台核查沙箱状态，保留原目录，再运行下方的[只读检查](#重新查看原任务)。请勿另开任务。
 
 - **看到的连接不对？** 先核对工作区。如果使用 v0.1.2 本机启动器的默认工作区，请在客户端终端执行 `export HEXAGON_DATA_DIR="$HOME/.hexagon/boxlite"` 后再运行 `--check`。完成后执行 `unset HEXAGON_DATA_DIR`。
 - **缺少连接 ID**。检查协议、验证状态和启用开关，在同一工作区重新运行 `--check`。请使用连接 ID，切勿填写 API 密钥。
@@ -106,9 +109,7 @@ node \
 
 如果看到 `Cannot confirm submission`，请保留目录，在控制台检查原 Session。旧版控制平面或尚未提交完成的请求都可能出现这个结果。如果连 Session ID 也没有，请先[核对创建操作](/zh-CN/operate/reconciliation)。不要重复发起任务。
 
-核验成功时，程序会确认 E2B 的删除记录，再次下载 `hello.txt`。本机文件丢失时会恢复，内容不同时保留原文件。程序最多检查最近 1,000 条资源操作。记录更早或文件已过期时，请在控制台核对。
-
-**准备接入自己的应用？** 用两个测试用户[检查谁能读取这个文件](/zh-CN/start/embed#检查文件访问权限)。沿用当前目录和 SDK，直接读取已保存的 Run，无需再启动沙箱。
+程序按 Session 和供应商资源 ID 核对 E2B 的创建与删除记录，确认后再次下载 `hello.txt`。本机文件丢失时会恢复，内容不同时保留原文件。程序最多检查最近 1,000 条资源操作。记录更早或文件已过期时，请在控制台核对。
 
 如果你亲自试过，欢迎[自愿公开反馈](https://github.com/NexusFox88/Hexagon/issues/1)。只需复制以 `verified after close` 结尾的一行，或简述卡在哪一步。请注明是否同意匿名计入试用统计。切勿附上 ID、日志、密钥或 journal。
 
