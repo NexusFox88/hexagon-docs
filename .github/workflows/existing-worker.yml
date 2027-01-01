@@ -1,6 +1,17 @@
 name: Reopen an existing worker
 on:
   workflow_dispatch:
+    inputs:
+      example:
+        description: Which SDK should start the import and read it after restart?
+        type: choice
+        default: all
+        options:
+          - all
+          - python
+          - typescript
+          - python-to-typescript
+          - typescript-to-python
   push:
     branches: [main]
     paths: ['resources/examples/registry/worker.*', 'tooling/check-worker.py', '.github/workflows/existing-worker.yml']
@@ -38,13 +49,9 @@ jobs:
           python -m pip install hexagon-agent-sdk==0.5.0
           npm install --prefix . --no-save --ignore-scripts @hexagon_ai/sdk@0.5.0
           npm ci --prefix plane --no-audit --no-fund
-      - name: Open a private workspace and check both SDKs in both directions
+      - name: Disconnect after row eight and reopen after a workspace restart
+        env:
+          EXAMPLE: ${{ inputs.example || 'all' }}
         run: |
-          set -eu
           umask 077
-          export HOME="$(mktemp -d)"
-          export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
-          export HEXAGON_WORKER_TEST=disposable
-          trap 'npm --prefix plane run --silent workspace -- stop' EXIT
-          npm --prefix plane run --silent workspace -- start
-          python tooling/check-worker.py
+          python tooling/check-worker.py --trial "$EXAMPLE"
