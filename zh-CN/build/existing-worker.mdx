@@ -32,8 +32,14 @@ python3 -m venv .venv
 .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
 curl -fsSLo worker.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.py
 .venv/bin/python worker.py
-.venv/bin/python worker.py --resume
 )
+```
+
+在新终端打开刚才的目录。这一步可以重复执行。
+
+```bash
+HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace" \
+  .venv/bin/python worker.py --resume
 ```
 
 ### TypeScript
@@ -48,8 +54,14 @@ export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
 npm install --prefix . @hexagon_ai/sdk@0.5.0
 curl -fsSLo worker.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.mts
 node --experimental-strip-types worker.mts
-node --experimental-strip-types worker.mts --resume
 )
+```
+
+在新终端打开刚才的目录。这一步可以重复执行。
+
+```bash
+HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace" \
+  node --experimental-strip-types worker.mts --resume
 ```
 
 ## 如何核对结果？
@@ -60,7 +72,7 @@ node --experimental-strip-types worker.mts --resume
 - `finished all 12` · Worker 继续处理，完成了 12 条校验。
 - `Same Run` 和 `Row 11` · 读取端从原任务里找到了断线期间出错的第 11 行。这行的 JSON 缺少结尾。
 
-在原目录只执行一次以 `--resume` 结尾的命令，结果应该相同。
+下次查看时，完整复制对应 SDK 的第二段命令。第一行告诉读取端去哪个工作区查找原任务。
 
 ## 断线期间的数据从哪里来？
 
@@ -68,6 +80,6 @@ node --experimental-strip-types worker.mts --resume
 2. `job.capture` 只记录行号和解析结果。读取端用 `job.watch` 把进度保存在 `.import-check/events.db`。SDK 负责保存事件游标，只看行号会漏掉任务完成等事件。
 3. Worker 调用 `job.finish()` 后，第二个进程用保存的 ID 调用 `tracked`。它先从 SQLite 读出前 8 条校验结果，再向 Hexagon 补取剩余 4 条。页面最终显示全部 12 条。请勿根据回放结果再次触发写入。
 
-这两个文件都要妥善保管。工作区离线时，请重新启动服务，仅执行以 `--resume` 结尾的那一行。如果 Worker 中途退出，重试前请核对原任务和[外部写入结果](https://github.com/NexusFox88/Hexagon/blob/main/docs/effect-recipes/README.md)。恢复读取不会重启 Worker。
+这两个文件都要妥善保管。工作区离线时，请重新启动服务，仅执行以 `--resume` 结尾的第二段命令。如果 Worker 中途退出，重试前请核对原任务和[外部写入结果](https://github.com/NexusFox88/Hexagon/blob/main/docs/effect-recipes/README.md)。恢复读取不会重启 Worker。
 
 使用完毕后，回到 Hexagon 源码目录[停止工作区](/zh-CN/start/install#启动私有工作区)。原任务记录会保留在这个工作区中。

@@ -32,8 +32,14 @@ python3 -m venv .venv
 .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
 curl -fsSLo worker.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.py
 .venv/bin/python worker.py
-.venv/bin/python worker.py --resume
 )
+```
+
+Open the same directory in a new terminal. You can repeat this step.
+
+```bash
+HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace" \
+  .venv/bin/python worker.py --resume
 ```
 
 ### TypeScript
@@ -48,8 +54,14 @@ export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
 npm install --prefix . @hexagon_ai/sdk@0.5.0
 curl -fsSLo worker.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/bb76adcaf37a5812551270d161772dc8c101a51b/resources/examples/registry/worker.mts
 node --experimental-strip-types worker.mts
-node --experimental-strip-types worker.mts --resume
 )
+```
+
+Open the same directory in a new terminal. You can repeat this step.
+
+```bash
+HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace" \
+  node --experimental-strip-types worker.mts --resume
 ```
 
 ## What should I see?
@@ -60,7 +72,7 @@ Check the output in order. Node may also print a SQLite experimental warning.
 - `finished all 12` · The worker kept checking records.
 - `Same Run` and `Row 11` · The reader caught the truncated JSON object it missed while disconnected.
 
-Repeat just the command ending in `--resume` in the same directory. You should see the same result.
+To reopen the result later, copy the entire second block for your SDK. The first line points the reader to the right workspace.
 
 ## How the reader catches up
 
@@ -68,6 +80,6 @@ Repeat just the command ending in `--resume` in the same directory. You should s
 2. `job.capture` records only the row number and whether it parsed. The reader uses `job.watch` to save progress in `.import-check/events.db`. The SDK keeps the event cursor. Row numbers alone would miss events such as completion.
 3. After `job.finish()`, the second process calls `tracked` with the saved ID. It reads the first eight checks from SQLite and fetches the remaining four from Hexagon. The final view includes all twelve. Never use a replayed row to trigger another write.
 
-Keep both files private. If the workspace is offline, start it again and run only the line ending in `--resume`. If the original worker stopped before it finished, check the original job and any [external writes](https://github.com/NexusFox88/Hexagon/blob/main/docs/effect-recipes/README.md) before retrying. Reopening the reader cannot restart a failed worker.
+Keep both files private. If the workspace is offline, start it again and copy the full two-line command ending in `--resume`. If the original worker stopped before it finished, check the original job and any [external writes](https://github.com/NexusFox88/Hexagon/blob/main/docs/effect-recipes/README.md) before retrying. Reopening the reader cannot restart a failed worker.
 
 When you're done, [stop the workspace](/en/start/install#start-a-private-workspace) from the Hexagon checkout. The Run stays in that workspace.
