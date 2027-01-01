@@ -6,11 +6,13 @@ sidebarTitle: "恢复已有 Worker 的进度"
 
 客户导入数据，进度条走到一半就关掉了页面。回来后，怎么知道哪些行需要修改？
 
-用 12 条样例数据试一次。读取端在收到第 8 条校验结果后断开，Worker 继续处理剩余数据。等它完成后，换个进程就能看完全部结果，无需重新导入。
+Worker 会校验 12 条记录。读到第 8 条时断开事件流，换个进程再看。能找到出错的那一行吗？整个过程只导入一次。
 
-先[启动私有工作区](/zh-CN/start/install#启动私有工作区)，保持服务运行。示例使用 Hexagon API 和 PostgreSQL，无需配置沙箱或模型服务。
+可以[在 GitHub 上试跑](#在-github-上试跑)，本机不用安装任何工具。也可以按下面的步骤在自己的终端运行。两种方式都无需沙箱或模型密钥。
 
 ## 只运行一次导入任务
+
+先[启动私有工作区](/zh-CN/start/install#启动私有工作区)，保持服务运行。跳过服务商配置。
 
 在源码目录外新建一个仅自己可访问的空目录，在那里打开终端。选择**一种** SDK，使用 Python 3.10 或以上版本，或 Node.js 22.19 或以上版本。
 
@@ -83,3 +85,13 @@ HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace" \
 这两个文件都要妥善保管。工作区离线时，请重新启动服务，仅执行以 `--resume` 结尾的第二段命令。如果 Worker 中途退出，重试前请核对原任务和[外部写入结果](https://github.com/NexusFox88/Hexagon/blob/main/docs/effect-recipes/README.md)。恢复读取不会重启 Worker。
 
 使用完毕后，回到 Hexagon 源码目录[停止工作区](/zh-CN/start/install#启动私有工作区)。原任务记录会保留在这个工作区中。
+
+## 在 GitHub 上试跑
+
+如果读取端离线期间，API 和 PostgreSQL 都重启了，还能读到缺失的记录吗？在 [Linux 测试](https://github.com/NexusFox88/hexagon-docs/actions/workflows/existing-worker.yml)中，Python 保存了前 8 条记录。重启后，TypeScript 从同一个 Run 补读第 9 到 12 条，找到第 11 行的 JSON 错误。
+
+1. [Fork 文档仓库](https://github.com/NexusFox88/hexagon-docs/fork)，在自己的仓库打开 **Actions**。如果 GitHub 提示启用工作流，按提示操作。
+2. 选择 **Reopen an existing worker**，点击 **Run workflow**。选择 `python-to-typescript` 复现上面的过程，或选择 `all` 测试全部四种组合。在 `main` 分支上运行。
+3. 打开已完成的工作流，在 **Summary** 中检查 **Recovered** 和 **New runs on reopen** 两列。每组应分别显示 `9-12` 和 `0`。
+
+GitHub 会在临时 Ubuntu 运行机上执行示例。公开仓库的运行结果也会公开，无需添加密钥或客户文件。这个实验在 Worker 完成后重启服务，验证新读取端能否补齐记录。

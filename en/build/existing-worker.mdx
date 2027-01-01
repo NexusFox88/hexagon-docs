@@ -6,11 +6,13 @@ sidebarTitle: "Reconnect to a worker"
 
 A customer closes the progress tab halfway through an import. When they come back, which rows need fixing?
 
-Try it with twelve sample records. The reader disconnects after eight checks. Your worker finishes the batch while the reader is away. You can inspect the result from a new process without running the import again.
+The worker checks twelve records. Close the event stream after row eight, then open a new reader. Can it find the broken record without running the import again?
 
-[Start a private workspace](/en/start/install#start-a-private-workspace) and leave it running. Skip provider setup. This example uses the Hexagon API and PostgreSQL. It needs no sandbox or model key.
+[Try it on GitHub](#run-on-github) with no local setup, or use your own terminal below. Neither path needs a sandbox or a model key.
 
 ## Run the import once
+
+[Start a private workspace](/en/start/install#start-a-private-workspace) and leave it running. Skip provider setup.
 
 Open a terminal in a new private directory outside the source checkout. Pick **one** SDK. Use Python 3.10+ or Node.js 22.19+.
 
@@ -83,3 +85,13 @@ To reopen the result later, copy the entire second block for your SDK. The first
 Keep both files private. If the workspace is offline, start it again and copy the full two-line command ending in `--resume`. If the original worker stopped before it finished, check the original job and any [external writes](https://github.com/NexusFox88/Hexagon/blob/main/docs/effect-recipes/README.md) before retrying. Reopening the reader cannot restart a failed worker.
 
 When you're done, [stop the workspace](/en/start/install#start-a-private-workspace) from the Hexagon checkout. The Run stays in that workspace.
+
+## Run on GitHub
+
+What happens if the API and PostgreSQL both restart while the reader is away? In the [Linux test](https://github.com/NexusFox88/hexagon-docs/actions/workflows/existing-worker.yml), Python saved rows 1–8. After the restart, TypeScript read rows 9–12 from the same Run and found invalid JSON on row 11.
+
+1. [Fork the docs repository](https://github.com/NexusFox88/hexagon-docs/fork). Open **Actions** in your fork and enable workflows if prompted.
+2. Select **Reopen an existing worker** and click **Run workflow**. Choose `python-to-typescript` for the test above, or `all` for all four pairs. Run it on `main`.
+3. Open the completed run. In **Summary**, check **Recovered** and **New runs on reopen**. Expect `9-12` and `0` for each pair.
+
+GitHub runs the sample on a temporary Ubuntu machine. The results are public in a public fork. No secrets or customer files are needed. The worker finishes before the restart. This checks whether a new reader can catch up.
