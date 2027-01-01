@@ -21,12 +21,12 @@ Open a second terminal on the same machine, in a private directory outside your 
 
 ### Python
 
-Python 3.10+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py)
+Python 3.10+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.py)
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
-curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py
+curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.py
 .venv/bin/python first.py --check
 ```
 
@@ -40,11 +40,11 @@ Replace both IDs in the order printed. Run this only if you allow code in the sa
 
 ### TypeScript
 
-Node.js 22.19+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts)
+Node.js 22.19+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.mts)
 
 ```bash
 npm install @hexagon_ai/sdk@0.5.0
-curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts
+curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.mts
 node --experimental-strip-types first.mts --check
 ```
 
@@ -63,7 +63,31 @@ hello.txt | 19 bytes | SHA-256 matched after close
 ```
 
 - **No connection ID?** Check the protocol, validation status and enabled switch. Run `--check` again in the same workspace. Use connection IDs, never API keys.
-- **Interrupted or missing the final line?** Keep the private `journal.json`. Check the original Run and confirm the Session is closed in Console. If still open, close it when the task is done. [Reconcile uncertain operations](/en/operate/reconciliation) before starting again. The program refuses to reuse its output directory.
+
+### Reopen the original Run
+
+If the terminal closed, keep the hidden folder and its private `journal.json`. From the same directory, run **one** command. You can also use it to check a successful run later.
+
+Python
+
+```bash
+.venv/bin/python \
+  first.py --resume
+```
+
+TypeScript
+
+```bash
+node \
+  --experimental-strip-types \
+  first.mts --resume
+```
+
+This reads the saved Run and its events. It never submits a task or closes a Session. If the Run is still working, let it finish. If its Session is still open, close it in Console when you're done, then run the same command again. If no Run ID was saved, [check what happened](/en/operate/reconciliation) before trying another task.
+
+A successful check confirms the E2B deletion record and downloads `hello.txt` again. It restores a missing local file and leaves a conflicting file alone. The check looks through the latest 1,000 resource operations. If the file has expired or the record is older, check Console.
+
+If you tried this yourself, you can [leave a public note](https://github.com/NexusFox88/Hexagon/issues/1). The single line ending in `verified after close` or a short description of where you stopped is enough. Please say whether we may count your trial anonymously. Leave out IDs, logs, keys and the journal.
 
 ## Generate a program for a research task
 

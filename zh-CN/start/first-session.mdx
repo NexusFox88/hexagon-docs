@@ -21,12 +21,12 @@ sidebarTitle: "用 SDK 创建首个 Session"
 
 ### Python
 
-Python 3.10+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py)
+Python 3.10+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.py)
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
-curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.py
+curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.py
 .venv/bin/python first.py --check
 ```
 
@@ -40,11 +40,11 @@ curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/2
 
 ### TypeScript
 
-Node.js 22.19+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts)
+Node.js 22.19+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.mts)
 
 ```bash
 npm install @hexagon_ai/sdk@0.5.0
-curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/26f054857cc8ecac15f7735348efa5526b1ab2ad/resources/examples/registry/first.mts
+curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.mts
 node --experimental-strip-types first.mts --check
 ```
 
@@ -63,7 +63,31 @@ hello.txt | 19 bytes | SHA-256 matched after close
 ```
 
 - **缺少连接 ID**。检查协议、验证状态和启用开关，在同一工作区重新运行 `--check`。请使用连接 ID，切勿填写 API 密钥。
-- **中断或没有看到最后一行**。私下保留 `journal.json`，在控制台检查原 Run 和 Session。任务结束后关闭仍在运行的 Session。结果不确定时先[核对操作](/zh-CN/operate/reconciliation)。程序会拒绝重复使用已有的输出目录。
+
+### 重新查看原任务
+
+如果终端已关闭，请保留隐藏目录和私有的 `journal.json`。回到原目录，按语言选择下面一条命令。任务成功后也可以用它再次核验。
+
+Python
+
+```bash
+.venv/bin/python \
+  first.py --resume
+```
+
+TypeScript
+
+```bash
+node \
+  --experimental-strip-types \
+  first.mts --resume
+```
+
+命令只读取原 Run 和事件，不会提交新任务或关闭 Session。任务仍在运行时先等它完成。如果 Session 仍然打开，确认不再使用后在控制台关闭，再执行同一条命令。没有保存 Run ID 时，先[核对原操作](/zh-CN/operate/reconciliation)，避免重复提交。
+
+核验成功时，程序会确认 E2B 的删除记录，再次下载 `hello.txt`。本机文件丢失时会恢复，内容不同时保留原文件。程序最多检查最近 1,000 条资源操作。记录更早或文件已过期时，请在控制台核对。
+
+如果你亲自试过，欢迎[自愿公开反馈](https://github.com/NexusFox88/Hexagon/issues/1)。只需复制以 `verified after close` 结尾的一行，或简述卡在哪一步。请注明是否同意匿名计入试用统计。切勿附上 ID、日志、密钥或 journal。
 
 ## 为调研任务生成程序
 
