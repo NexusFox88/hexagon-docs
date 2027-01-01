@@ -6,6 +6,9 @@ import sys
 import uuid
 from urllib.parse import quote
 from pathlib import Path
+from http.client import HTTPConnection
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
 
 from hexagon import Hexagon
 
@@ -21,7 +24,10 @@ def require(condition):
 
 def report_reader(client, logins, task):
     # Both mappings live on the backend. Never take an owner or Run ID from a form.
+    bound_run = task.get("run")
+
     def read(login, part):
+        nonlocal bound_run
         if not task.get("owner") or logins.get(login) != task["owner"]:
             raise AccessDenied("Report unavailable")
         session = task["session"]
@@ -33,6 +39,10 @@ def report_reader(client, logins, task):
             require(receipt["session_id"] == session)
             run = receipt["id"]
         require(isinstance(run, str) and bool(run))
+        # A later lookup must still identify the Run we first displayed.
+        if bound_run is None:
+            bound_run = run
+        require(run == bound_run)
         current = client.run(run)
         require(current["id"] == run and current["session_id"] == session and current["state"] == "completed")
         if "run" not in task:
@@ -72,23 +82,115 @@ def report_reader(client, logins, task):
 
 
 def main():
-    # Stand-ins for your app's task row and authenticated sessions. No login endpoint.
+    # The test issuer stands in for your sign-in provider. Tickets work once.
     saved = json.loads(Path(".first-python/journal.json").read_text(encoding="utf-8"))
-    old, bob, fresh = (secrets.token_hex(24) for _ in range(3))
-    logins = {old: "alice", bob: "bob"}
-    read = report_reader(Hexagon.local(), logins, {**saved, "owner": "alice"})
-    before = read(old, "progress")
-    del logins[old]
-    for login in (old, bob):
-        for part in ("progress", "file"):
+    tickets = {secrets.token_hex(24): user for user in ("alice", "bob", "alice")}
+    logins, offered = {}, {}
+    task = {**saved, "owner": "alice"}
+    read = report_reader(Hexagon.local(), logins, task)
+    seen = None  # App state for this report, separate from the SDK journal.
+
+    class App(BaseHTTPRequestHandler):
+        timeout = 5
+
+        def log_message(self, *args):
+            pass
+
+        def reply(self, status, body=b"", cookie=None):
+            self.send_response(status)
+            self.send_header("Cache-Control", "no-store")
+            if status != 204:
+                self.send_header("Content-Length", str(len(body)))
+            if cookie:
+                self.send_header("Set-Cookie", cookie + "; HttpOnly; SameSite=Strict; Path=/")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def handle_request(self):
+            nonlocal seen
+            route = self.command, self.path
+            if self.headers.get("Host") != host or self.headers.get("X-Trial") != "report":
+                return self.reply(400)
+            if route == ("POST", "/login"):
+                user = tickets.pop(self.headers.get("X-Ticket"), None)
+                if not user:
+                    return self.reply(401)
+                cookie = "login=" + secrets.token_hex(24)
+                logins[cookie] = user
+                return self.reply(204, cookie=cookie)
+
+            cookie = self.headers.get("Cookie")
+            if cookie not in logins:
+                return self.reply(401)
+            if route == ("POST", "/logout"):
+                del logins[cookie]
+                offered.pop(cookie, None)
+                return self.reply(204)
+            if logins[cookie] != task["owner"]:
+                return self.reply(404)
+            if route == ("POST", "/report/seen"):
+                # Accept only an event offered to this login for this report.
+                event = self.headers.get("X-Event")
+                if not event or event != offered.get(cookie):
+                    return self.reply(409)
+                seen = event
+                return self.reply(204)
             try:
-                read(login, part)
-            except AccessDenied:
-                continue
-            raise RuntimeError("Unexpected access")
-    logins[fresh] = "alice"
-    require(read(fresh, "progress") == before)
-    require(read(fresh, "file") == b"Hello from Hexagon\n")
+                if route == ("GET", "/report/events"):
+                    ids = read(cookie, "progress")
+                    offered[cookie] = ids[0]
+                    return self.reply(200, json.dumps({"ids": ids, "seen": seen}).encode())
+                if route == ("GET", "/report/file"):
+                    return self.reply(200, read(cookie, "file"))
+            except Exception:
+                return self.reply(502)
+            return self.reply(404)
+
+        do_GET = do_POST = handle_request
+
+    with HTTPServer(("127.0.0.1", 0), App) as server:
+        host = f"127.0.0.1:{server.server_port}"
+
+        def request(method, path, status, cookie="", **headers):
+            conn = HTTPConnection(host, timeout=30)
+            try:
+                conn.request(method, path, headers={"X-Trial": "report", "Cookie": cookie, **headers})
+                response = conn.getresponse()
+                body = response.read()
+                require(response.status == status and (status == 200 or not body))
+                return body, response.getheader("Set-Cookie", "").split(";")[0]
+            finally:
+                conn.close()
+
+        def login(ticket):
+            return request("POST", "/login", 204, **{"X-Ticket": ticket})[1]
+
+        thread = Thread(target=server.serve_forever, args=(0.02,), daemon=True)
+        thread.start()
+        try:
+            first, second, again = tickets
+            old = login(first)
+            request("POST", "/login", 401, **{"X-Ticket": first})
+            before = json.loads(request("GET", "/report/events", 200, old)[0])
+            require(before["seen"] is None)
+            mark = {"X-Event": before["ids"][0]}
+            request("POST", "/report/seen", 409, old, **{"X-Event": "unknown"})
+            request("POST", "/report/seen", 204, old, **mark)
+            request("POST", "/logout", 204, old)
+            for cookie, status in [("", 401), (old, 401), (login(second), 404)]:
+                request("GET", "/report/events", status, cookie)
+                request("POST", "/report/seen", status, cookie, **mark)
+                request("GET", "/report/file", status, cookie)
+            fresh = login(again)
+            require(fresh != old)
+            request("POST", "/report/seen", 409, fresh, **mark)
+            after = json.loads(request("GET", "/report/events", 200, fresh)[0])
+            require(after == {"ids": before["ids"], "seen": before["ids"][0]})
+            require(request("GET", "/report/file", 200, fresh)[0] == b"Hello from Hexagon\n")
+        finally:
+            server.shutdown()
+            thread.join()
+    print("HTTP 401 after logout. Bob got 404 on events, mark as seen and download.")
     print("Same events after sign-in. Old login and second user denied. File verified.")
 
 
@@ -96,4 +198,4 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
-        sys.exit("Access check failed. Check the original directory, then run first.py --resume.")
+        sys.exit("Access check failed. Check loopback access, then run first.py --resume in the original directory.")

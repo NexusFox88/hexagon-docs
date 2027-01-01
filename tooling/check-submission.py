@@ -67,7 +67,17 @@ class Fixture(BaseHTTPRequestHandler):
                 return self.reply({}, 400)
             if case in ("unknown", "offline"):
                 return self.reply({"error": {"code": "private sample prompt"}}, 404 if case == "unknown" else 503)
+            if case == "rebound" and self.server.calls.count(route) == 3:
+                return self.reply(dict(id="run-2", session_id=SESSION))
             return self.reply(dict(id="run-1", session_id="wrong" if case == "foreign" else SESSION))
+        # Another task can have the same input and bytes in the same Session.
+        if case == "rebound" and route == "/runs/run-2":
+            return self.reply(dict(id="run-2", session_id=SESSION, input=INPUT, state="completed"))
+        if case == "rebound" and route == "/runs/run-2/artifacts":
+            return self.reply(dict(artifacts=[dict(id="b", name="hello.txt", session_id=SESSION, run_id="run-2",
+                                                   size=len(FILE), sha256=hashlib.sha256(FILE).hexdigest())]))
+        if case == "rebound" and route == "/artifacts/b/content":
+            return self.reply(FILE, mime="application/octet-stream")
         if route == "/runs/run-1":
             return self.reply(dict(id="run-1", session_id="wrong" if case == "moved" else SESSION,
                                    input="changed" if case == "changed" else INPUT,
@@ -110,7 +120,10 @@ def check(server, root, lang, ext, command):
     for script in ("first", "access"):
         name = script + ext
         shutil.copyfile(EXAMPLES / name, root / name)
-        for case in ("ok", "unknown", "offline", "foreign", "changed", "origin", "moved", "pending", "open", "invalid"):
+        cases = ["ok", "unknown", "offline", "foreign", "changed", "origin", "moved", "pending", "open", "invalid"]
+        if script == "access":
+            cases.append("rebound")
+        for case in cases:
             with TemporaryDirectory(dir=root) as tmp:
                 work = Path(tmp)
                 folder = work / (".first-" + lang)
@@ -128,13 +141,17 @@ def check(server, root, lang, ext, command):
                 assert journal.read_text() == saved and not {"write", "bad request"}.intersection(server.calls)
                 assert not any(s in result.stdout + result.stderr for s in (KEY, INPUT, "Traceback", "    at "))
                 lookups = server.calls.count("/sessions/session-1/submission")
-                assert lookups == (0 if case == "invalid" else 3 if case == "ok" and script == "access" else 1)
+                assert lookups == (0 if case == "invalid" else 3 if case in ("ok", "rebound") and script == "access" else 1)
                 if case == "ok":
+                    if script == "access":
+                        assert "HTTP 401 after logout" in result.stdout and "Bob got 404" in result.stdout
+                        assert server.calls.count("/runs/run-1") == 3 and server.calls.count("/sessions/session-1") == 3
                     text = "verified after close" if script == "first" else "second user denied"
                     assert text in result.stdout and server.calls.count("/artifacts/a/content") == 1
                 else:
-                    assert "/artifacts/a/content" not in server.calls
-        print(name, "passed 10 submission checks")
+                    assert not any(route.endswith("/content") for route in server.calls)
+                    assert "/runs/run-2" not in server.calls
+        print(name, "passed", len(cases), "submission checks")
 
 
 def check_receipts(server, root, lang, ext, command):
