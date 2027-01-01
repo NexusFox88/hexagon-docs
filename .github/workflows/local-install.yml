@@ -1,0 +1,24 @@
+name: Local installation guide
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 2'
+  pull_request:
+    paths: ['*/start/local.mdx', 'tooling/check-local-install.py', '.github/workflows/local-install.yml']
+  push:
+    branches: [main]
+    paths: ['*/start/local.mdx', 'tooling/check-local-install.py', '.github/workflows/local-install.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compare installer and documentation with the current Linux release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tooling/check-local-install.py

@@ -9,6 +9,8 @@ description: "保持控制平面与 SDK 版本一致，准备升级，并提供�
 
 [E2B 文件恢复](/zh-CN/start/first-session#e2b)使用 [sdk-v0.5.0 源码](https://github.com/NexusFox88/Hexagon/tree/sdk-v0.5.0)启动本机控制平面。客户端安装 [PyPI 的 hexagon-agent-sdk](https://pypi.org/project/hexagon-agent-sdk/0.5.0/) 或 [npm 的 @hexagon_ai/sdk](https://www.npmjs.com/package/@hexagon_ai/sdk/v/0.5.0)。
 
+如果已经[在本机启动 v0.1.2](/zh-CN/start/local)，这个 E2B 示例可以复用当前工作区。我们在 Apple 芯片的 Mac 上用两个 0.5.0 客户端验证了重启后重新读取任务，并在沙箱删除后取回文件。
+
 Vercel 和生成程序的[源码教程](/zh-CN/start/install)使用提交 [`3090082`](https://github.com/NexusFox88/Hexagon/tree/30900821d88597e9f2da01511a083adc259b573b)。两个 SDK 的包版本均为 `0.1.0`，因此比较行为或反馈问题时，请使用源码提交号来标识安装版本。
 
 在 Hexagon 源码目录运行：

@@ -3,17 +3,21 @@ title: "Run Hexagon locally"
 description: "Start the API and open the Console on your computer. No cloud sandbox account required."
 ---
 
+Open the Console without a cloud sandbox account. When you want to run a code review, connect a model provider. Hexagon sets up its own database.
+
+[Local usage telemetry](https://github.com/NexusFox88/Hexagon/blob/v0.1.2/docs/telemetry.md) defaults to on, including upgrades with no saved preference. To opt out before the first launch, run `export HEXAGON_TELEMETRY=0` in the same terminal before installing and starting Hexagon.
+
 ## Install and start
 
 <Tabs>
   <Tab title="Linux">
-    **Already on v0.1.1?** Run `~/.local/bin/hexagon`.
+    **Already on v0.1.2?** Run `~/.local/bin/hexagon`.
 
-    **Upgrading from v0.1.0?** Let your tasks finish, close their sessions and run `~/.local/bin/hexagon stop`. Back up your workspace, then run the block below with the same account. Your connections and reports stay in place.
+    **Upgrading from v0.1.0 or v0.1.1?** Let your tasks finish, close their sessions and run `~/.local/bin/hexagon stop`. Back up your workspace, then run the block below with the same account. Your connections and reports stay in place.
 
     **First install** requires Ubuntu 22.04 on x86_64, KVM access, Bubblewrap and 4 GiB free.
 
-    Paste this block into Bash as your regular user. It verifies, installs and starts [Hexagon v0.1.1](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.1).
+    Paste this block into Bash as your regular user. It verifies, installs and starts [Hexagon v0.1.2](https://github.com/NexusFox88/Hexagon/releases/tag/v0.1.2).
 
     ```bash
     (
@@ -22,8 +26,8 @@ description: "Start the API and open the Console on your computer. No cloud sand
       trap 'rm -f "$work/install.sh" && rmdir "$work"' EXIT
       cd "$work"
       curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
-        https://github.com/NexusFox88/Hexagon/releases/download/v0.1.1/install.sh -o install.sh
-      echo '9d939c235316ddce00d67f803c044c706aa50890b077a23e3ffb18a5e8bf5adb  install.sh' | sha256sum -c -
+        https://github.com/NexusFox88/Hexagon/releases/download/v0.1.2/install.sh -o install.sh
+      echo '56f8ca0d0097681575e71f629468b632bb9f9f6d07bf51a52dec373aff1b57a4  install.sh' | sha256sum -c -
       bash install.sh
       cd "$HOME"
       "$HOME/.local/bin/hexagon"
@@ -33,10 +37,10 @@ description: "Start the API and open the Console on your computer. No cloud sand
     The first run downloads about 500 MiB and sets up the database and runtime. You don’t need Docker, Node.js or PostgreSQL installed. If the download stops, run the same block again.
   </Tab>
   <Tab title="macOS">
-    On a **Mac with Apple silicon**, build Hexagon from source with Git, Node.js 24, npm and tar. There is no signed Mac installer yet.
+    On a **Mac with Apple silicon**, build Hexagon from source with Git, Node.js 24, npm and tar. Leave at least 2 GiB free **after** the build for the workspace. The build itself needs additional disk space. There is no signed Mac installer yet.
 
     ```bash
-    git clone --depth 1 --branch v0.1.1 https://github.com/NexusFox88/Hexagon.git
+    git clone --depth 1 --branch v0.1.2 https://github.com/NexusFox88/Hexagon.git
     cd Hexagon
     npm ci
     npm run build:boxlite-image
@@ -45,7 +49,7 @@ description: "Start the API and open the Console on your computer. No cloud sand
     ./hexagon
     ```
 
-    Next time, run `./hexagon` in that same build directory.
+    Next time, run `./hexagon` in that same build directory. If startup reports `boxlite_disk_space`, free space on the workspace volume, then run `./hexagon doctor` and `./hexagon` again.
   </Tab>
 </Tabs>
 
@@ -63,6 +67,17 @@ If your browser doesn't open, visit the address printed on **your** machine. The
 
 When you see **Sessions** or the code review form, Hexagon is running. You can explore the Console without entering an API key.
 
+## Run your first code review
+
+1. In **Sessions**, choose **Run locally** if the review form isn't already open. Leave **Sample code** selected.
+2. Under **Model**, choose a saved connection or select **Connect an HTTPS model**. Use your provider’s API format, base URL, model ID and a dedicated API key. Choose a model that supports tool calls.
+
+The task runs in a VM on your computer. The VM can access the internet and read the supplied key. Your provider can receive the files and instructions and may charge for verification and inference.
+
+Review the access notice and click **Run review**. Open `review.md` when the task finishes, then close the session to release the VM.
+
+**Already using Python or TypeScript?** Leave Hexagon running. [Try the E2B file example](/en/start/first-session#e2b) from another terminal using this workspace. This optional cloud task uses your E2B and model accounts.
+
 ## Check, stop or reopen Hexagon
 
 | Action | Linux installer | macOS build directory |
@@ -70,8 +85,10 @@ When you see **Sessions** or the code review form, Hexagon is running. You can e
 | Check status | `~/.local/bin/hexagon status` | `./hexagon status` |
 | Stop | `~/.local/bin/hexagon stop` | `./hexagon stop` |
 | Open again | `~/.local/bin/hexagon` | `./hexagon` |
+| Check telemetry | `~/.local/bin/hexagon telemetry status` | `./hexagon telemetry status` |
+| Keep telemetry off across restarts | `~/.local/bin/hexagon telemetry disable` | `./hexagon telemetry disable` |
 
-Check that `api` and `database` both say `ready`. Closing your browser leaves Hexagon running. Before stopping the service, let active tasks finish and close their sessions to release the VMs. Your saved reports stay in the workspace.
+In the status output, check that `api` and `database` both say `ready`. Closing your browser leaves Hexagon running. Before stopping the service, let active tasks finish and close their sessions to release the VMs. Your saved reports stay in the workspace.
 
 <Accordion title="Linux setup stopped at KVM or Bubblewrap">
   Run these checks with the same account you used to install Hexagon.
@@ -84,13 +101,4 @@ Check that `api` and `database` both say `ready`. Closing your browser leaves He
   If the first check fails, check hardware virtualization and your account's KVM access. If `bwrap` is missing, install the `bubblewrap` package. If user namespaces are restricted, ask your administrator about the policy. Keep system protections enabled.
 
   The Linux installer also needs Bash, curl, GNU tar, xz, coreutils and flock.
-</Accordion>
-
-<Accordion title="Run a first task with your model provider">
-  1. In **Sessions**, choose **Run locally** if the review form isn't already open. Leave **Sample code** selected.
-  2. Under **Model**, choose a saved connection or select **Connect an HTTPS model**. Use your provider’s API format, base URL, model ID and a dedicated API key. Choose a model that supports tool calls.
-
-  The task runs in a VM on your computer. The VM can access the internet and read the supplied key. Your provider can receive the files and instructions and may charge for verification and inference.
-
-  Review the access notice and click **Run review**. Open `review.md` when the task finishes, then close the session to release the VM.
 </Accordion>

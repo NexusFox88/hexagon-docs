@@ -6,11 +6,15 @@ sidebarTitle: "用 SDK 创建首个 Session"
 
 让 Agent 写一份 `hello.txt`。示例会断开事件流三秒，重连同一个 Run，关闭 Session，再次下载文件。
 
-这条路径需要 **E2B 和兼容 Messages 的模型服务**，两者都可能产生费用，无需搜索工具。你也可以使用 [Vercel](#vercel)、[在本机控制台试跑](/zh-CN/start/local)，或[生成调研程序](#为调研任务生成程序)来完成业务任务练习。
+这条路径需要 **E2B 和兼容 Messages 的模型服务**，无需搜索工具。你也可以使用 [Vercel](#vercel)、[在本机控制台试跑](/zh-CN/start/local)，或[生成调研程序](#为调研任务生成程序)来完成业务任务练习。
 
 ## E2B
 
-按[安装说明](/zh-CN/start/install)启动 `sdk-v0.5.0` 对应的本机控制平面。在控制台验证并启用 E2B 连接和兼容 Anthropic Messages 的模型连接。使用服务商提供的 API 基础地址和模型 ID。示例使用 Pi 1.5.2。
+**已经按[本机运行指南](/zh-CN/start/local)启动 Hexagon v0.1.2？** 保持服务运行，直接用当前工作区，跳过源码安装和数据库配置。我们在 Apple 芯片的 Mac 上用两个 0.5.0 客户端验证了这条路径。
+
+**从源码开始？** 按[安装说明](/zh-CN/start/install)启动 `sdk-v0.5.0` 对应的控制平面。
+
+在控制台的「基础设施 → Sandbox」中验证并启用 E2B，再到「基础设施 → LLM」中验证并启用兼容 **Anthropic Messages** 的模型连接。使用服务商提供的 API 基础地址和模型 ID。示例使用 Pi 1.5.2。E2B 和模型服务商均可能收费。
 
 在同一台机器打开第二个终端，进入代码仓库外的私有目录。选择一种语言。第一组命令列出可用连接，不会创建 Session。
 
@@ -62,6 +66,7 @@ node --experimental-strip-types first.mts --allow-guest-model-key SANDBOX_ID MOD
 hello.txt | 19 bytes | SHA-256 matched after close
 ```
 
+- **看到的连接不对？** 先核对工作区。如果使用 v0.1.2 本机启动器的默认工作区，请在客户端终端执行 `export HEXAGON_DATA_DIR="$HOME/.hexagon/boxlite"` 后再运行 `--check`。完成后执行 `unset HEXAGON_DATA_DIR`。
 - **缺少连接 ID**。检查协议、验证状态和启用开关，在同一工作区重新运行 `--check`。请使用连接 ID，切勿填写 API 密钥。
 
 ### 重新查看原任务
