@@ -10,17 +10,19 @@ Alice 重新登录后应该能下载自己的报告。即便 Bob 知道任务编
 
 如果 [E2B 入门示例](/zh-CN/start/first-session#e2b)的最后一行以 `verified after close` 结尾，保持控制面运行，留在原目录，选择之前使用的 SDK。若错过了结果，先[核对原任务](/zh-CN/start/first-session#重新查看原任务)。脚本会在 `127.0.0.1` 启动临时 HTTP 服务，检查结束后自动关闭。它只读取已有任务，无需再启动沙箱或调用模型。
 
-[Python](https://github.com/NexusFox88/hexagon-docs/blob/38da128f43f6975ffd428cab2c560671d3ca10bc/resources/examples/registry/access.py)
+换了终端？文件检查和 `--resume` 会选用同一个工作区。如果使用旧版记录或自定义目录，请先[指定原工作区](/zh-CN/start/first-session#e2b)。
+
+[Python](https://github.com/NexusFox88/hexagon-docs/blob/cf561e1ff2d01a4cbf44201ca3a99a4b3cac44f2/resources/examples/registry/access.py)
 
 ```bash
-curl -fsSLo access.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/38da128f43f6975ffd428cab2c560671d3ca10bc/resources/examples/registry/access.py
+curl -fsSLo access.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/cf561e1ff2d01a4cbf44201ca3a99a4b3cac44f2/resources/examples/registry/access.py
 .venv/bin/python access.py
 ```
 
-[TypeScript](https://github.com/NexusFox88/hexagon-docs/blob/38da128f43f6975ffd428cab2c560671d3ca10bc/resources/examples/registry/access.mts)
+[TypeScript](https://github.com/NexusFox88/hexagon-docs/blob/cf561e1ff2d01a4cbf44201ca3a99a4b3cac44f2/resources/examples/registry/access.mts)
 
 ```bash
-curl -fsSLo access.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/38da128f43f6975ffd428cab2c560671d3ca10bc/resources/examples/registry/access.mts
+curl -fsSLo access.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/cf561e1ff2d01a4cbf44201ca3a99a4b3cac44f2/resources/examples/registry/access.mts
 node \
   --experimental-strip-types \
   access.mts

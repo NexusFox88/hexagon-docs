@@ -20,11 +20,19 @@ In Console, validate and enable E2B under **Infrastructure → Sandbox** and an 
 
 Open a second terminal on the same machine, in a private directory outside your repository. Pick one language. The first block lists ready connections without starting a Session.
 
-If you started with `npm run workspace`, select that workspace in the second terminal before running the client. Skip this step for other installations.
+**Started with `npm run workspace`?** Select it in the second terminal before running the client.
 
 ```sh
 export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
 ```
+
+**Started with the v0.1.2 launcher?** For its default workspace, use this command instead.
+
+```sh
+export HEXAGON_DATA_DIR="$HOME/.hexagon/boxlite"
+```
+
+For a custom workspace, use your own data directory. Run `unset HEXAGON_DATA_DIR` when you finish.
 
 <div className="hx-jump">
   <a href="#python">Python</a>
@@ -33,12 +41,12 @@ export HEXAGON_DATA_DIR="$HOME/.hexagon/sdk-workspace"
 
 ### Python
 
-Python 3.10+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/first.py)
+Python 3.10+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/cf561e1ff2d01a4cbf44201ca3a99a4b3cac44f2/resources/examples/registry/first.py)
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
-curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/first.py
+curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/cf561e1ff2d01a4cbf44201ca3a99a4b3cac44f2/resources/examples/registry/first.py
 .venv/bin/python first.py --check
 ```
 
@@ -54,11 +62,11 @@ If you have several connections, choose one ID from each list and fill in this t
 
 ### TypeScript
 
-Node.js 22.19+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/first.mts)
+Node.js 22.19+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/cf561e1ff2d01a4cbf44201ca3a99a4b3cac44f2/resources/examples/registry/first.mts)
 
 ```bash
 npm install --prefix . @hexagon_ai/sdk@0.5.0
-curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/7e5fdbb057dc6b9c1ebc226c0292b3eec9321afe/resources/examples/registry/first.mts
+curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/cf561e1ff2d01a4cbf44201ca3a99a4b3cac44f2/resources/examples/registry/first.mts
 node --experimental-strip-types first.mts --check
 ```
 
@@ -83,12 +91,14 @@ Open `hello.txt` in `.first-python` or `.first-typescript`. It contains **Hello 
 
 - **File saved, but cleanup is unconfirmed?** A matching file proves you can read it. You still need to check the sandbox in Console. Keep the directory and use [the read-only check](#reopen-the-original-run) below. Don’t start a second task.
 
-- **Seeing the wrong connections?** Check the workspace before running a task. If you started v0.1.2 with the default local launcher, set `export HEXAGON_DATA_DIR="$HOME/.hexagon/boxlite"` in the client terminal and run `--check` again. Use `unset HEXAGON_DATA_DIR` when you finish.
+- **Seeing the wrong connections?** [Select the workspace you started](#e2b) and run `--check` again before you submit a task.
 - **No connection ID?** Check the protocol, validation status and enabled switch. Run `--check` again in the same workspace. Use connection IDs, never API keys.
 
 ### Reopen the original Run
 
-If you closed the terminal or `--check` found a previous attempt, keep the hidden folder and its private `journal.json`. From the same directory, run **one** command. You can also use it to check a successful run later.
+Open a terminal in the original directory. Keep the hidden folder and its private `journal.json`. If you used either export above when you started the task, the new example remembers which workspace to open. Run the command for your SDK.
+
+**Using an older journal or a custom directory?** Set `HEXAGON_DATA_DIR` to the original directory first. If you see `Workspace mismatch`, [check the workspace](#e2b) in Console before changing the setting. Keep the same task.
 
 Python
 
