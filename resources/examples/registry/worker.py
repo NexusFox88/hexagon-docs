@@ -1,4 +1,4 @@
-"""Check twelve sample records with your own worker. No model or sandbox."""
+"""Check JSON Lines with your own worker. No model or sandbox."""
 
 import json
 import sqlite3
@@ -31,36 +31,66 @@ def watch(job, limit=None):
     return rows
 
 
-def start(client):
+def read_sample():
+    if sys.stdin.isatty():
+        sys.exit("Redirect a JSON Lines file with --stdin < sample.jsonl.")
+    raw = sys.stdin.buffer.read(262145)
+    if len(raw) > 262144:
+        sys.exit("Sample exceeds 256 KiB.")
+    try:
+        lines = raw.decode("utf-8").removesuffix("\n").split("\n")
+    except UnicodeDecodeError:
+        sys.exit("Use UTF-8 input.")
+    if not 2 <= len(lines) <= 100:
+        sys.exit("Use 2 to 100 lines.")
+    return lines
+
+
+def reject_constant(_):
+    # Match JSON.parse for non-JSON constants such as NaN.
+    raise ValueError
+
+
+def start(client, lines=None):
+    count = len(lines) if lines is not None else 12
+    pause = min(8, count // 2) if lines is not None else 8
     # Never create another job when the previous outcome is unclear.
     folder.mkdir(mode=0o700)
     key = str(uuid4())
     record.write_text(json.dumps({"key": key}))
     job = client.track("import-check", key)
     tmp = folder / "job.tmp"
-    tmp.write_text(json.dumps({"key": key, "run": job.id}))
+    saved = {"key": key, "run": job.id}
+    if lines is not None:
+        saved["count"] = count
+    tmp.write_text(json.dumps(saved))
     tmp.replace(record)
 
     disconnected = False
 
     def check():
         nonlocal disconnected
-        for row in range(1, 13):
+        for row in range(1, count + 1):
             sample = '{"units":' if row == 11 else '{"units":1}'
             try:
-                json.loads(sample)
+                json.loads(
+                    lines[row - 1] if lines is not None else sample,
+                    parse_int=str,
+                    parse_constant=reject_constant,
+                )
                 valid = True
-            except json.JSONDecodeError:
+            except (ValueError, RecursionError):
                 valid = False
             yield {"row": row, "valid": valid}
             # The worker keeps going after the observer closes its SSE stream.
-            if row == 8:
+            if row == pause:
                 try:
-                    disconnected = len(watch(job, 8)) == 8
+                    disconnected = len(watch(job, pause)) == pause
                 except Exception:  # noqa: BLE001 - Observer failure must not abort the import.
                     disconnected = False
                 if disconnected:
-                    print("Reader disconnected after 8 checks.")
+                    unit = "check" if pause == 1 else "checks"
+                    print(f"Reader disconnected after {pause} {unit}.")
 
     job.capture(check, mapper=lambda data: {"type": "import.checked", "data": data})
     job.finish()
@@ -68,7 +98,7 @@ def start(client):
         sys.exit(
             "Checks finished but the first reader failed. Use --resume to read the Run."
         )
-    print("Worker finished all 12 checks. Reopen with --resume.")
+    print(f"Worker finished all {count} checks. Reopen with --resume.")
 
 
 def resume(client):
@@ -79,21 +109,33 @@ def resume(client):
     require(run["executor"] == "import-check" and run["external_id"] == saved["key"])
     require(run["id"] == saved["run"] and run["state"] == "completed")
     rows = watch(job)
+    if "count" in saved:
+        count = saved["count"]
+        require(type(count) is int and 2 <= count <= 100 and len(rows) == count)
+        for i, item in enumerate(rows, 1):
+            require(isinstance(item, dict) and set(item) == {"row", "valid"})
+            require(type(item["row"]) is int and item["row"] == i)
+            require(type(item["valid"]) is bool)
+        bad = ", ".join(str(item["row"]) for item in rows if not item["valid"])
+        print(f"Same Run. {count} checks. Invalid JSON on lines: {bad or 'none'}.")
+        return
     require(rows == [{"row": i, "valid": i != 11} for i in range(1, 13)])
     print("Same Run. 12 checks. Row 11 has invalid JSON.")
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["--resume"]):
-        sys.exit("Use no arguments to start or --resume to read the saved Run.")
+    if sys.argv[1:] not in ([], ["--resume"], ["--stdin"]):
+        sys.exit(
+            "Use no arguments for the demo, --stdin for JSON Lines or --resume to read."
+        )
     try:
         client = Hexagon.local()
-        if sys.argv[1:]:
+        if sys.argv[1:] == ["--resume"]:
             resume(client)
         elif folder.exists():
             sys.exit("Already started. Use --resume in this directory.")
         else:
-            start(client)
+            start(client, read_sample() if sys.argv[1:] else None)
     except (
         OSError,
         ValueError,
