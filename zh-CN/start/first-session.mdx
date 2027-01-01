@@ -25,16 +25,18 @@ sidebarTitle: "用 SDK 创建首个 Session"
 
 ### Python
 
-Python 3.10+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.py)
+Python 3.10+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/4746813db9d352a0f6fdd25445c962628f98eb92/resources/examples/registry/first.py)
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
-curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.py
+curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4746813db9d352a0f6fdd25445c962628f98eb92/resources/examples/registry/first.py
 .venv/bin/python first.py --check
 ```
 
-按输出顺序替换两个连接 ID。仅在允许沙箱内的代码读取模型密钥时运行下一条命令。建议使用限额密钥。
+只有一组可用连接时，`--check` 会打印完整命令。请先核对工作区和两个连接。建议使用限额密钥，确认允许沙箱内的代码读取模型密钥后再执行。
+
+如果有多个可用连接，请从两组列表中各选一个连接 ID，填入下面的模板。
 
 ```bash
 .venv/bin/python first.py --allow-guest-model-key SANDBOX_ID MODEL_ID
@@ -44,21 +46,25 @@ curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/d
 
 ### TypeScript
 
-Node.js 22.19+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.mts)
+Node.js 22.19+ · 查看[完整程序](https://github.com/NexusFox88/hexagon-docs/blob/4746813db9d352a0f6fdd25445c962628f98eb92/resources/examples/registry/first.mts)
 
 ```bash
 npm install --prefix . @hexagon_ai/sdk@0.5.0
-curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.mts
+curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4746813db9d352a0f6fdd25445c962628f98eb92/resources/examples/registry/first.mts
 node --experimental-strip-types first.mts --check
 ```
 
-按输出顺序替换两个连接 ID。仅在允许沙箱内的代码读取模型密钥时运行下一条命令。建议使用限额密钥。
+只有一组可用连接时，`--check` 会打印完整命令。请先核对工作区和两个连接。建议使用限额密钥，确认允许沙箱内的代码读取模型密钥后再执行。
+
+如果有多个可用连接，请从两组列表中各选一个连接 ID，填入下面的模板。
 
 ```bash
 node --experimental-strip-types first.mts --allow-guest-model-key SANDBOX_ID MODEL_ID
 ```
 
 ### 检查文件
+
+重连后，终端会显示当前阶段。等待期间约每 30 秒更新一次。如需审批，请前往控制台核对请求。
 
 依次确认输出包含 `disconnected`、`reconnected`、`closed` 和 `verified`。打开 `.first-python` 或 `.first-typescript` 下的 `hello.txt`，应看到 **Hello from Hexagon** 和末尾的一个换行符。
 
@@ -71,7 +77,7 @@ hello.txt | 19 bytes | SHA-256 matched after close
 
 ### 重新查看原任务
 
-如果终端已关闭，请保留隐藏目录和私有的 `journal.json`。回到原目录，按语言选择下面一条命令。任务成功后也可以用它再次核验。
+如果终端已关闭，或 `--check` 发现之前的任务，请保留隐藏目录和私有的 `journal.json`。回到原目录，按语言选择下面一条命令。任务成功后也可以用它再次核验。
 
 Python
 

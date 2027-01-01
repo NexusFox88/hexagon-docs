@@ -25,16 +25,18 @@ Open a second terminal on the same machine, in a private directory outside your 
 
 ### Python
 
-Python 3.10+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.py)
+Python 3.10+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/4746813db9d352a0f6fdd25445c962628f98eb92/resources/examples/registry/first.py)
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install hexagon-agent-sdk==0.5.0
-curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.py
+curl -fsSLo first.py https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4746813db9d352a0f6fdd25445c962628f98eb92/resources/examples/registry/first.py
 .venv/bin/python first.py --check
 ```
 
-Replace both IDs in the order printed. Run this only if you allow code in the sandbox to access the model key. Use a limited key.
+With one ready pair, `--check` prints the full command. Verify both connections in Console. The sandbox can read your model key. Use a limited key and proceed only if you accept that access.
+
+If you have several connections, choose one ID from each list and fill in this template.
 
 ```bash
 .venv/bin/python first.py --allow-guest-model-key SANDBOX_ID MODEL_ID
@@ -44,21 +46,25 @@ Replace both IDs in the order printed. Run this only if you allow code in the sa
 
 ### TypeScript
 
-Node.js 22.19+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.mts)
+Node.js 22.19+ · Review the [program](https://github.com/NexusFox88/hexagon-docs/blob/4746813db9d352a0f6fdd25445c962628f98eb92/resources/examples/registry/first.mts)
 
 ```bash
 npm install --prefix . @hexagon_ai/sdk@0.5.0
-curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/dfdacf079eefab29b0fe3d8de2d5e504682aed64/resources/examples/registry/first.mts
+curl -fsSLo first.mts https://raw.githubusercontent.com/NexusFox88/hexagon-docs/4746813db9d352a0f6fdd25445c962628f98eb92/resources/examples/registry/first.mts
 node --experimental-strip-types first.mts --check
 ```
 
-Replace both IDs in the order printed. Run this only if you allow code in the sandbox to access the model key. Use a limited key.
+With one ready pair, `--check` prints the full command. Verify both connections in Console. The sandbox can read your model key. Use a limited key and proceed only if you accept that access.
+
+If you have several connections, choose one ID from each list and fill in this template.
 
 ```bash
 node --experimental-strip-types first.mts --allow-guest-model-key SANDBOX_ID MODEL_ID
 ```
 
 ### Check the file
+
+After reconnecting, the terminal shows the current stage. While you wait, it prints an update about every 30 seconds. If it asks for approval, review the request in Console.
 
 Look for `disconnected`, `reconnected`, then `closed` and `verified`. Open `hello.txt` in `.first-python` or `.first-typescript`. It should contain **Hello from Hexagon** followed by one newline.
 
@@ -71,7 +77,7 @@ hello.txt | 19 bytes | SHA-256 matched after close
 
 ### Reopen the original Run
 
-If the terminal closed, keep the hidden folder and its private `journal.json`. From the same directory, run **one** command. You can also use it to check a successful run later.
+If you closed the terminal or `--check` found a previous attempt, keep the hidden folder and its private `journal.json`. From the same directory, run **one** command. You can also use it to check a successful run later.
 
 Python
 
